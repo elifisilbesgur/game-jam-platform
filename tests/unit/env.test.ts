@@ -23,7 +23,7 @@ describe("ortam değişkenleri", () => {
   });
 
   it("eksik veritabanı adresinde anlaşılır hata verir", () => {
-    const { DATABASE_URL: _removed, ...rest } = valid;
+    const rest = { ...valid, DATABASE_URL: undefined };
     expect(() => parseEnv(rest)).toThrow(/DATABASE_URL/);
   });
 
