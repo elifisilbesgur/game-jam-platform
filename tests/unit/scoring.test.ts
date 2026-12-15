@@ -1,5 +1,4 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, it, assert } from 'vitest';
 
 import { matchGameKeywords, normalizeText } from '../../src/modules/applications/scoring/game-keywords.ts';
 import { scoreGithub, type GithubRepo } from '../../src/modules/applications/scoring/github-score.ts';
