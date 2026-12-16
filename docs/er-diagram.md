@@ -1,0 +1,149 @@
+# Veri modeli (ER diyagramı)
+
+Bu belge veritabanının çekirdeğini gösterir. Diğer modüllerin tabloları (başvuru, eğitim, takım, oyun, jüri, sertifika, bütçe) kendi fazlarında bu çekirdeğe eklenir ve diyagram her fazda güncellenir.
+
+## Çekirdek: kimlik, etkinlik, ayarlar
+
+```mermaid
+erDiagram
+    User ||--o{ Session : "oturum açar"
+    User ||--o{ AuthToken : "tek kullanımlık token"
+    User ||--o{ EventRoleAssignment : "rol alır"
+    Event ||--o{ EventRoleAssignment : "rolleri tanımlar"
+    Event ||--|| EventSettings : "ayarlarını tutar"
+    Event ||--o{ EventPhase : "aşamalara ayrılır"
+    Event ||--o{ EventTheme : "tema sürümleri"
+    Event |o--o| EventTheme : "aktif tema"
+    Event |o--o{ Event : "kopyalandığı etkinlik"
+    User ||--o{ FileObject : "yükler"
+    Event |o--o{ FileObject : "dosyaları"
+    User |o--o{ AuditLog : "işlem yapar"
+    Event |o--o{ AuditLog : "işlem kaydı"
+    Faculty ||--o{ Department : "bölümleri"
+
+    User {
+        string id PK
+        string email UK "küçük harfe çevrilmiş"
+        string name
+        string passwordHash "argon2id"
+        string studentNumber UK "öğrenciler için"
+        string phone
+        datetime emailVerifiedAt
+        boolean isActive
+        boolean isSystemAdmin
+        boolean mustChangePassword
+    }
+    Session {
+        string id PK "token'ın SHA-256 özeti"
+        string userId FK
+        datetime expiresAt
+        string ipAddress
+        string userAgent
+    }
+    AuthToken {
+        string id PK
+        string userId FK
+        enum type "EMAIL_VERIFY, PASSWORD_RESET, ACTIVATION"
+        string tokenHash UK
+        datetime expiresAt
+        datetime usedAt "tek kullanım"
+    }
+    Event {
+        string id PK
+        string slug UK
+        string name
+        int year
+        enum status "DRAFT, PUBLISHED, ARCHIVED"
+        string copiedFromId FK
+        string activeThemeId FK
+    }
+    EventRoleAssignment {
+        string id PK
+        string eventId FK
+        string userId FK
+        enum role "ORGANIZER, INSTRUCTOR, ASSISTANT_INSTRUCTOR, JURY, PARTICIPANT, APPLICANT"
+    }
+    EventSettings {
+        string eventId PK
+        string allowedEmailDomain
+        int programmerQuota
+        int designerQuota
+        int reserveCount
+        int[] priorityGrades
+        int gradeBonus
+        decimal attendanceThreshold
+        int teamCount
+        int programmersPerTeam
+        int designersPerTeam
+        json scoringWeights
+    }
+    EventPhase {
+        string id PK
+        string eventId FK
+        enum type "APPLICATION, TRAINING, COMPETITION, RESULTS"
+        datetime startsAt
+        datetime endsAt
+    }
+    EventTheme {
+        string id PK
+        string eventId FK
+        int version
+        string primaryColor
+        string fontFamily
+        json homeLayout
+        datetime publishedAt
+    }
+    FileObject {
+        string id PK
+        enum bucket "PUBLIC, PRIVATE"
+        string storageKey UK "rastgele UUID"
+        string originalName
+        string mimeType
+        int sizeBytes
+        string sha256
+    }
+    AuditLog {
+        string id PK
+        string actorId FK
+        string eventId FK
+        string action
+        string entityType
+        string entityId
+        json before
+        json after
+        datetime createdAt
+    }
+    Faculty {
+        string id PK
+        string name UK
+    }
+    Department {
+        string id PK
+        string facultyId FK
+        string name
+    }
+```
+
+## Tasarım kararları
+
+| Karar | Neden |
+| --- | --- |
+| Roller `User` tablosunda değil, `EventRoleAssignment` içinde | Aynı kişi bir etkinlikte katılımcı, sonraki yıl eğitmen olabilir (madde 01). Yetki her zaman "bu kullanıcının bu etkinlikteki rolü" sorusuyla kontrol edilir. |
+| Yalnızca sistem yöneticiliği `User` üzerinde | Etkinlikten bağımsız tek rol bu. |
+| Oturum ve token'ların kendisi değil özeti saklanır | Veritabanı sızsa bile oturumlar ve sıfırlama bağlantıları kullanılamaz. |
+| `AuthToken.usedAt` | Geçici şifre / aktivasyon bağlantısı ikinci kez kullanılamaz (kabul testi 05). |
+| `EventSettings` ayrı tablo, 1–1 | Madde 20: kontenjan, öncelik, eşik, takım kuralları koddan değil buradan okunur. "Önceki etkinlikten kopyala" tek satır kopyalamaktır. |
+| `EventTheme` sürümlü, etkinlik aktif sürümü gösterir | Yeni tema eskisini silmez; arşivlenen etkinlik kendi temasıyla kalır (kabul testi 20). |
+| `FileObject.storageKey` rastgele, orijinal ad ayrı | Kullanıcının verdiği dosya adı depolamada yol olarak kullanılmaz (dosya güvenliği). |
+| `AuditLog` genel tablo, eski ve yeni değer JSON | Kabul, ödeme onayı, puan ve yoklama değişikliği gibi tüm kritik işlemler tek yerde izlenir. |
+| Silme yerine durum alanları (`status`, `isActive`, `usedAt`) | Geçmiş etkinliklerin verisi bozulmaz. |
+
+## Sonraki fazlarda eklenecek tablolar
+
+| Faz | Tablolar |
+| --- | --- |
+| 3 | Sponsor, FaqItem |
+| 4 | ApplicationFormField, Application, ApplicationAnswer, ApplicationReview, Invitation, EmailMessage |
+| 5 | TrainingSession, TrainingStaff, Material, RateCard, Payout, PayoutAdjustment, AttendanceRecord, AttendanceQrToken, CreativeInput |
+| 6 | Team, TeamMember, TeamGenerationRun, JamTheme, Game, GameVersion, JudgingCriterion, JudgeScore, Award, PublicVote |
+| 7 | Announcement, Notification, MediaPost, Certificate, BudgetItem, Expense, Equipment |

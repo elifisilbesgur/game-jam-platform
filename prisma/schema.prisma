@@ -1,7 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Veritabanı şeması. Diyagram ve tasarım kararları: docs/er-diagram.md
 
 generator client {
   provider = "prisma-client"
@@ -11,6 +8,285 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ─────────────────────────────────────────────────────────────
+// Sabit listeler
+// ─────────────────────────────────────────────────────────────
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EventRole {
+  ORGANIZER
+  INSTRUCTOR
+  ASSISTANT_INSTRUCTOR
+  JURY
+  PARTICIPANT
+  APPLICANT
+}
+
+enum EventPhaseType {
+  APPLICATION
+  TRAINING
+  COMPETITION
+  RESULTS
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  ACTIVATION
+}
+
+enum FileBucket {
+  PUBLIC
+  PRIVATE
+}
+
+// ─────────────────────────────────────────────────────────────
+// Kimlik ve oturum
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id                 String    @id @default(cuid())
+  /// Her zaman küçük harfe çevrilerek kaydedilir.
+  email              String    @unique
+  name               String
+  /// argon2id özeti. Hesap aktivasyonu bekleyen kullanıcıda boştur.
+  passwordHash       String?
+  studentNumber      String?   @unique
+  phone              String?
+  emailVerifiedAt    DateTime?
+  isActive           Boolean   @default(true)
+  isSystemAdmin      Boolean   @default(false)
+  mustChangePassword Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sessions        Session[]
+  authTokens      AuthToken[]
+  roleAssignments EventRoleAssignment[] @relation("AssignedUser")
+  assignedRoles   EventRoleAssignment[] @relation("AssignedBy")
+  uploadedFiles   FileObject[]
+  createdThemes   EventTheme[]
+  auditLogs       AuditLog[]
+}
+
+model Session {
+  /// Çerezdeki token'ın SHA-256 özeti; token'ın kendisi saklanmaz.
+  id         String   @id
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  ipAddress  String?
+  userAgent  String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// E-posta doğrulama, şifre sıfırlama ve hesap aktivasyonu için tek kullanımlık token.
+model AuthToken {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  /// Dolu ise token kullanılmıştır ve bir daha kabul edilmez.
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  @@index([userId, type])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Etkinlik, ayarlar, aşamalar, tema
+// ─────────────────────────────────────────────────────────────
+
+model Event {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  name         String
+  year         Int
+  description  String      @default("")
+  location     String      @default("")
+  contactEmail String?
+  rules        String      @default("")
+  status       EventStatus @default(DRAFT)
+
+  copiedFromId String?
+  copiedFrom   Event?  @relation("EventCopies", fields: [copiedFromId], references: [id], onDelete: SetNull)
+  copies       Event[] @relation("EventCopies")
+
+  activeThemeId String?      @unique
+  activeTheme   EventTheme?  @relation("ActiveTheme", fields: [activeThemeId], references: [id], onDelete: SetNull)
+  themes        EventTheme[] @relation("EventThemes")
+
+  settings        EventSettings?
+  phases          EventPhase[]
+  roleAssignments EventRoleAssignment[]
+  files           FileObject[]
+  auditLogs       AuditLog[]
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  archivedAt DateTime?
+
+  @@index([year])
+  @@index([status])
+}
+
+/// Madde 20: iş kurallarındaki tüm sayılar buradan okunur, kodda sabit değildir.
+model EventSettings {
+  eventId String @id
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  /// Başvuruda kabul edilen e-posta alan adı (ör. üniversite öğrenci e-postası).
+  allowedEmailDomain String
+
+  programmerQuota         Int   @default(16)
+  designerQuota           Int   @default(8)
+  reserveCount            Int   @default(5)
+  priorityGrades          Int[] @default([2, 3])
+  gradeBonus              Int   @default(10)
+  previouslyRejectedBonus Int   @default(10)
+  disagreementThreshold   Int   @default(20)
+  /// Kabul davetine cevap için gün sayısı.
+  inviteResponseDays      Int   @default(3)
+
+  /// 0–1 arası; ör. 0.70 = derslerin %70'ine katılım.
+  attendanceThreshold Decimal @default(0.70) @db.Decimal(3, 2)
+
+  teamCount          Int @default(8)
+  programmersPerTeam Int @default(2)
+  designersPerTeam   Int @default(1)
+
+  /// Kategori bazlı aday puanlama ağırlıkları; yapısı zod ile doğrulanır.
+  scoringWeights Json
+
+  updatedAt DateTime @updatedAt
+}
+
+model EventPhase {
+  id       String         @id @default(cuid())
+  eventId  String
+  event    Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type     EventPhaseType
+  startsAt DateTime
+  endsAt   DateTime
+
+  @@unique([eventId, type])
+}
+
+/// Temalar sürümlüdür; kaydetmek yeni sürüm oluşturur, eskiler silinmez.
+model EventTheme {
+  id             String @id @default(cuid())
+  eventId        String
+  event          Event  @relation("EventThemes", fields: [eventId], references: [id], onDelete: Cascade)
+  version        Int
+  primaryColor   String
+  secondaryColor String
+  fontFamily     String
+  /// Ana sayfadaki blokların sırası ve görünürlüğü.
+  homeLayout     Json
+
+  logoFileId       String?
+  logoFile         FileObject? @relation("ThemeLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  coverFileId      String?
+  coverFile        FileObject? @relation("ThemeCover", fields: [coverFileId], references: [id], onDelete: SetNull)
+  backgroundFileId String?
+  backgroundFile   FileObject? @relation("ThemeBackground", fields: [backgroundFileId], references: [id], onDelete: SetNull)
+
+  createdById String?
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  activeFor Event? @relation("ActiveTheme")
+
+  @@unique([eventId, version])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Roller
+// ─────────────────────────────────────────────────────────────
+
+/// Kullanıcının bir etkinlikteki rolü. Aynı kişi birden fazla role sahip olabilir.
+model EventRoleAssignment {
+  id      String    @id @default(cuid())
+  eventId String
+  event   Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User      @relation("AssignedUser", fields: [userId], references: [id], onDelete: Cascade)
+  role    EventRole
+
+  createdById String?
+  createdBy   User?    @relation("AssignedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@unique([eventId, userId, role])
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Dosyalar ve denetim kaydı
+// ─────────────────────────────────────────────────────────────
+
+model FileObject {
+  id           String     @id @default(cuid())
+  bucket       FileBucket
+  /// Depolamadaki rastgele anahtar; kullanıcının verdiği ad yol olarak kullanılmaz.
+  storageKey   String     @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  sha256       String
+
+  uploadedById String?
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  eventId      String?
+  event        Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  themeLogos       EventTheme[] @relation("ThemeLogo")
+  themeCovers      EventTheme[] @relation("ThemeCover")
+  themeBackgrounds EventTheme[] @relation("ThemeBackground")
+
+  @@index([eventId])
+  @@index([uploadedById])
+}
+
+/// Kritik işlemlerin kaydı: kim, neyi, ne zaman, eski ve yeni değer.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  eventId    String?
+  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([eventId, createdAt])
+  @@index([actorId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Başvuru formu listeleri
+// ─────────────────────────────────────────────────────────────
 
 model Faculty {
   id          String       @id @default(cuid())
