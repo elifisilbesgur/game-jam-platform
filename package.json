@@ -9,9 +9,11 @@
     "lint": "eslint",
     "test:unit": "vitest run tests/unit",
     "typecheck": "next typegen && tsc --noEmit",
-    "db:migrate": "prisma migrate dev && prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "postdb:migrate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
+    "docs:permissions": "tsx scripts/permission-matrix.ts",
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest"
