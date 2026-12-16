@@ -73,6 +73,22 @@ model User {
   uploadedFiles   FileObject[]
   createdThemes   EventTheme[]
   auditLogs       AuditLog[]
+  loginAttempts   LoginAttempt[]
+}
+
+/// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  /// Küçük harfe çevrilmiş e-posta. Kayıtlı olmayan adresler için de tutulur.
+  email     String
+  ipAddress String?
+  success   Boolean
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ipAddress, createdAt])
 }
 
 model Session {

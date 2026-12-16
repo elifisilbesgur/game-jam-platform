@@ -3,11 +3,13 @@
 // server action) içe aktarılır.
 
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
-import { createSessionService, SESSION_TTL_MS, type ValidatedSession } from "./session";
+import { SESSION_COOKIE } from "./constants";
+import { createSessionService, SESSION_TTL_MS, type AuthUser, type ValidatedSession } from "./session";
 import { prismaSessionStore } from "./session-store";
 
-export const SESSION_COOKIE = "gj_session";
+export { SESSION_COOKIE, SESSION_TTL_MS };
 
 export const sessions = createSessionService(prismaSessionStore);
 
@@ -60,4 +62,9 @@ export const getCurrentSession = cache(async (): Promise<ValidatedSession | null
   return result;
 });
 
-export { SESSION_TTL_MS };
+/** Giriş yapılmamışsa giriş sayfasına yönlendirir; yapılmışsa kullanıcıyı döndürür. */
+export async function requireUser(): Promise<AuthUser> {
+  const current = await getCurrentSession();
+  if (!current) redirect("/giris");
+  return current.user;
+}

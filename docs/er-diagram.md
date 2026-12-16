@@ -8,6 +8,7 @@ Bu belge veritabanının çekirdeğini gösterir. Diğer modüllerin tabloları 
 erDiagram
     User ||--o{ Session : "oturum açar"
     User ||--o{ AuthToken : "tek kullanımlık token"
+    User |o--o{ LoginAttempt : "giriş denemeleri"
     User ||--o{ EventRoleAssignment : "rol alır"
     Event ||--o{ EventRoleAssignment : "rolleri tanımlar"
     Event ||--|| EventSettings : "ayarlarını tutar"
@@ -39,6 +40,14 @@ erDiagram
         datetime expiresAt
         string ipAddress
         string userAgent
+    }
+    LoginAttempt {
+        string id PK
+        string email "kayıtsız adresler de tutulur"
+        string ipAddress
+        boolean success
+        string userId FK
+        datetime createdAt
     }
     AuthToken {
         string id PK

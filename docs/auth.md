@@ -33,3 +33,42 @@ Oturum yönetimi hazır bir kütüphane yerine projede yazılmıştır. Böylece
 | `password.ts` | argon2id şifre özeti |
 
 `session.ts` veritabanını doğrudan çağırmaz, `SessionStore` arayüzünü kullanır. Testlerde bellekte çalışan sahte bir store verilir; uygulamada Prisma store'u kullanılır.
+
+## Giriş ve çıkış
+
+| Adres | İçerik |
+| --- | --- |
+| `/giris` | Giriş formu (`src/app/giris`) |
+| `/panel` | Giriş yapan kullanıcının sayfası; etkinliklerdeki rollerini ve çıkış düğmesini gösterir |
+
+Giriş adımları (`src/modules/auth/login.ts`):
+
+1. E-posta küçük harfe çevrilir, boşlukları silinir; form zod şemasıyla doğrulanır.
+2. Hatalı deneme sınırı kontrol edilir (aşağıda).
+3. Kullanıcı bulunur ve şifre karşılaştırılır. Kullanıcı yoksa bile sahte bir özetle karşılaştırma yapılır; böylece cevap süresinden e-postanın kayıtlı olup olmadığı anlaşılamaz.
+4. Kullanıcı yoksa da şifre yanlışsa da aynı mesaj verilir: "E-posta veya şifre hatalı."
+5. Şifre doğru ama hesap pasifse giriş reddedilir ve hesabın pasif olduğu söylenir.
+6. Başarılı girişte oturum açılır, çerez yazılır, kullanıcı `/panel` sayfasına yönlendirilir.
+
+Çıkışta veritabanındaki oturum silinir ve çerez temizlenir. Yalnızca çerezi silmek yetmez: çerez kopyalanmışsa oturum hâlâ kullanılabilirdi.
+
+## Hatalı giriş sınırlaması
+
+Her giriş denemesi `LoginAttempt` tablosuna yazılır.
+
+| Kural | Değer |
+| --- | --- |
+| Aynı e-posta için 15 dakikada en fazla hatalı deneme | 5 |
+| Aynı IP adresi için 15 dakikada en fazla hatalı deneme | 20 |
+| Başarılı girişten önceki hatalar | sayılmaz |
+
+Sınır aşılınca doğru şifre girilse bile giriş reddedilir ve 15 dakika beklenmesi istenir. IP sınırı, tek bir adresten çok sayıda farklı hesabın denenmesine karşıdır.
+
+## Korumalı sayfalar
+
+İki katmanlı kontrol yapılır:
+
+1. `src/proxy.ts`: oturum çerezi hiç yoksa sayfa çizilmeden `/giris` adresine yönlendirir.
+2. `requireUser()` (`src/lib/auth/server.ts`): çerezdeki oturumu veritabanından doğrular; geçersizse `/giris` adresine yönlendirir.
+
+Asıl güvenlik kontrolü ikincisidir. Birincisi yalnızca gereksiz sayfa çizimini önler.
