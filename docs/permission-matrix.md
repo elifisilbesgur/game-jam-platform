@@ -17,6 +17,7 @@
 | İzin | Açıklama | Organizatör | Eğitmen | Yrd. eğitmen | Jüri | Katılımcı | Başvuru sahibi | Arşivde |
 | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `event.view` | Etkinlik paneline erişme | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `event.admin.view` | Etkinlik yönetim sayfalarını görme (salt okunur) | ✓ |  |  |  |  |  | ✓ |
 | `event.edit` | Etkinlik bilgilerini ve ayarlarını (kontenjan, kurallar, tarihler) düzenleme | ✓ |  |  |  |  |  |  |
 | `event.theme.edit` | Etkinlik temasını ve ana sayfa düzenini düzenleme | ✓ |  |  |  |  |  |  |
 | `event.roles.assign` | Etkinliğe organizatör, eğitmen, jüri ve diğer rolleri atama | ✓ |  |  |  |  |  |  |

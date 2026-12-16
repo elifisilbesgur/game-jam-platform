@@ -193,6 +193,9 @@ async function seedEvents(users: Record<DemoKey, string>) {
         status: e.status,
         description: e.description,
         location: "Balıkesir Üniversitesi Çağış Yerleşkesi",
+        contactEmail: "gamejam@gamejam.local",
+        rules:
+          "Takımlar etkinlik süresince birlikte çalışır.\nOyunlar yarışma aşaması bitmeden teslim edilmelidir.\nHazır oyun şablonu kullanılabilir; kullanılan varlıkların kaynağı belirtilmelidir.",
         archivedAt: e.status === "ARCHIVED" ? days(-330) : null,
       },
     });
@@ -234,6 +237,33 @@ async function seedEvents(users: Record<DemoKey, string>) {
     });
     if (event.activeThemeId === null) {
       await prisma.event.update({ where: { id: event.id }, data: { activeThemeId: theme.id } });
+    }
+
+    if ((await prisma.eventSponsor.count({ where: { eventId: event.id } })) === 0) {
+      await prisma.eventSponsor.createMany({
+        data: [
+          { eventId: event.id, name: "Demo Teknoloji A.Ş.", url: "https://example.com", tier: "Ana sponsor", order: 0 },
+          { eventId: event.id, name: "Demo Oyun Stüdyosu", tier: "Destekçi", order: 1 },
+        ],
+      });
+    }
+    if ((await prisma.eventFaq.count({ where: { eventId: event.id } })) === 0) {
+      await prisma.eventFaq.createMany({
+        data: [
+          {
+            eventId: event.id,
+            question: "Kimler başvurabilir?",
+            answer: "Üniversitemizin öğrenci e-posta adresine sahip tüm öğrenciler başvurabilir.",
+            order: 0,
+          },
+          {
+            eventId: event.id,
+            question: "Oyun geliştirme deneyimi gerekli mi?",
+            answer: "Hayır. Eğitim aşamasında temel konular anlatılır.",
+            order: 1,
+          },
+        ],
+      });
     }
 
     for (const [userKey, role] of e.roles) {

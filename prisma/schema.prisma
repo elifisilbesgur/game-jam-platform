@@ -149,6 +149,8 @@ model Event {
   roleAssignments EventRoleAssignment[]
   files           FileObject[]
   auditLogs       AuditLog[]
+  sponsors        EventSponsor[]
+  faqs            EventFaq[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -324,4 +326,32 @@ model Department {
 
   @@unique([facultyId, name])
   @@index([facultyId])
+}
+
+/// Etkinlik ana sayfasında gösterilen sponsorlar.
+model EventSponsor {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name      String
+  url       String?
+  /// Ör. "Ana sponsor", "Destekçi".
+  tier      String   @default("")
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([eventId, order])
+}
+
+/// Etkinlik ana sayfasındaki sık sorulan sorular.
+model EventFaq {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([eventId, order])
 }

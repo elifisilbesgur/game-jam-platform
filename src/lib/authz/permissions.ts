@@ -13,6 +13,7 @@ import { ForbiddenError, NotFoundError } from "@/lib/errors";
 /** Etkinlik içindeki izinler ve açıklamaları. Yetki matrisi belgesi bu listeden üretilir. */
 export const EVENT_PERMISSIONS = {
   "event.view": "Etkinlik paneline erişme",
+  "event.admin.view": "Etkinlik yönetim sayfalarını görme (salt okunur)",
   "event.edit": "Etkinlik bilgilerini ve ayarlarını (kontenjan, kurallar, tarihler) düzenleme",
   "event.theme.edit": "Etkinlik temasını ve ana sayfa düzenini düzenleme",
   "event.roles.assign": "Etkinliğe organizatör, eğitmen, jüri ve diğer rolleri atama",
@@ -61,6 +62,7 @@ export type SystemPermission = keyof typeof SYSTEM_PERMISSIONS;
  */
 export const READ_ONLY_PERMISSIONS: ReadonlySet<EventPermission> = new Set<EventPermission>([
   "event.view",
+  "event.admin.view",
   "applications.view",
   "trainings.view",
   "payouts.view.own",

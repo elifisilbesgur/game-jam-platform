@@ -36,7 +36,7 @@ async function PanelContent() {
   const user = await requireUser();
   const roles = await prisma.eventRoleAssignment.findMany({
     where: { userId: user.id },
-    include: { event: { select: { name: true, status: true, year: true } } },
+    include: { event: { select: { name: true, status: true, year: true, slug: true } } },
     orderBy: [{ event: { year: "desc" } }, { role: "asc" }],
   });
 
@@ -71,6 +71,15 @@ async function PanelContent() {
       </header>
 
 
+      {(user.isSystemAdmin || roles.some((r) => r.role === "ORGANIZER")) && (
+        <Link
+          href="/yonetim/etkinlikler"
+          className="self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+        >
+          Etkinlik yönetimi →
+        </Link>
+      )}
+
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">Etkinliklerdeki rolleriniz</h2>
         {roles.length === 0 ? (
@@ -80,7 +89,9 @@ async function PanelContent() {
             {roles.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
-                  <p className="font-medium">{r.event.name}</p>
+                  <Link href={`/etkinlik/${r.event.slug}`} className="font-medium hover:underline">
+                    {r.event.name}
+                  </Link>
                   <p className="text-xs text-zinc-500">{STATUS_LABELS[r.event.status] ?? r.event.status}</p>
                 </div>
                 <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">

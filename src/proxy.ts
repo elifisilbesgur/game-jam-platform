@@ -14,5 +14,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/panel/:path*", "/sifre-degistir"],
+  matcher: ["/panel/:path*", "/sifre-degistir", "/yonetim/:path*"],
 };

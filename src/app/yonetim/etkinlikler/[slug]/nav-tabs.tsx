@@ -1,0 +1,38 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const TABS = [
+  { path: "", label: "Genel" },
+  { path: "/ayarlar", label: "Ayarlar" },
+  { path: "/takvim", label: "Takvim" },
+  { path: "/roller", label: "Roller" },
+  { path: "/tema", label: "Tema" },
+  { path: "/icerik", label: "Sponsor ve SSS" },
+] as const;
+
+export function NavTabs({ slug }: { slug: string }) {
+  const pathname = usePathname();
+  const base = `/yonetim/etkinlikler/${slug}`;
+  return (
+    <nav aria-label="Etkinlik yönetimi" className="flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-800">
+      {TABS.map((tab) => {
+        const href = `${base}${tab.path}`;
+        const active = pathname === href;
+        return (
+          <Link
+            key={tab.path}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+              active ? "border-zinc-900 font-medium dark:border-zinc-100" : "border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400"
+            }`}
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

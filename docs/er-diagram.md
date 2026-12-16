@@ -21,6 +21,8 @@ erDiagram
     User |o--o{ AuditLog : "işlem yapar"
     Event |o--o{ AuditLog : "işlem kaydı"
     Faculty ||--o{ Department : "bölümleri"
+    Event ||--o{ EventSponsor : "sponsorları"
+    Event ||--o{ EventFaq : "SSS"
 
     User {
         string id PK
@@ -48,6 +50,21 @@ erDiagram
         boolean success
         string userId FK
         datetime createdAt
+    }
+    EventSponsor {
+        string id PK
+        string eventId FK
+        string name
+        string url
+        string tier
+        int order
+    }
+    EventFaq {
+        string id PK
+        string eventId FK
+        string question
+        string answer
+        int order
     }
     AuthToken {
         string id PK
