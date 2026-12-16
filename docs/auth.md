@@ -72,3 +72,38 @@ Sınır aşılınca doğru şifre girilse bile giriş reddedilir ve 15 dakika be
 2. `requireUser()` (`src/lib/auth/server.ts`): çerezdeki oturumu veritabanından doğrular; geçersizse `/giris` adresine yönlendirir.
 
 Asıl güvenlik kontrolü ikincisidir. Birincisi yalnızca gereksiz sayfa çizimini önler.
+
+## Şifre değiştirme
+
+`/sifre-degistir` sayfasında mevcut şifre ve iki kez yeni şifre istenir.
+
+- Yeni şifre en az 10 karakter olmalı, en az bir harf ve bir rakam içermeli, eskisiyle aynı olmamalı.
+- Şifre değişince kullanıcının **diğer cihazlardaki** oturumları kapanır; şifreyi değiştirdiği cihazda oturum açık kalır.
+- İşlem `AuditLog` tablosuna `user.password_changed` olarak yazılır.
+
+## İlk girişte zorunlu şifre değişikliği
+
+Organizasyon ekibinin geçici şifreyle oluşturduğu hesaplarda `mustChangePassword` alanı işaretlidir.
+
+- Bu kullanıcı giriş yapınca doğrudan `/sifre-degistir` sayfasına gönderilir.
+- Şifresini değiştirene kadar başka hiçbir korumalı sayfayı açamaz. Kontrol `requireUser()` içinde yapıldığı için her korumalı sayfada kendiliğinden geçerlidir.
+- Demo hesabı: `yeni@gamejam.local`.
+
+## E-postayla şifre sıfırlama
+
+1. `/sifremi-unuttum` sayfasında e-posta girilir.
+2. Adres kayıtlıysa ve hesap aktifse 256 bitlik bir token üretilir. Veritabanına (`AuthToken`) yalnızca özeti yazılır; token e-postadaki bağlantıda gider.
+3. Kullanıcı bağlantıyı açar (`/sifre-sifirla?token=...`) ve yeni şifresini belirler.
+
+| Kural | Neden |
+| --- | --- |
+| Adres kayıtlı olsun olmasın aynı cevap verilir | Hangi e-postaların sistemde olduğu öğrenilemez. |
+| Bağlantı 60 dakika geçerlidir | Eski e-postalardaki bağlantılar işe yaramaz. |
+| Bağlantı tek kullanımlıktır | Token kullanılırken `usedAt` alanı doldurulur. Bu işlem ve şifre değişikliği tek bir transaction içinde, `usedAt IS NULL` şartıyla yapılır; aynı bağlantı aynı anda iki kez gönderilse bile yalnızca biri başarılı olur. |
+| Yeni bağlantı istenince eskiler geçersiz olur | Yalnızca en son gönderilen bağlantı çalışır. |
+| Bir hesap için saatte en fazla 3 e-posta | Başkasının gelen kutusunun e-postayla doldurulması engellenir. |
+| Sıfırlamadan sonra tüm oturumlar kapanır | Hesap ele geçirilmişse saldırganın oturumu da düşer. |
+| Sayfada `referrer: no-referrer` ayarı var | Sayfadaki bir bağlantıya tıklanınca adresteki token başka sitelere sızmaz. |
+| E-postadaki ad HTML olarak kaçışlanır | Kullanıcı adına yazılan kod e-postada çalışmaz. |
+
+Yerelde e-postalar gerçekten gönderilmez; Mailpit yakalar ve http://localhost:8025 adresinde gösterir.

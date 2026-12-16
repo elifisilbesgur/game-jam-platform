@@ -68,6 +68,8 @@ const demoUsers = [
     name: "Demo Başvuru Sahibi",
     studentNumber: "202700002",
   },
+  // İlk girişte şifresini değiştirmek zorunda olan hesap (zorunlu şifre değişikliğini göstermek için).
+  { key: "newcomer", email: "yeni@gamejam.local", name: "Demo Yeni Hesap", mustChangePassword: true },
 ] as const;
 
 type DemoKey = (typeof demoUsers)[number]["key"];
@@ -89,6 +91,7 @@ async function seedUsers(): Promise<Record<DemoKey, string>> {
         emailVerifiedAt: new Date(),
         isSystemAdmin: "isSystemAdmin" in u ? u.isSystemAdmin : false,
         studentNumber: "studentNumber" in u ? u.studentNumber : null,
+        mustChangePassword: "mustChangePassword" in u ? u.mustChangePassword : false,
       },
     });
     ids[u.key] = user.id;

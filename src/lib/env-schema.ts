@@ -14,6 +14,9 @@ export const envSchema = z.object({
   S3_BUCKET_PRIVATE: z.string().min(1),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive(),
+  /** Canlı ortamdaki SMTP sunucusu kimlik doğrulaması ister; yerelde Mailpit istemez. */
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().min(1),
   GITHUB_TOKEN: z.string().optional(),
 });

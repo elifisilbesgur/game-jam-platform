@@ -17,6 +17,9 @@ export default function LoginPage() {
         </p>
       </div>
       <LoginForm />
+      <Link href="/sifremi-unuttum" className="text-sm text-zinc-600 hover:underline dark:text-zinc-400">
+        Şifremi unuttum
+      </Link>
     </main>
   );
 }

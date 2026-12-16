@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
@@ -51,21 +52,24 @@ async function PanelContent() {
             </p>
           )}
         </div>
-        <form action={logoutAction}>
-          <button
-            type="submit"
+        <div className="flex items-center gap-2">
+          <Link
+            href="/sifre-degistir"
             className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
           >
-            Çıkış yap
-          </button>
-        </form>
+            Şifre değiştir
+          </Link>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+            >
+              Çıkış yap
+            </button>
+          </form>
+        </div>
       </header>
 
-      {user.mustChangePassword && (
-        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Güvenliğiniz için şifrenizi değiştirmeniz gerekiyor.
-        </p>
-      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">Etkinliklerdeki rolleriniz</h2>

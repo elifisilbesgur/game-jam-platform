@@ -45,5 +45,5 @@ export async function loginAction(
 
   await setSessionCookie(result.token, result.expiresAt);
   // redirect() bir istisna fırlatarak çalışır; bu yüzden try bloğunun dışında.
-  redirect("/panel");
+  redirect(result.user.mustChangePassword ? "/sifre-degistir" : "/panel");
 }

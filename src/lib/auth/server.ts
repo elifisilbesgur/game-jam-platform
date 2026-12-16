@@ -62,9 +62,18 @@ export const getCurrentSession = cache(async (): Promise<ValidatedSession | null
   return result;
 });
 
-/** Giriş yapılmamışsa giriş sayfasına yönlendirir; yapılmışsa kullanıcıyı döndürür. */
-export async function requireUser(): Promise<AuthUser> {
+/**
+ * Giriş yapılmamışsa giriş sayfasına yönlendirir; yapılmışsa kullanıcıyı döndürür.
+ * Şifresini değiştirmesi gereken kullanıcı, şifre değiştirme sayfası dışında
+ * hiçbir korumalı sayfayı kullanamaz.
+ */
+export async function requireUser(
+  options: { allowPendingPasswordChange?: boolean } = {},
+): Promise<AuthUser> {
   const current = await getCurrentSession();
   if (!current) redirect("/giris");
+  if (current.user.mustChangePassword && !options.allowPendingPasswordChange) {
+    redirect("/sifre-degistir");
+  }
   return current.user;
 }
