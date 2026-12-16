@@ -10,6 +10,7 @@ const TABS = [
   { path: "/roller", label: "Roller" },
   { path: "/tema", label: "Tema" },
   { path: "/icerik", label: "Sponsor ve SSS" },
+  { path: "/basvuru-formu", label: "Başvuru formu" },
 ] as const;
 
 export function NavTabs({ slug }: { slug: string }) {

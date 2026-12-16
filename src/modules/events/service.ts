@@ -46,7 +46,14 @@ export async function createEvent(actor: SystemActor, input: CreateEventInput): 
   const source = input.copyFromId
     ? await prisma.event.findUnique({
         where: { id: input.copyFromId },
-        include: { settings: true, phases: true, activeTheme: true, sponsors: true, faqs: true },
+        include: {
+          settings: true,
+          phases: true,
+          activeTheme: true,
+          sponsors: true,
+          faqs: true,
+          formFields: { where: { isActive: true } },
+        },
       })
     : null;
   if (input.copyFromId && !source) throw new NotFoundError("Kopyalanacak etkinlik bulunamadı.");
@@ -99,6 +106,18 @@ export async function createEvent(actor: SystemActor, input: CreateEventInput): 
       for (const sp of source.sponsors) {
         await tx.eventSponsor.create({
           data: { eventId: created.id, name: sp.name, url: sp.url, tier: sp.tier, order: sp.order },
+        });
+      }
+      for (const field of source.formFields) {
+        await tx.applicationFormField.create({
+          data: {
+            eventId: created.id,
+            label: field.label,
+            type: field.type,
+            required: field.required,
+            options: field.options,
+            order: field.order,
+          },
         });
       }
       for (const f of source.faqs) {

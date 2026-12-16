@@ -173,3 +173,56 @@ erDiagram
 | 5 | TrainingSession, TrainingStaff, Material, RateCard, Payout, PayoutAdjustment, AttendanceRecord, AttendanceQrToken, CreativeInput |
 | 6 | Team, TeamMember, TeamGenerationRun, JamTheme, Game, GameVersion, JudgingCriterion, JudgeScore, Award, PublicVote |
 | 7 | Announcement, Notification, MediaPost, Certificate, BudgetItem, Expense, Equipment |
+
+## Başvurular ve e-posta kuyruğu (Faz 4)
+
+```mermaid
+erDiagram
+    Event ||--o{ Application : "başvurular"
+    User ||--o{ Application : "başvurur"
+    Application }o--|| Faculty : "fakülte"
+    Application }o--|| Department : "bölüm"
+    Application }o--|| FileObject : "transkript (özel kova)"
+    Event ||--o{ ApplicationFormField : "ek sorular"
+    Application ||--o{ ApplicationAnswer : "cevaplar"
+    ApplicationFormField ||--o{ ApplicationAnswer : "cevaplar"
+    Event |o--o{ EmailMessage : "e-postalar"
+
+    Application {
+        string id PK
+        string eventId FK "eventId + userId benzersiz"
+        string userId FK
+        enum category "PROGRAMMER, DESIGNER"
+        enum status "SUBMITTED, ACCEPTED, RESERVE, REJECTED, CONFIRMED, DECLINED, EXPIRED, WITHDRAWN"
+        string studentNumber
+        int grade
+        decimal gpa
+        string githubUrl
+        string transcriptFileId FK
+        datetime studentVerifiedAt
+    }
+    ApplicationFormField {
+        string id PK
+        string eventId FK
+        string label
+        enum type "TEXT, TEXTAREA, NUMBER, URL, SELECT, CHECKBOX"
+        boolean required
+        string[] options
+        boolean isActive
+    }
+    ApplicationAnswer {
+        string id PK
+        string applicationId FK "applicationId + fieldId benzersiz"
+        string fieldId FK
+        string value
+    }
+    EmailMessage {
+        string id PK
+        string kind
+        string to
+        enum status "PENDING, SENDING, SENT, FAILED"
+        int attempts
+        string lastError
+        datetime sendAfter
+    }
+```

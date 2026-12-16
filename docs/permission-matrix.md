@@ -57,6 +57,7 @@ Yalnızca sistem yöneticisinde bulunur.
 | `system.users.manage` | Kullanıcı oluşturma, pasifleştirme ve rol düzenleme |
 | `system.events.create` | Yeni etkinlik oluşturma ve etkinlik kopyalama |
 | `system.audit.view` | Tüm sistemin işlem kayıtlarını görme |
+| `system.catalog.manage` | Fakülte ve bölüm listelerini yönetme |
 
 ## Kurallar
 

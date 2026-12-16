@@ -111,6 +111,7 @@ export function Field({
   min,
   max,
   step,
+  inputMode,
 }: {
   name: string;
   label: string;
@@ -124,6 +125,7 @@ export function Field({
   min?: number;
   max?: number;
   step?: number | "any";
+  inputMode?: "text" | "numeric" | "decimal" | "tel" | "email" | "url";
 }) {
   const fieldErrors = useFieldErrors(name, errors);
   return (
@@ -139,6 +141,7 @@ export function Field({
         min={min}
         max={max}
         step={step}
+        inputMode={inputMode}
         aria-invalid={Boolean(fieldErrors?.length)}
         aria-describedby={describedBy(name, hint, fieldErrors)}
         className={inputClass}
@@ -219,6 +222,66 @@ export function Select({
         ))}
       </select>
     </FieldShell>
+  );
+}
+
+export function FileField({
+  name,
+  label,
+  accept,
+  hint,
+  required = false,
+}: {
+  name: string;
+  label: string;
+  accept: string;
+  hint?: string;
+  required?: boolean;
+}) {
+  const fieldErrors = useFieldErrors(name);
+  return (
+    <FieldShell name={name} label={label} hint={hint} errors={fieldErrors}>
+      <input
+        id={name}
+        name={name}
+        type="file"
+        accept={accept}
+        required={required}
+        aria-invalid={Boolean(fieldErrors?.length)}
+        aria-describedby={describedBy(name, hint, fieldErrors)}
+        className="text-sm file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm dark:file:border-zinc-700 dark:file:bg-zinc-900"
+      />
+    </FieldShell>
+  );
+}
+
+export function Checkbox({
+  name,
+  label,
+  defaultChecked,
+  hint,
+}: {
+  name: string;
+  label: string;
+  defaultChecked?: boolean;
+  hint?: string;
+}) {
+  const fieldErrors = useFieldErrors(name);
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          name={name}
+          defaultChecked={defaultChecked}
+          aria-invalid={Boolean(fieldErrors?.length)}
+          className="h-4 w-4"
+        />
+        {label}
+      </label>
+      {hint && <p className="text-xs text-zinc-500">{hint}</p>}
+      {fieldErrors?.length ? <p className="text-sm text-red-700">{fieldErrors[0]}</p> : null}
+    </div>
   );
 }
 

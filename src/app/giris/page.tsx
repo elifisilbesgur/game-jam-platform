@@ -17,9 +17,14 @@ export default function LoginPage() {
         </p>
       </div>
       <LoginForm />
-      <Link href="/sifremi-unuttum" className="text-sm text-zinc-600 hover:underline dark:text-zinc-400">
-        Şifremi unuttum
-      </Link>
+      <div className="flex justify-between text-sm text-zinc-600 dark:text-zinc-400">
+        <Link href="/sifremi-unuttum" className="hover:underline">
+          Şifremi unuttum
+        </Link>
+        <Link href="/kayit" className="font-medium hover:underline">
+          Öğrenci kaydı
+        </Link>
+      </div>
     </main>
   );
 }

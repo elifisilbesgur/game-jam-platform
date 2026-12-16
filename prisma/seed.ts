@@ -266,6 +266,28 @@ async function seedEvents(users: Record<DemoKey, string>) {
       });
     }
 
+    if ((await prisma.applicationFormField.count({ where: { eventId: event.id } })) === 0) {
+      await prisma.applicationFormField.createMany({
+        data: [
+          {
+            eventId: event.id,
+            label: "Kendi dizüstü bilgisayarınızı getirebilecek misiniz?",
+            type: "SELECT",
+            required: true,
+            options: ["Evet", "Hayır"],
+            order: 0,
+          },
+          {
+            eventId: event.id,
+            label: "Birlikte takım olmak istediğiniz biri var mı?",
+            type: "TEXT",
+            required: false,
+            order: 1,
+          },
+        ],
+      });
+    }
+
     for (const [userKey, role] of e.roles) {
       await prisma.eventRoleAssignment.upsert({
         where: { eventId_userId_role: { eventId: event.id, userId: users[userKey], role } },

@@ -19,6 +19,8 @@ export const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().min(1),
   GITHUB_TOKEN: z.string().optional(),
+  /** Zamanlanmış işleri (e-posta kuyruğu, süresi dolan davetler) tetikleyen gizli anahtar. */
+  CRON_SECRET: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

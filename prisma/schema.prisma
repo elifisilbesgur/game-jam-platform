@@ -74,6 +74,7 @@ model User {
   createdThemes   EventTheme[]
   auditLogs       AuditLog[]
   loginAttempts   LoginAttempt[]
+  applications    Application[]
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -151,6 +152,9 @@ model Event {
   auditLogs       AuditLog[]
   sponsors        EventSponsor[]
   faqs            EventFaq[]
+  applications    Application[]
+  formFields      ApplicationFormField[]
+  emails          EmailMessage[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -277,6 +281,7 @@ model FileObject {
   themeLogos       EventTheme[] @relation("ThemeLogo")
   themeCovers      EventTheme[] @relation("ThemeCover")
   themeBackgrounds EventTheme[] @relation("ThemeBackground")
+  transcripts      Application[] @relation("Transcript")
 
   @@index([eventId])
   @@index([uploadedById])
@@ -313,6 +318,7 @@ model Faculty {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   departments Department[]
+  applications Application[]
 }
 
 model Department {
@@ -323,6 +329,8 @@ model Department {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  applications Application[]
 
   @@unique([facultyId, name])
   @@index([facultyId])
@@ -354,4 +362,141 @@ model EventFaq {
   createdAt DateTime @default(now())
 
   @@index([eventId, order])
+}
+
+// ── Faz 4: başvurular ve e-posta kuyruğu ───────────────────────
+
+enum ApplicationCategory {
+  PROGRAMMER
+  DESIGNER
+}
+
+enum ApplicationStatus {
+  /// Başvuru alındı, değerlendirme bekliyor.
+  SUBMITTED
+  /// Kabul edildi; katılım onayı bekleniyor.
+  ACCEPTED
+  /// Yedek listede.
+  RESERVE
+  REJECTED
+  /// Öğrenci katılımı onayladı.
+  CONFIRMED
+  /// Öğrenci katılmayacağını bildirdi.
+  DECLINED
+  /// Onay süresi doldu.
+  EXPIRED
+  /// Öğrenci başvurusunu geri çekti.
+  WITHDRAWN
+}
+
+model Application {
+  id        String              @id @default(cuid())
+  eventId   String
+  event     Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  ApplicationCategory
+  status    ApplicationStatus   @default(SUBMITTED)
+
+  fullName      String
+  studentNumber String
+  phone         String
+  facultyId     String
+  faculty       Faculty    @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  departmentId  String
+  department    Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  grade         Int
+  /// 4'lük sistemde genel not ortalaması.
+  gpa           Decimal    @db.Decimal(3, 2)
+
+  githubUrl    String?
+  portfolioUrl String?
+  experience   String  @default("")
+  technologies String  @default("")
+  motivation   String  @default("")
+
+  transcriptFileId String
+  transcriptFile   FileObject @relation("Transcript", fields: [transcriptFileId], references: [id], onDelete: Restrict)
+  /// Organizatör transkripti inceleyip öğrenciliği onayladıysa dolu.
+  studentVerifiedAt DateTime?
+
+  answers ApplicationAnswer[]
+
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  /// Aynı kişi aynı etkinliğe bir kez başvurabilir (kabul testi 01).
+  @@unique([eventId, userId])
+  @@index([eventId, status, category])
+  @@index([studentNumber])
+}
+
+enum FormFieldType {
+  TEXT
+  TEXTAREA
+  NUMBER
+  URL
+  SELECT
+  CHECKBOX
+}
+
+/// Organizatörün başvuru formuna eklediği alanlar.
+model ApplicationFormField {
+  id       String        @id @default(cuid())
+  eventId  String
+  event    Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  label    String
+  type     FormFieldType
+  required Boolean       @default(false)
+  /// SELECT için seçenekler.
+  options  String[]      @default([])
+  order    Int           @default(0)
+  isActive Boolean       @default(true)
+
+  answers   ApplicationAnswer[]
+  createdAt DateTime            @default(now())
+
+  @@index([eventId, order])
+}
+
+model ApplicationAnswer {
+  id            String               @id @default(cuid())
+  applicationId String
+  application   Application          @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fieldId       String
+  field         ApplicationFormField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value         String
+
+  @@unique([applicationId, fieldId])
+}
+
+enum EmailStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+/// E-posta kuyruğu. İş kaydı ile e-posta gönderimi birbirinden ayrıdır:
+/// önce kayıt yapılır, e-posta buraya yazılır; gönderim başarısız olursa yeniden denenir.
+model EmailMessage {
+  id        String      @id @default(cuid())
+  eventId   String?
+  event     Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  /// Ör. "application.received", "account.verify".
+  kind      String
+  to        String
+  subject   String
+  text      String
+  html      String?
+  status    EmailStatus @default(PENDING)
+  attempts  Int         @default(0)
+  lastError String?
+  /// Bu zamandan önce gönderilmez (yeniden deneme bekleme süresi).
+  sendAfter DateTime    @default(now())
+  sentAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([status, sendAfter])
+  @@index([eventId, createdAt])
 }

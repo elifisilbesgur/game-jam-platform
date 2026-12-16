@@ -18,6 +18,8 @@ import {
   TEXT_ON_SECONDARY,
   type HomeBlock,
 } from "@/modules/events/theme";
+import { fileUrl } from "@/lib/storage/files";
+import Link from "next/link";
 import { Countdown } from "./countdown";
 
 export default function PublicEventPage({ params, searchParams }: PageProps<"/etkinlik/[slug]">) {
@@ -80,7 +82,18 @@ async function EventHome({
 
   const blocks: Record<HomeBlock, ReactNode> = {
     hero: (
-      <section className="rounded-xl bg-[var(--primary)] px-6 py-12 text-[var(--on-primary)]">
+      <section
+        className="rounded-xl bg-[var(--primary)] bg-cover bg-center px-6 py-12 text-[var(--on-primary)]"
+        style={
+          theme?.coverFileId
+            ? { backgroundImage: `linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)), url(${fileUrl(theme.coverFileId)})` }
+            : undefined
+        }
+      >
+        {theme?.logoFileId && (
+          // eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir
+          <img src={fileUrl(theme.logoFileId)} alt={`${event.name} logosu`} className="mb-4 h-16 w-auto" />
+        )}
         <p className="text-sm opacity-90">
           {event.year}
           {event.location ? ` · ${event.location}` : ""}
@@ -89,11 +102,21 @@ async function EventHome({
           {event.name}
         </h1>
         {event.description && <p className="mt-4 max-w-prose whitespace-pre-line opacity-95">{event.description}</p>}
-        {active && (
-          <span className="mt-6 inline-block rounded-md bg-[var(--secondary)] px-3 py-1 text-sm font-medium text-[var(--on-secondary)]">
-            Şu an: {PHASE_LABELS[active]}
-          </span>
-        )}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          {active && (
+            <span className="inline-block rounded-md bg-[var(--secondary)] px-3 py-1 text-sm font-medium text-[var(--on-secondary)]">
+              Şu an: {PHASE_LABELS[active]}
+            </span>
+          )}
+          {active === "APPLICATION" && event.status === "PUBLISHED" && (
+            <Link
+              href={`/etkinlik/${event.slug}/basvuru`}
+              className="rounded-md bg-white px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-100"
+            >
+              Başvur →
+            </Link>
+          )}
+        </div>
       </section>
     ),
     countdown: next ? (
@@ -188,8 +211,12 @@ async function EventHome({
       ) : null,
   };
 
+  const pageStyle = theme?.backgroundFileId
+    ? { ...style, backgroundImage: `url(${fileUrl(theme.backgroundFileId)})`, backgroundSize: "cover", backgroundAttachment: "fixed" }
+    : style;
+
   return (
-    <main style={style} className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-10">
+    <main style={pageStyle} className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-10">
       {preview && (
         <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           Ön izleme: bu görünüm{event.status === "DRAFT" ? " ve etkinlik" : ""} henüz ziyaretçilere açık değil.

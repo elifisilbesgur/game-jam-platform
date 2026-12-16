@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ActionForm, SubmitButton } from "@/components/form";
+import { ActionForm, FileField, SubmitButton } from "@/components/form";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/datetime";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { DEFAULT_HOME_LAYOUT, parseHomeLayout } from "@/modules/events/theme";
 import { Loading, NoAccess, ReadOnlyNotice, Section } from "../../ui";
+import { fileUrl } from "@/lib/storage/files";
+import { THEME_IMAGE_FIELDS } from "@/modules/events/theme-images";
 import { publishThemeAction, saveThemeAction } from "../actions";
+import { saveThemeImagesAction } from "./image-actions";
 import { ThemeForm } from "./theme-form";
 
 export default function EventThemePage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/tema">) {
@@ -54,6 +57,36 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           </p>
         )}
         <ThemeForm action={saveThemeAction.bind(null, event.id)} initial={initial} disabled={!canEdit} />
+      </Section>
+
+      <Section
+        title="Görseller"
+        description="PNG, JPEG ya da WEBP; en fazla 5 MB. Yüklenen görseller yeni bir taslak sürüm oluşturur."
+      >
+        {latest && (
+          <div className="flex flex-wrap gap-4">
+            {THEME_IMAGE_FIELDS.map((f) => {
+              const id = latest[f.column];
+              return id ? (
+                <figure key={f.name} className="flex flex-col gap-1 text-xs text-zinc-500">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir */}
+                  <img src={fileUrl(id)} alt={f.label} className="h-20 w-32 rounded border border-zinc-200 object-cover" />
+                  <figcaption>{f.label}</figcaption>
+                </figure>
+              ) : null;
+            })}
+          </div>
+        )}
+        {canEdit && (
+          <ActionForm action={saveThemeImagesAction.bind(null, event.id)} resetOnSuccess>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {THEME_IMAGE_FIELDS.map((f) => (
+                <FileField key={f.name} name={f.name} label={f.label} accept="image/png,image/jpeg,image/webp" />
+              ))}
+            </div>
+            <SubmitButton pendingText="Yükleniyor…">Görselleri yükle</SubmitButton>
+          </ActionForm>
+        )}
       </Section>
 
       <Section title="Sürüm geçmişi">

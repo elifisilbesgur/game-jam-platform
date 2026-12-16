@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    // Başvurudaki transkript en fazla 10 MB; form alanlarıyla birlikte sınır 12 MB.
+    serverActions: {
+      bodySizeLimit: "12mb",
+    },
   },
   turbopack: {
     rules: {

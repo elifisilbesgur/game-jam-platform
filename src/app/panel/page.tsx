@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ActionForm, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
-import { logoutAction } from "./actions";
+import { APPLICATION_STATUS_LABELS } from "@/modules/applications/eligibility";
+import { listMyApplications } from "@/modules/applications/service";
+import { logoutAction, resendVerificationAction } from "./actions";
 
 export const metadata: Metadata = { title: "Panel" };
 
@@ -39,6 +42,10 @@ async function PanelContent() {
     include: { event: { select: { name: true, status: true, year: true, slug: true } } },
     orderBy: [{ event: { year: "desc" } }, { role: "asc" }],
   });
+  const [account, applications] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { emailVerifiedAt: true } }),
+    listMyApplications(user.id),
+  ]);
 
   return (
     <>
@@ -71,12 +78,44 @@ async function PanelContent() {
       </header>
 
 
+      {!account.emailVerifiedAt && (
+        <div className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>E-posta adresiniz henüz doğrulanmadı. Etkinliklere başvurmak için e-postanızdaki bağlantıyı açın.</p>
+          <ActionForm action={resendVerificationAction}>
+            <SubmitButton variant="secondary" pendingText="Gönderiliyor…">
+              Doğrulama bağlantısını yeniden gönder
+            </SubmitButton>
+          </ActionForm>
+        </div>
+      )}
+
+      {applications.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-medium">Başvurularım</h2>
+          <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+            {applications.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <Link href={`/etkinlik/${a.event.slug}/basvuru`} className="font-medium hover:underline">
+                  {a.event.name}
+                </Link>
+                <span className="text-sm">{APPLICATION_STATUS_LABELS[a.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {(user.isSystemAdmin || roles.some((r) => r.role === "ORGANIZER")) && (
         <Link
           href="/yonetim/etkinlikler"
           className="self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
         >
           Etkinlik yönetimi →
+        </Link>
+      )}
+      {user.isSystemAdmin && (
+        <Link href="/yonetim/fakulteler" className="self-start text-sm font-medium hover:underline">
+          Fakülte ve bölüm listesi →
         </Link>
       )}
 
