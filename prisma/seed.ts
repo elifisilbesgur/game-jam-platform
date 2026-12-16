@@ -1,10 +1,25 @@
+// Geliştirme ve demo için örnek veri. Tamamen sentetiktir, gerçek öğrenci verisi içermez.
+// Kaç kez çalıştırılırsa çalıştırılsın aynı kayıtları ikinci kez eklemez (upsert).
+
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+import {
+  PrismaClient,
+  type EventPhaseType,
+  type EventRole,
+  type EventStatus,
+} from "../src/generated/prisma/client";
+import { hashPassword } from "../src/lib/auth/password";
+import { DEFAULT_SCORING_CONFIG } from "../src/modules/applications/scoring/types";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
+
+/** Bugünden n gün sonrası (negatifse öncesi). Tarihler seed'in çalıştığı güne göre ayarlanır. */
+const days = (n: number) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
+
+// ── Fakülte ve bölümler ─────────────────────────────────────────
 
 const faculties: Record<string, string[]> = {
   "Mühendislik Fakültesi": [
@@ -16,7 +31,7 @@ const faculties: Record<string, string[]> = {
   "Mimarlık Fakültesi": ["Mimarlık"],
 };
 
-async function main() {
+async function seedFaculties() {
   for (const [facultyName, departments] of Object.entries(faculties)) {
     const faculty = await prisma.faculty.upsert({
       where: { name: facultyName },
@@ -31,11 +46,215 @@ async function main() {
       });
     }
   }
-  const counts = {
+}
+
+// ── Demo hesaplar ───────────────────────────────────────────────
+
+const demoUsers = [
+  { key: "admin", email: "admin@gamejam.local", name: "Sistem Yöneticisi", isSystemAdmin: true },
+  { key: "organizer", email: "organizator@gamejam.local", name: "Demo Organizatör" },
+  { key: "instructor", email: "egitmen@gamejam.local", name: "Demo Eğitmen" },
+  { key: "assistant", email: "yardimci@gamejam.local", name: "Demo Yardımcı Eğitmen" },
+  { key: "jury", email: "juri@gamejam.local", name: "Demo Jüri" },
+  {
+    key: "participant",
+    email: "katilimci@ogr.gamejam.local",
+    name: "Demo Katılımcı",
+    studentNumber: "202700001",
+  },
+  {
+    key: "applicant",
+    email: "basvuru@ogr.gamejam.local",
+    name: "Demo Başvuru Sahibi",
+    studentNumber: "202700002",
+  },
+] as const;
+
+type DemoKey = (typeof demoUsers)[number]["key"];
+
+async function seedUsers(): Promise<Record<DemoKey, string>> {
+  // Demo şifresi .env içindeki DEMO_PASSWORD'den okunur; yoksa yerel geliştirme için varsayılan kullanılır.
+  const password = process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027";
+  const passwordHash = await hashPassword(password);
+
+  const ids = {} as Record<DemoKey, string>;
+  for (const u of demoUsers) {
+    const user = await prisma.user.upsert({
+      where: { email: u.email },
+      update: {},
+      create: {
+        email: u.email,
+        name: u.name,
+        passwordHash,
+        emailVerifiedAt: new Date(),
+        isSystemAdmin: "isSystemAdmin" in u ? u.isSystemAdmin : false,
+        studentNumber: "studentNumber" in u ? u.studentNumber : null,
+      },
+    });
+    ids[u.key] = user.id;
+  }
+  return ids;
+}
+
+// ── Etkinlikler ─────────────────────────────────────────────────
+
+interface DemoEvent {
+  slug: string;
+  name: string;
+  year: number;
+  status: EventStatus;
+  description: string;
+  primaryColor: string;
+  secondaryColor: string;
+  phases: Record<EventPhaseType, [number, number]>;
+  roles: [DemoKey, EventRole][];
+}
+
+const demoEvents: DemoEvent[] = [
+  {
+    // Başvuru aşamasında olan etkinlik
+    slug: "kamp-2027-bahar",
+    name: "Oyun Geliştirme Kampı 2027 Bahar",
+    year: 2027,
+    status: "PUBLISHED",
+    description: "Programcı ve tasarımcıların birlikte oyun geliştirdiği eğitim kampı ve Game Jam.",
+    primaryColor: "#6D28D9",
+    secondaryColor: "#F59E0B",
+    phases: {
+      APPLICATION: [-7, 14],
+      TRAINING: [21, 35],
+      COMPETITION: [36, 38],
+      RESULTS: [40, 40],
+    },
+    roles: [
+      ["organizer", "ORGANIZER"],
+      ["applicant", "APPLICANT"],
+    ],
+  },
+  {
+    // Yarışma aşamasında olan etkinlik
+    slug: "jam-2026-guz",
+    name: "Game Jam 2026 Güz",
+    year: 2026,
+    status: "PUBLISHED",
+    description: "Güz dönemi kampı: eğitimler tamamlandı, takımlar yarışıyor.",
+    primaryColor: "#0F766E",
+    secondaryColor: "#E11D48",
+    phases: {
+      APPLICATION: [-60, -40],
+      TRAINING: [-30, -5],
+      COMPETITION: [-1, 2],
+      RESULTS: [4, 4],
+    },
+    roles: [
+      ["organizer", "ORGANIZER"],
+      ["instructor", "INSTRUCTOR"],
+      ["assistant", "ASSISTANT_INSTRUCTOR"],
+      ["jury", "JURY"],
+      ["participant", "PARTICIPANT"],
+    ],
+  },
+  {
+    // Tamamlanmış ve arşivlenmiş etkinlik
+    slug: "jam-2025",
+    name: "Game Jam 2025",
+    year: 2025,
+    status: "ARCHIVED",
+    description: "Tamamlanmış etkinlik; arşiv sayfası için örnek.",
+    primaryColor: "#1D4ED8",
+    secondaryColor: "#FACC15",
+    phases: {
+      APPLICATION: [-400, -380],
+      TRAINING: [-370, -350],
+      COMPETITION: [-345, -343],
+      RESULTS: [-340, -340],
+    },
+    roles: [
+      ["organizer", "ORGANIZER"],
+      ["instructor", "INSTRUCTOR"],
+      ["jury", "JURY"],
+      ["participant", "PARTICIPANT"],
+    ],
+  },
+];
+
+async function seedEvents(users: Record<DemoKey, string>) {
+  for (const e of demoEvents) {
+    const event = await prisma.event.upsert({
+      where: { slug: e.slug },
+      update: {},
+      create: {
+        slug: e.slug,
+        name: e.name,
+        year: e.year,
+        status: e.status,
+        description: e.description,
+        location: "Balıkesir Üniversitesi Çağış Yerleşkesi",
+        archivedAt: e.status === "ARCHIVED" ? days(-330) : null,
+      },
+    });
+
+    await prisma.eventSettings.upsert({
+      where: { eventId: event.id },
+      update: {},
+      create: {
+        eventId: event.id,
+        allowedEmailDomain: "ogr.gamejam.local",
+        scoringWeights: DEFAULT_SCORING_CONFIG.weights,
+      },
+    });
+
+    for (const [type, [start, end]] of Object.entries(e.phases) as [
+      EventPhaseType,
+      [number, number],
+    ][]) {
+      await prisma.eventPhase.upsert({
+        where: { eventId_type: { eventId: event.id, type } },
+        update: {},
+        create: { eventId: event.id, type, startsAt: days(start), endsAt: days(end) },
+      });
+    }
+
+    const theme = await prisma.eventTheme.upsert({
+      where: { eventId_version: { eventId: event.id, version: 1 } },
+      update: {},
+      create: {
+        eventId: event.id,
+        version: 1,
+        primaryColor: e.primaryColor,
+        secondaryColor: e.secondaryColor,
+        fontFamily: "Inter",
+        homeLayout: ["hero", "countdown", "about", "trainers", "sponsors", "faq"],
+        createdById: users.organizer,
+        publishedAt: new Date(),
+      },
+    });
+    if (event.activeThemeId === null) {
+      await prisma.event.update({ where: { id: event.id }, data: { activeThemeId: theme.id } });
+    }
+
+    for (const [userKey, role] of e.roles) {
+      await prisma.eventRoleAssignment.upsert({
+        where: { eventId_userId_role: { eventId: event.id, userId: users[userKey], role } },
+        update: {},
+        create: { eventId: event.id, userId: users[userKey], role, createdById: users.admin },
+      });
+    }
+  }
+}
+
+async function main() {
+  await seedFaculties();
+  const users = await seedUsers();
+  await seedEvents(users);
+
+  console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
     departments: await prisma.department.count(),
-  };
-  console.log("Seed tamam:", counts);
+    users: await prisma.user.count(),
+    events: await prisma.event.count(),
+    roles: await prisma.eventRoleAssignment.count(),
+  });
 }
 
 main()
