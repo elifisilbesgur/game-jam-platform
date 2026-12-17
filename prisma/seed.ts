@@ -826,6 +826,57 @@ async function seedGames(users: Record<DemoKey, string>) {
   // Üçüncü takım henüz teslim etmedi (organizatör panelinde "teslim yok" görünür).
 }
 
+// ── Jüri, ödüller ve halk oyları (Game Jam 2026 Güz) ───────────
+
+async function seedJury(users: Record<DemoKey, string>) {
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  if ((await prisma.juryCriterion.count({ where: { eventId: event.id } })) > 0) return;
+
+  const criteria = [
+    { name: "Eğlence", description: "Oynaması keyifli mi?", weight: 30 },
+    { name: "Tema uyumu", description: "Jam temasını ne kadar iyi yorumluyor?", weight: 25 },
+    { name: "Görsel ve ses", description: "Sanat yönetimi, ses ve müzik", weight: 20 },
+    { name: "Teknik", description: "Kararlılık, kontroller, performans", weight: 15 },
+    { name: "Özgünlük", description: "Fikir ne kadar yeni?", weight: 10 },
+  ];
+  const created: { id: string }[] = [];
+  for (const [order, c] of criteria.entries()) {
+    created.push(await prisma.juryCriterion.create({ data: { eventId: event.id, order, minScore: 1, maxScore: 10, ...c } }));
+  }
+  await prisma.eventSettings.update({ where: { eventId: event.id }, data: { tieBreakCriterionId: created[0].id } });
+
+  const games = await prisma.game.findMany({ where: { eventId: event.id }, include: { team: { include: { members: true } } } });
+  for (const g of games) {
+    await prisma.juryAssignment.create({ data: { eventId: event.id, gameId: g.id, juryUserId: users.jury } });
+  }
+
+  // Kesinleşmiş oyun için onaylanmış değerlendirme. Önce puanlar (taslakken), sonra onay.
+  const finalized = games.find((g) => g.status !== "DRAFT");
+  if (finalized) {
+    const evaluation = await prisma.juryEvaluation.create({
+      data: { eventId: event.id, gameId: finalized.id, juryUserId: users.jury, comment: "Kontroller akıcı, tema yorumu yaratıcı. Ses efektleri eklenirse çok daha iyi olur." },
+    });
+    const scores = [8, 7, 6, 8, 9];
+    await prisma.juryScore.createMany({ data: created.map((c, i) => ({ evaluationId: evaluation.id, criterionId: c.id, score: scores[i] })) });
+    await prisma.juryEvaluation.update({ where: { id: evaluation.id }, data: { status: "SUBMITTED", submittedAt: new Date() } });
+
+    // Halk oyları: takımı dışındaki iki katılımcı.
+    const voters = await prisma.teamMember.findMany({ where: { eventId: event.id, teamId: { not: finalized.teamId } }, take: 2 });
+    for (const v of voters) {
+      await prisma.publicVote.create({ data: { eventId: event.id, gameId: finalized.id, userId: v.userId } });
+    }
+  }
+
+  await prisma.awardCategory.createMany({
+    data: [
+      { eventId: event.id, name: "Jüri birincisi", kind: "JURY_RANK", rank: 1, order: 0 },
+      { eventId: event.id, name: "Jüri ikincisi", kind: "JURY_RANK", rank: 2, order: 1 },
+      { eventId: event.id, name: "Halkın favorisi", kind: "PUBLIC_VOTE", order: 2 },
+      { eventId: event.id, name: "En iyi görsel tasarım", kind: "MANUAL", gameId: finalized?.id ?? null, order: 3 },
+    ],
+  });
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
@@ -835,6 +886,7 @@ async function main() {
   await seedPayoutsAndCreative(users);
   await seedTeamsAndJam(users);
   await seedGames(users);
+  await seedJury(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -847,6 +899,7 @@ async function main() {
     payouts: await prisma.payout.count(),
     teams: await prisma.team.count(),
     games: await prisma.game.count(),
+    evaluations: await prisma.juryEvaluation.count(),
   });
 }
 

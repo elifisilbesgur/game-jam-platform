@@ -102,6 +102,9 @@ model User {
   ticketsClaimed  SupportTicket[]     @relation("TicketClaimer")
   gameVersions    GameVersion[]       @relation("GameVersionUploader")
   gameCredits     GameCredit[]
+  juryAssignments JuryAssignment[]
+  juryEvaluations JuryEvaluation[]
+  publicVotes     PublicVote[]
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -194,6 +197,11 @@ model Event {
   jamTheme        JamTheme?
   supportTickets  SupportTicket[]
   games           Game[]
+  juryCriteria    JuryCriterion[]
+  juryAssignments JuryAssignment[]
+  juryEvaluations JuryEvaluation[]
+  awardCategories AwardCategory[]
+  publicVotes     PublicVote[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -238,6 +246,8 @@ model EventSettings {
   maxTeamSize      Int       @default(4)
   /// Organizatörün uzattığı teslim son tarihi; boşsa yarışma aşamasının bitişi geçerlidir.
   extendedDeadline DateTime?
+  /// Eşitlikte önce bakılacak kriter; o da eşitse daha erken teslim eden öne geçer.
+  tieBreakCriterionId String?
 
   updatedAt DateTime @updatedAt
 }
@@ -1068,6 +1078,10 @@ model Game {
   versions    GameVersion[]    @relation("GameVersions")
   screenshots GameScreenshot[]
   credits     GameCredit[]
+  juryAssignments JuryAssignment[]
+  juryEvaluations JuryEvaluation[]
+  awards          AwardCategory[]
+  publicVotes     PublicVote[]
 
   @@index([eventId, status])
 }
@@ -1127,4 +1141,124 @@ model GameCredit {
   role   String
 
   @@unique([gameId, userId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Jüri değerlendirmesi ve sonuçlar (madde 13)
+// ─────────────────────────────────────────────────────────────
+
+/// Kriterler etkinliğe göre dinamiktir. Ağırlıkların toplamı 100 olmalıdır (kabul testi 15).
+model JuryCriterion {
+  id          String  @id @default(cuid())
+  eventId     String
+  event       Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name        String
+  description String  @default("")
+  minScore    Int
+  maxScore    Int
+  weight      Int
+  order       Int     @default(0)
+
+  scores JuryScore[]
+
+  @@index([eventId])
+}
+
+/// Jüri yalnızca atandığı oyunları görür.
+model JuryAssignment {
+  id          String   @id @default(cuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  gameId      String
+  game        Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  juryUserId  String
+  juryUser    User     @relation(fields: [juryUserId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([gameId, juryUserId])
+  @@index([eventId, juryUserId])
+}
+
+enum EvaluationStatus {
+  DRAFT
+  SUBMITTED
+}
+
+/// Jürinin bir oyun için değerlendirmesi. Onaylanan (SUBMITTED) değerlendirme değiştirilemez (kabul testi 14).
+model JuryEvaluation {
+  id          String           @id @default(cuid())
+  eventId     String
+  event       Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  gameId      String
+  game        Game             @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  juryUserId  String
+  juryUser    User             @relation(fields: [juryUserId], references: [id], onDelete: Restrict)
+  status      EvaluationStatus @default(DRAFT)
+  comment     String           @default("")
+  submittedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  scores JuryScore[]
+
+  @@unique([gameId, juryUserId])
+  @@index([eventId, status])
+}
+
+model JuryScore {
+  id           String         @id @default(cuid())
+  evaluationId String
+  evaluation   JuryEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Restrict)
+  criterionId  String
+  criterion    JuryCriterion  @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  score        Int
+
+  @@unique([evaluationId, criterionId])
+}
+
+enum AwardKind {
+  /// Jüri puanına göre sıralamadaki yer (rank).
+  JURY_RANK
+  /// En çok halk oyu alan oyun.
+  PUBLIC_VOTE
+  /// Organizatörün seçtiği oyun (ör. en iyi görsel tasarım).
+  MANUAL
+}
+
+model AwardCategory {
+  id      String    @id @default(cuid())
+  eventId String
+  event   Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name    String
+  kind    AwardKind
+  rank    Int?
+  gameId  String?
+  game    Game?     @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  order   Int       @default(0)
+
+  @@index([eventId])
+}
+
+/// Halkın favorisi: giriş yapmış kullanıcı etkinlik başına bir oy verir (kabul testi 24).
+model PublicVote {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, userId])
+  @@index([gameId])
+}
+
+/// Genel hız sınırı kayıtları (ör. oy verme denemeleri).
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
 }

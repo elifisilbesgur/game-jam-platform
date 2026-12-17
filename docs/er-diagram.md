@@ -415,3 +415,38 @@ erDiagram
         datetime createdAt "teslim zamanı"
     }
 ```
+
+## Jüri, ödüller ve halk oyları
+
+```mermaid
+erDiagram
+    Event ||--o{ JuryCriterion : "kriterler"
+    Game ||--o{ JuryAssignment : "atanan jüriler"
+    User ||--o{ JuryAssignment : "jüri"
+    Game ||--o{ JuryEvaluation : "değerlendirmeler"
+    JuryEvaluation ||--o{ JuryScore : "kriter puanları"
+    JuryCriterion ||--o{ JuryScore : "puanlar"
+    Event ||--o{ AwardCategory : "ödüller"
+    Game ||--o{ PublicVote : "halk oyları"
+
+    JuryCriterion {
+        int minScore
+        int maxScore
+        int weight "toplam 100"
+    }
+    JuryEvaluation {
+        string gameId FK "gameId + juryUserId benzersiz"
+        string juryUserId FK
+        enum status "DRAFT, SUBMITTED (değişmez)"
+        string comment
+    }
+    AwardCategory {
+        enum kind "JURY_RANK, PUBLIC_VOTE, MANUAL"
+        int rank
+        string gameId FK "elle seçilen kazanan"
+    }
+    PublicVote {
+        string eventId FK "eventId + userId benzersiz"
+        string gameId FK
+    }
+```

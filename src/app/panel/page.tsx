@@ -164,6 +164,16 @@ async function PanelContent() {
                       Destek talepleri
                     </Link>
                   )}
+                  {r.role === "JURY" && (
+                    <Link href={`/etkinlik/${r.event.slug}/juri`} className="text-sm underline">
+                      Jüri değerlendirmesi
+                    </Link>
+                  )}
+                  {r.role !== "APPLICANT" && (
+                    <Link href={`/etkinlik/${r.event.slug}/sonuclar`} className="text-sm underline">
+                      Sonuçlar
+                    </Link>
+                  )}
                   <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">
                     {ROLE_LABELS[r.role] ?? r.role}
                   </span>
