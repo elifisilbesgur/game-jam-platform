@@ -294,3 +294,53 @@ erDiagram
         datetime createdAt
     }
 ```
+
+## Hakediş ve yaratıcı girdiler
+
+```mermaid
+erDiagram
+    Event ||--o{ RateCard : "tarifeler"
+    RateCard }o--o| User : "kişiye özel"
+    RateCard }o--o| TrainingSession : "oturuma özel"
+    TrainingSession ||--o{ Payout : "hakedişler"
+    User ||--o{ Payout : "eğitmen"
+    Payout ||--o{ PayoutAdjustment : "düzeltmeler"
+    Event ||--o{ CreativeInputType : "girdi türleri"
+    CreativeInputType ||--o{ CreativeInput : "girdiler"
+    User ||--o{ CreativeInput : "sahibi"
+
+    RateCard {
+        string eventId FK
+        enum role "INSTRUCTOR, ASSISTANT"
+        string userId FK "boşsa roldeki herkes"
+        string sessionId FK "boşsa tüm oturumlar"
+        decimal hourlyRate
+        datetime createdAt "en yenisi geçerli"
+    }
+    Payout {
+        string sessionId FK "sessionId + userId benzersiz"
+        string userId FK
+        int minutes "gerçekleşen süre"
+        decimal hourlyRate "onay anındaki kopya"
+        decimal amount
+        enum status "PENDING, APPROVED, PAID"
+        string approvedById FK
+    }
+    PayoutAdjustment {
+        string payoutId FK
+        decimal amountDelta "eksi olabilir"
+        string reason
+        string createdById FK
+    }
+    CreativeInputType {
+        string eventId FK
+        enum kind "CONCEPT, COLOR, SENTENCE"
+        int count
+    }
+    CreativeInput {
+        string userId FK "userId + typeId + position benzersiz"
+        string typeId FK
+        int position
+        string value
+    }
+```

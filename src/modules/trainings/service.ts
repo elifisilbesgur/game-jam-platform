@@ -142,6 +142,9 @@ export async function deleteSession(actor: EventActor, sessionId: string): Promi
   if (await prisma.attendanceRecord.count({ where: { sessionId } })) {
     throw new ConflictError("Yoklaması alınmış oturum silinemez.");
   }
+  if (await prisma.payout.count({ where: { sessionId } })) {
+    throw new ConflictError("Hakedişi oluşmuş oturum silinemez.");
+  }
   await prisma.trainingSession.delete({ where: { id: sessionId } });
   await audit({ actorId: actor.userId, eventId: actor.eventId, action: "training.deleted", entityType: "TrainingSession", entityId: sessionId });
 }

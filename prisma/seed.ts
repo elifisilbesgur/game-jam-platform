@@ -482,12 +482,80 @@ async function seedTrainings(users: Record<DemoKey, string>) {
   });
 }
 
+async function seedPayoutsAndCreative(users: Record<DemoKey, string>) {
+  // Tüm etkinliklere varsayılan yaratıcı girdi türleri: iki kavram, iki renk, bir cümle.
+  for (const event of await prisma.event.findMany({ select: { id: true } })) {
+    if ((await prisma.creativeInputType.count({ where: { eventId: event.id } })) > 0) continue;
+    await prisma.creativeInputType.createMany({
+      data: [
+        { eventId: event.id, kind: "CONCEPT", label: "Kavram", count: 2, order: 0 },
+        { eventId: event.id, kind: "COLOR", label: "Renk", count: 2, order: 1 },
+        { eventId: event.id, kind: "SENTENCE", label: "Cümle", count: 1, order: 2 },
+      ],
+    });
+  }
+
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  if ((await prisma.rateCard.count({ where: { eventId: event.id } })) > 0) return;
+
+  await prisma.rateCard.createMany({
+    data: [
+      { eventId: event.id, role: "INSTRUCTOR", hourlyRate: 750, note: "Genel eğitmen tarifesi" },
+      { eventId: event.id, role: "ASSISTANT", hourlyRate: 400, note: "Genel yardımcı eğitmen tarifesi" },
+    ],
+  });
+
+  // İlk iki biten oturum: biri ödendi, biri onaylı. Üçüncüsü onay bekliyor.
+  const past = await prisma.trainingSession.findMany({
+    where: { eventId: event.id, endsAt: { lt: new Date() } },
+    include: { staff: true },
+    orderBy: { startsAt: "asc" },
+  });
+  const rates = { INSTRUCTOR: 750, ASSISTANT: 400 } as const;
+  for (const [index, session] of past.entries()) {
+    const minutes = index === 1 ? session.plannedMinutes - 30 : session.plannedMinutes;
+    await prisma.trainingSession.update({ where: { id: session.id }, data: { actualMinutes: minutes } });
+    for (const staff of session.staff) {
+      const approved = index < 2;
+      const rate = rates[staff.role];
+      await prisma.payout.create({
+        data: {
+          eventId: event.id,
+          sessionId: session.id,
+          userId: staff.userId,
+          role: staff.role,
+          minutes,
+          status: index === 0 ? "PAID" : approved ? "APPROVED" : "PENDING",
+          hourlyRate: approved ? rate : null,
+          amount: approved ? Math.round((minutes / 60) * rate * 100) / 100 : null,
+          approvedAt: approved ? new Date() : null,
+          approvedById: approved ? users.organizer : null,
+          paidAt: index === 0 ? new Date() : null,
+          paymentNote: index === 0 ? "Havale, dekont 2026-001" : "",
+        },
+      });
+    }
+  }
+
+  // Katılımcının örnek girdileri (yalnızca kendisi görür).
+  const types = await prisma.creativeInputType.findMany({ where: { eventId: event.id } });
+  const byKind = (kind: "CONCEPT" | "COLOR" | "SENTENCE") => types.find((t) => t.kind === kind)!.id;
+  await prisma.creativeInput.createMany({
+    data: [
+      { eventId: event.id, userId: users.participant, typeId: byKind("CONCEPT"), position: 1, value: "zaman döngüsü" },
+      { eventId: event.id, userId: users.participant, typeId: byKind("COLOR"), position: 1, value: "#FF8800" },
+      { eventId: event.id, userId: users.participant, typeId: byKind("SENTENCE"), position: 1, value: "Işıklar söndüğünde gölgeler konuşmaya başlar." },
+    ],
+  });
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
   await seedEvents(users);
   await seedApplications(users);
   await seedTrainings(users);
+  await seedPayoutsAndCreative(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -497,6 +565,7 @@ async function main() {
     roles: await prisma.eventRoleAssignment.count(),
     applications: await prisma.application.count(),
     trainings: await prisma.trainingSession.count(),
+    payouts: await prisma.payout.count(),
   });
 }
 

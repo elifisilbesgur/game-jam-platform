@@ -85,6 +85,11 @@ model User {
   attendance      AttendanceRecord[] @relation("AttendanceOf")
   attendanceTaken AttendanceRecord[] @relation("AttendanceRecorder")
   attendanceChanges AttendanceChangeLog[]
+  rateCards       RateCard[]          @relation("RateCardUser")
+  payouts         Payout[]            @relation("PayoutUser")
+  payoutsApproved Payout[]            @relation("PayoutApprover")
+  payoutAdjustments PayoutAdjustment[]
+  creativeInputs  CreativeInput[]
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -166,6 +171,10 @@ model Event {
   formFields      ApplicationFormField[]
   emails          EmailMessage[]
   trainings       TrainingSession[]
+  rateCards       RateCard[]
+  payouts         Payout[]
+  creativeTypes   CreativeInputType[]
+  creativeInputs  CreativeInput[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -204,6 +213,8 @@ model EventSettings {
   scoringWeights Json
   /// Oyun sözlüğü (güçlü/zayıf kelimeler); boşsa varsayılan sözlük kullanılır.
   gameKeywords   Json?
+  /// Yaratıcı girdilerin son düzenleme zamanı; boşsa yarışma aşamasının başlangıcı kullanılır.
+  creativeDeadline DateTime?
 
   updatedAt DateTime @updatedAt
 }
@@ -581,6 +592,8 @@ model TrainingSession {
   startsAt       DateTime
   endsAt         DateTime
   plannedMinutes Int
+  /// Gerçekleşen süre (dakika). Organizatör kaydeder ve onaylar; onayda hakediş oluşur.
+  actualMinutes  Int?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -589,6 +602,8 @@ model TrainingSession {
   questions  TrainingQuestion[]
   ratings    TrainingRating[]
   attendance AttendanceRecord[]
+  rateCards  RateCard[]
+  payouts    Payout[]
 
   @@index([eventId, startsAt])
 }
@@ -698,4 +713,112 @@ model AttendanceChangeLog {
   createdAt   DateTime          @default(now())
 
   @@index([recordId])
+}
+
+// ── Faz 5-B: ücretler, hakediş, yaratıcı girdiler ──────────────
+
+/// Saatlik ücret tarifesi. Kişiye ve/veya oturuma özel olabilir; ikisi de boşsa rolün etkinlik geneli tarifesidir.
+model RateCard {
+  id         String            @id @default(cuid())
+  eventId    String
+  event      Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  role       TrainingStaffRole
+  userId     String?
+  user       User?             @relation("RateCardUser", fields: [userId], references: [id], onDelete: Cascade)
+  sessionId  String?
+  session    TrainingSession?  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  hourlyRate Decimal           @db.Decimal(10, 2)
+  note       String            @default("")
+  createdAt  DateTime          @default(now())
+
+  @@index([eventId, role])
+}
+
+enum PayoutStatus {
+  PENDING
+  APPROVED
+  PAID
+}
+
+/// Hakediş. Onay anında süre × o anki tarife hesaplanır ve tarife değeri kayda kopyalanır;
+/// tarife sonradan değişse de onaylı hakediş değişmez (kabul testi 16). Onaylı kayıt
+/// doğrudan düzenlenemez; düzeltme PayoutAdjustment ile yapılır (kabul testi 17).
+model Payout {
+  id           String            @id @default(cuid())
+  eventId      String
+  event        Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sessionId    String
+  session      TrainingSession   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  userId       String
+  user         User              @relation("PayoutUser", fields: [userId], references: [id], onDelete: Restrict)
+  role         TrainingStaffRole
+  minutes      Int
+  /// Onay anındaki saatlik ücret (kopya).
+  hourlyRate   Decimal?          @db.Decimal(10, 2)
+  amount       Decimal?          @db.Decimal(12, 2)
+  status       PayoutStatus      @default(PENDING)
+  approvedAt   DateTime?
+  approvedById String?
+  approvedBy   User?             @relation("PayoutApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  paidAt       DateTime?
+  paymentNote  String            @default("")
+  createdAt    DateTime          @default(now())
+
+  adjustments PayoutAdjustment[]
+
+  @@unique([sessionId, userId])
+  @@index([eventId, userId])
+}
+
+/// Onaylı hakedişin düzeltmesi: kim, ne zaman, neden, ne kadar.
+model PayoutAdjustment {
+  id          String   @id @default(cuid())
+  payoutId    String
+  payout      Payout   @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  amountDelta Decimal  @db.Decimal(12, 2)
+  reason      String
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime @default(now())
+
+  @@index([payoutId])
+}
+
+enum CreativeKind {
+  CONCEPT
+  COLOR
+  SENTENCE
+}
+
+/// Yaratıcı girdi türleri ve sayıları (varsayılan: 2 kavram, 2 renk, 1 cümle).
+model CreativeInputType {
+  id      String       @id @default(cuid())
+  eventId String
+  event   Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  kind    CreativeKind
+  label   String
+  count   Int
+  order   Int          @default(0)
+
+  inputs CreativeInput[]
+
+  @@index([eventId])
+}
+
+/// Katılımcının yaratıcı girdisi. Takımlar kurulana kadar yalnızca sahibi görür.
+model CreativeInput {
+  id        String            @id @default(cuid())
+  eventId   String
+  event     Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  typeId    String
+  type      CreativeInputType @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  /// Aynı türdeki kaçıncı girdi (1, 2...).
+  position  Int
+  value     String
+  updatedAt DateTime          @updatedAt
+
+  @@unique([userId, typeId, position])
+  @@index([eventId, userId])
 }
