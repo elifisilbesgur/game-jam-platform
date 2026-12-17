@@ -34,6 +34,9 @@
 | `creative.submit` | Yaratıcı girdi gönderme |  |  |  |  | ✓ |  |  |
 | `teams.view` | Takımları görme | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |
 | `teams.manage` | Takım oluşturma ve düzenleme | ✓ |  |  |  |  |  |  |
+| `jam.manage` | Jam temasını, açıklanma zamanını ve teslim süresini yönetme | ✓ |  |  |  |  |  |  |
+| `support.request` | Takım adına destek talebi açma |  |  |  |  | ✓ |  |  |
+| `support.handle` | Destek taleplerini üstlenme ve çözme | ✓ | ✓ | ✓ |  |  |  |  |
 | `submissions.submit` | Oyun teslimi yapma (yalnızca kendi takımı için) |  |  |  |  | ✓ |  |  |
 | `submissions.view` | Tüm oyun teslimlerini görme | ✓ |  |  | ✓ |  |  | ✓ |
 | `submissions.publish` | Oyunun yayınlanmasını onaylama | ✓ |  |  |  |  |  |  |

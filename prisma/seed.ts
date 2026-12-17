@@ -13,6 +13,7 @@ import { hashPassword } from "../src/lib/auth/password";
 import { DEFAULT_SCORING_CONFIG } from "../src/modules/applications/scoring/types";
 import { createHash } from "node:crypto";
 import { putObject } from "../src/lib/storage/s3";
+import { generateTeams, seededRng, type Candidate } from "../src/modules/teams/rules";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -549,6 +550,186 @@ async function seedPayoutsAndCreative(users: Record<DemoKey, string>) {
   });
 }
 
+// ── Takımlar ve Game Jam (Game Jam 2026 Güz) ───────────────────
+
+const jamPeople = [
+  { n: 1, name: "Arda Yılmaz", category: "PROGRAMMER" },
+  { n: 2, name: "Zeynep Kaya", category: "PROGRAMMER" },
+  { n: 3, name: "Mert Demir", category: "PROGRAMMER" },
+  { n: 4, name: "Elif Şahin", category: "PROGRAMMER" },
+  { n: 5, name: "Can Öztürk", category: "PROGRAMMER" },
+  { n: 6, name: "Deniz Aydın", category: "PROGRAMMER" },
+  // Devamı eşiğin altında: takımlara dağıtılmaz.
+  { n: 7, name: "Burak Arslan", category: "PROGRAMMER", lowAttendance: true },
+  { n: 8, name: "Selin Koç", category: "DESIGNER" },
+  { n: 9, name: "Ece Polat", category: "DESIGNER" },
+  { n: 10, name: "Kerem Çelik", category: "DESIGNER" },
+  { n: 11, name: "İrem Aksoy", category: "DESIGNER", lowAttendance: true },
+] as const;
+
+async function seedTeamsAndJam(users: Record<DemoKey, string>) {
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  if ((await prisma.team.count({ where: { eventId: event.id } })) > 0) return;
+
+  const settings = { teamCount: 3, programmersPerTeam: 2, designersPerTeam: 1, maxTeamSize: 4 };
+  // Demo katılımcının devamı %67; eşik %60 olduğu için "eşiğe yakın" görünür ama takıma girer.
+  await prisma.eventSettings.update({ where: { eventId: event.id }, data: { ...settings, attendanceThreshold: 0.6 } });
+
+  const passwordHash = await hashPassword(process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027");
+  const departments = await prisma.department.findMany({ orderBy: { name: "asc" } });
+  const sessions = await prisma.trainingSession.findMany({
+    where: { eventId: event.id, endsAt: { lt: new Date() } },
+    orderBy: { startsAt: "asc" },
+  });
+
+  const people: { userId: string; name: string; category: "PROGRAMMER" | "DESIGNER"; low: boolean; n: number }[] = [
+    { userId: users.participant, name: "Demo Katılımcı", category: "PROGRAMMER", low: false, n: 0 },
+  ];
+  for (const p of jamPeople) {
+    const email = `jam${p.n}@ogr.gamejam.local`;
+    const user = await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: { email, name: p.name, passwordHash, emailVerifiedAt: new Date(), studentNumber: `20260020${String(p.n).padStart(2, "0")}` },
+    });
+    await prisma.eventRoleAssignment.upsert({
+      where: { eventId_userId_role: { eventId: event.id, userId: user.id, role: "PARTICIPANT" } },
+      update: {},
+      create: { eventId: event.id, userId: user.id, role: "PARTICIPANT" },
+    });
+    people.push({ userId: user.id, name: p.name, category: p.category, low: "lowAttendance" in p, n: p.n });
+    for (const [i, session] of sessions.entries()) {
+      const status = "lowAttendance" in p && i > 0 ? "ABSENT" : "PRESENT";
+      await prisma.attendanceRecord.create({
+        data: { sessionId: session.id, userId: user.id, status, method: "MANUAL", recordedById: users.instructor },
+      });
+    }
+  }
+
+  // Katılım onayı (CONFIRMED başvuru): takım dağıtımında kategori buradan okunur.
+  for (const p of people) {
+    const department = departments[p.n % departments.length];
+    const key = `transcript/demo/jam-${p.n}-${Date.now()}.pdf`;
+    try {
+      await putObject("PRIVATE", key, DEMO_PDF, "application/pdf");
+    } catch {
+      // Depolama yoksa da kayıt oluşur; yalnızca transkript indirilemez.
+    }
+    const file = await prisma.fileObject.create({
+      data: {
+        bucket: "PRIVATE",
+        storageKey: key,
+        originalName: "ornek-transkript.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: DEMO_PDF.length,
+        sha256: createHash("sha256").update(DEMO_PDF).digest("hex"),
+        uploadedById: p.userId,
+        eventId: event.id,
+      },
+    });
+    await prisma.application.create({
+      data: {
+        eventId: event.id,
+        userId: p.userId,
+        category: p.category,
+        status: "CONFIRMED",
+        fullName: p.name,
+        studentNumber: `20260030${String(p.n).padStart(2, "0")}`,
+        phone: `05550001${String(p.n).padStart(3, "0")}`,
+        facultyId: department.facultyId,
+        departmentId: department.id,
+        grade: 2 + (p.n % 3),
+        gpa: 3.1,
+        motivation: "Takımla oyun geliştirmek istiyorum.",
+        transcriptFileId: file.id,
+        decidedAt: days(-35),
+        decidedById: users.organizer,
+      },
+    });
+  }
+
+  const candidates: Candidate[] = people.filter((p) => !p.low).map((p) => ({ userId: p.userId, name: p.name, category: p.category }));
+  const result = generateTeams(candidates, settings, seededRng(2026));
+  if (!result.ok) throw new Error(result.error);
+  const run = await prisma.teamGenerationRun.create({
+    data: { eventId: event.id, status: "APPLIED", settings, result: JSON.parse(JSON.stringify(result.teams)), createdById: users.organizer, appliedAt: new Date() },
+  });
+  const names = ["Piksel Korsanları", "Bug Avcıları", "Kayıp Sprite"];
+  let demoTeamId = "";
+  for (const [i, t] of result.teams.entries()) {
+    const hasDemo = t.members.some((m) => m.userId === users.participant);
+    const team = await prisma.team.create({
+      data: {
+        eventId: event.id,
+        name: names[i] ?? t.name,
+        runId: run.id,
+        githubUrl: hasDemo ? "https://github.com/ornek-takim/dongu-oyunu" : null,
+        members: { create: t.members.map((m) => ({ eventId: event.id, userId: m.userId, category: m.category })) },
+      },
+    });
+    if (hasDemo) demoTeamId = team.id;
+  }
+
+  const demoTeam = await prisma.team.findUniqueOrThrow({ where: { id: demoTeamId }, include: { members: true } });
+  const mate = demoTeam.members.find((m) => m.userId !== users.participant)?.userId ?? users.participant;
+  await prisma.teamTask.createMany({
+    data: [
+      { teamId: demoTeam.id, title: "Oyun fikrini netleştir", status: "DONE", assigneeId: users.participant, createdById: users.participant },
+      { teamId: demoTeam.id, title: "Karakter hareketi ve zıplama", status: "DOING", assigneeId: users.participant, createdById: users.participant },
+      { teamId: demoTeam.id, title: "Ana karakter sprite'ları", status: "DOING", assigneeId: mate, createdById: users.participant },
+      { teamId: demoTeam.id, title: "Ses efektleri", status: "TODO", createdById: users.participant },
+    ],
+  });
+  await prisma.devlog.create({
+    data: {
+      teamId: demoTeam.id,
+      authorId: users.participant,
+      title: "1. gün: fikir belli oldu",
+      body: "Temayı zaman döngüsü üzerine kurduk. Oyuncu her öldüğünde bir önceki denemesinin gölgesiyle birlikte oynuyor.",
+    },
+  });
+  await prisma.supportTicket.create({
+    data: {
+      eventId: event.id,
+      teamId: demoTeam.id,
+      openedById: users.participant,
+      title: "Çarpışma algılama çalışmıyor",
+      body: "Karakter platformların içinden geçiyor. CollisionShape2D ayarlarında neyi kaçırıyor olabiliriz?",
+    },
+  });
+  await prisma.supportTicket.create({
+    data: {
+      eventId: event.id,
+      teamId: demoTeam.id,
+      openedById: mate,
+      title: "Sprite sayfası nasıl dışa aktarılır?",
+      body: "Aseprite'tan Godot'ya sprite sayfasını hangi ayarlarla aktarmalıyız?",
+      status: "CLAIMED",
+      claimedById: users.assistant,
+      claimedAt: new Date(),
+    },
+  });
+
+  // Yarışma başladığında açıklanmış tema. Bildirim zaten gönderilmiş sayılır.
+  await prisma.jamTheme.create({
+    data: {
+      eventId: event.id,
+      title: "Döngüler",
+      description: "Tekrar eden bir şey oyununuzun merkezinde olsun: zaman, mevsim, hayat ya da bir hata.",
+      revealAt: days(-1),
+      notifiedAt: new Date(),
+      updatedById: users.organizer,
+    },
+  });
+  // Henüz açıklanmamış tema: organizatör dışında kimse göremez (kabul testi 11).
+  const upcoming = await prisma.event.findUniqueOrThrow({ where: { slug: "kamp-2027-bahar" } });
+  await prisma.jamTheme.upsert({
+    where: { eventId: upcoming.id },
+    update: {},
+    create: { eventId: upcoming.id, title: "Sınırlar", description: "Gizli tema örneği.", revealAt: days(36), updatedById: users.organizer },
+  });
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
@@ -556,6 +737,7 @@ async function main() {
   await seedApplications(users);
   await seedTrainings(users);
   await seedPayoutsAndCreative(users);
+  await seedTeamsAndJam(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -566,6 +748,7 @@ async function main() {
     applications: await prisma.application.count(),
     trainings: await prisma.trainingSession.count(),
     payouts: await prisma.payout.count(),
+    teams: await prisma.team.count(),
   });
 }
 

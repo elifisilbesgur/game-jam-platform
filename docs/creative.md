@@ -16,6 +16,7 @@
 
 ## Gizlilik
 
-- Takımlar kurulana kadar girdiyi **yalnızca sahibi** görür. Takımlar kurulduktan sonra yalnızca **takım arkadaşları** görür (takım modülüyle birlikte gelir).
-- Organizatör içerik görmez; yalnızca kimin kaç girdisinin eksik olduğunu görür.
-- Kural sorguda uygulanır: `visibleOwnerIds` görebileceğiniz kişileri döndürür ve veritabanından yalnızca onların girdileri okunur.
+- Takımlar kurulana kadar girdiyi **yalnızca sahibi** görür. Takımlar kurulduktan sonra **takım arkadaşları** da görür (takım çalışma alanındaki "Takımın yaratıcı girdileri" bölümü).
+- Takımdan çıkarılan kişi eski takımının girdilerini artık göremez; eski takım arkadaşları da onun girdilerini görmez.
+- Organizatör ve eğitmenler içerik görmez; organizatör yalnızca kimin kaç girdisinin eksik olduğunu görür.
+- Kural sorguda uygulanır: `visibleOwnerIds` görüntüleyen kişinin kendisini ve güncel takım arkadaşlarını döndürür; veritabanından yalnızca onların girdileri okunur.

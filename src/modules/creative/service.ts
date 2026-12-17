@@ -23,11 +23,26 @@ export async function creativeDeadline(eventId: string): Promise<Date | null> {
 }
 
 /**
- * Görüntüleyen kişinin girdilerini görebileceği kişiler: kendisi ve (takımlar kurulduysa) takım arkadaşları.
- * Takım modülü Faz 6'da eklenince takım arkadaşları buraya gelir; o zamana kadar yalnızca kişinin kendisi.
+ * Görüntüleyen kişinin girdilerini görebileceği kişiler: kendisi ve takım arkadaşları.
+ * Takımı yoksa (ya da takımdan çıkarıldıysa) yalnızca kendisi. Organizatör de dahil başka kimse görmez.
  */
-export async function visibleOwnerIds(_eventId: string, viewerId: string): Promise<string[]> {
-  return [viewerId];
+export async function visibleOwnerIds(eventId: string, viewerId: string): Promise<string[]> {
+  const membership = await prisma.teamMember.findUnique({
+    where: { eventId_userId: { eventId, userId: viewerId } },
+    select: { team: { select: { members: { select: { userId: true } } } } },
+  });
+  const teammates = membership?.team.members.map((m) => m.userId) ?? [];
+  return [...new Set([viewerId, ...teammates])];
+}
+
+/** Takım arkadaşlarının girdileri (yalnızca takım üyesi olan görüntüleyen için). */
+export async function teamCreativeInputs(eventId: string, viewerId: string) {
+  const owners = await visibleOwnerIds(eventId, viewerId);
+  return prisma.creativeInput.findMany({
+    where: { eventId, userId: { in: owners } },
+    include: { user: { select: { id: true, name: true } }, type: { select: { kind: true, label: true, count: true } } },
+    orderBy: [{ userId: "asc" }, { type: { order: "asc" } }, { position: "asc" }],
+  });
 }
 
 export async function loadMyCreativeInputs(actor: EventActor) {

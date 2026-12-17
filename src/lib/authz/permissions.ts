@@ -30,6 +30,9 @@ export const EVENT_PERMISSIONS = {
   "creative.submit": "Yaratıcı girdi gönderme",
   "teams.view": "Takımları görme",
   "teams.manage": "Takım oluşturma ve düzenleme",
+  "jam.manage": "Jam temasını, açıklanma zamanını ve teslim süresini yönetme",
+  "support.request": "Takım adına destek talebi açma",
+  "support.handle": "Destek taleplerini üstlenme ve çözme",
   "submissions.submit": "Oyun teslimi yapma (yalnızca kendi takımı için)",
   "submissions.view": "Tüm oyun teslimlerini görme",
   "submissions.publish": "Oyunun yayınlanmasını onaylama",
@@ -86,6 +89,7 @@ export const ROLE_PERMISSIONS: Record<EventRole, readonly EventPermission[]> = {
       p !== "creative.submit" &&
       p !== "submissions.submit" &&
       p !== "trainings.questions.ask" &&
+      p !== "support.request" &&
       p !== "payouts.view.own",
   ),
   INSTRUCTOR: [
@@ -96,6 +100,7 @@ export const ROLE_PERMISSIONS: Record<EventRole, readonly EventPermission[]> = {
     "attendance.take",
     "payouts.view.own",
     "teams.view",
+    "support.handle",
     "gallery.post",
   ],
   ASSISTANT_INSTRUCTOR: [
@@ -106,6 +111,7 @@ export const ROLE_PERMISSIONS: Record<EventRole, readonly EventPermission[]> = {
     "attendance.take",
     "payouts.view.own",
     "teams.view",
+    "support.handle",
     "gallery.post",
   ],
   JURY: ["event.view", "submissions.view", "jury.evaluate", "results.view"],
@@ -115,6 +121,7 @@ export const ROLE_PERMISSIONS: Record<EventRole, readonly EventPermission[]> = {
     "trainings.questions.ask",
     "creative.submit",
     "teams.view",
+    "support.request",
     "submissions.submit",
     "gallery.post",
     "results.view",

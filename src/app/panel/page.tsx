@@ -133,7 +133,7 @@ async function PanelContent() {
                   </Link>
                   <p className="text-xs text-zinc-500">{STATUS_LABELS[r.event.status] ?? r.event.status}</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-end gap-3">
                   {["PARTICIPANT", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR"].includes(r.role) && (
                     <Link href={`/etkinlik/${r.event.slug}/program`} className="text-sm underline">
                       Eğitim programı
@@ -147,6 +147,21 @@ async function PanelContent() {
                   {r.role === "PARTICIPANT" && (
                     <Link href={`/etkinlik/${r.event.slug}/yaratici`} className="text-sm underline">
                       Yaratıcı girdiler
+                    </Link>
+                  )}
+                  {r.role === "PARTICIPANT" && (
+                    <Link href={`/etkinlik/${r.event.slug}/takim`} className="text-sm underline">
+                      Takımım
+                    </Link>
+                  )}
+                  {["PARTICIPANT", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR"].includes(r.role) && (
+                    <Link href={`/etkinlik/${r.event.slug}/jam`} className="text-sm underline">
+                      Game Jam
+                    </Link>
+                  )}
+                  {["INSTRUCTOR", "ASSISTANT_INSTRUCTOR"].includes(r.role) && (
+                    <Link href={`/etkinlik/${r.event.slug}/destek`} className="text-sm underline">
+                      Destek talepleri
                     </Link>
                   )}
                   <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">

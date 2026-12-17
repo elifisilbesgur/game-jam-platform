@@ -344,3 +344,49 @@ erDiagram
         string value
     }
 ```
+
+## Takımlar ve Game Jam
+
+```mermaid
+erDiagram
+    Event ||--o{ TeamGenerationRun : "oluşturma denemeleri"
+    TeamGenerationRun ||--o{ Team : "kurulan takımlar"
+    Event ||--o{ Team : "takımlar"
+    Team ||--o{ TeamMember : "üyeler"
+    User ||--o{ TeamMember : "üyelik"
+    Event ||--o{ TeamChangeLog : "elle değişiklikler"
+    Event ||--o| JamTheme : "tema"
+    Team ||--o{ TeamTask : "görevler"
+    Team ||--o{ Devlog : "devlog"
+    Team ||--o{ SupportTicket : "destek talepleri"
+
+    TeamGenerationRun {
+        enum status "PREVIEW, APPLIED, DISCARDED"
+        json settings
+        json result "önizlenen takımlar"
+    }
+    TeamMember {
+        string eventId FK "eventId + userId benzersiz"
+        string teamId FK
+        enum category "PROGRAMMER, DESIGNER"
+    }
+    TeamChangeLog {
+        enum action "ADDED, MOVED, REMOVED"
+        string reason "zorunlu"
+        string changedById FK
+    }
+    JamTheme {
+        string eventId PK
+        string title
+        datetime revealAt "önce kimse göremez"
+        datetime notifiedAt
+    }
+    TeamTask {
+        enum status "TODO, DOING, DONE"
+        string assigneeId FK
+    }
+    SupportTicket {
+        enum status "OPEN, CLAIMED, RESOLVED"
+        string claimedById FK
+    }
+```

@@ -2,12 +2,14 @@
 //   Authorization: Bearer <CRON_SECRET>
 // - E-posta kuyruğundaki bekleyen ve başarısız e-postaları gönderir.
 // - Onay süresi dolan davetleri EXPIRED yapar ve yerine sıradaki yedeği çağırır.
+// - Açıklanma zamanı gelen jam temalarını katılımcılara e-postayla bildirir.
 
 import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/app-url";
 import { sendQueuedEmails } from "@/lib/mail/queue";
 import { smtpMailer } from "@/lib/mail/smtp";
 import { expireInvitations } from "@/modules/applications/selection-service";
+import { notifyRevealedThemes } from "@/modules/jam/service";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -18,6 +20,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Yetkisiz." } }, { status: 401 });
   }
   const invitations = await expireInvitations(appUrl());
+  const themeEmails = await notifyRevealedThemes(appUrl());
   const emails = await sendQueuedEmails(smtpMailer, { limit: 100 });
-  return NextResponse.json({ invitations, emails });
+  return NextResponse.json({ invitations, themeEmails, emails });
 }

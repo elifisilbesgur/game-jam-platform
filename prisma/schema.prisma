@@ -90,6 +90,16 @@ model User {
   payoutsApproved Payout[]            @relation("PayoutApprover")
   payoutAdjustments PayoutAdjustment[]
   creativeInputs  CreativeInput[]
+  teamRuns        TeamGenerationRun[] @relation("TeamRunCreator")
+  teamMemberships TeamMember[]
+  teamChangesOf   TeamChangeLog[]     @relation("TeamChangeSubject")
+  teamChangesMade TeamChangeLog[]     @relation("TeamChangeActor")
+  jamThemesEdited JamTheme[]
+  tasksAssigned   TeamTask[]          @relation("TaskAssignee")
+  tasksCreated    TeamTask[]          @relation("TaskCreator")
+  devlogs         Devlog[]
+  ticketsOpened   SupportTicket[]     @relation("TicketOpener")
+  ticketsClaimed  SupportTicket[]     @relation("TicketClaimer")
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -175,6 +185,12 @@ model Event {
   payouts         Payout[]
   creativeTypes   CreativeInputType[]
   creativeInputs  CreativeInput[]
+  teamRuns        TeamGenerationRun[]
+  teams           Team[]
+  teamMembers     TeamMember[]
+  teamChanges     TeamChangeLog[]
+  jamTheme        JamTheme?
+  supportTickets  SupportTicket[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -215,6 +231,10 @@ model EventSettings {
   gameKeywords   Json?
   /// Yaratıcı girdilerin son düzenleme zamanı; boşsa yarışma aşamasının başlangıcı kullanılır.
   creativeDeadline DateTime?
+  /// Bir takımdaki en fazla kişi (artan katılımcılar bu sınıra kadar dağıtılır).
+  maxTeamSize      Int       @default(4)
+  /// Organizatörün uzattığı teslim son tarihi; boşsa yarışma aşamasının bitişi geçerlidir.
+  extendedDeadline DateTime?
 
   updatedAt DateTime @updatedAt
 }
@@ -307,6 +327,7 @@ model FileObject {
   themeBackgrounds EventTheme[] @relation("ThemeBackground")
   transcripts      Application[] @relation("Transcript")
   materials        TrainingMaterial[]
+  teamLogos        Team[] @relation("TeamLogo")
 
   @@index([eventId])
   @@index([uploadedById])
@@ -821,4 +842,176 @@ model CreativeInput {
 
   @@unique([userId, typeId, position])
   @@index([eventId, userId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Takımlar (madde 10)
+// ─────────────────────────────────────────────────────────────
+
+enum TeamRunStatus {
+  PREVIEW
+  APPLIED
+  DISCARDED
+}
+
+/// Her takım oluşturma denemesi saklanır; önizleme onaylanınca takımlar kurulur.
+model TeamGenerationRun {
+  id          String        @id @default(cuid())
+  eventId     String
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  status      TeamRunStatus @default(PREVIEW)
+  /// Oluşturma anındaki ayarlar (takım sayısı, kişi sayıları).
+  settings    Json
+  /// Önizlenen takımlar: [{ name, members: [{ userId, name, category }] }]
+  result      Json
+  createdById String
+  createdBy   User          @relation("TeamRunCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime      @default(now())
+  appliedAt   DateTime?
+
+  teams Team[]
+
+  @@index([eventId, createdAt])
+}
+
+model Team {
+  id         String             @id @default(cuid())
+  eventId    String
+  event      Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name       String
+  logoFileId String?
+  logoFile   FileObject?        @relation("TeamLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  githubUrl  String?
+  runId      String?
+  run        TeamGenerationRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  createdAt  DateTime           @default(now())
+
+  members TeamMember[]
+  tasks   TeamTask[]
+  devlogs Devlog[]
+  tickets SupportTicket[]
+
+  @@unique([eventId, name])
+}
+
+/// Bir kişi bir etkinlikte yalnızca bir takımda olabilir.
+model TeamMember {
+  id       String              @id @default(cuid())
+  teamId   String
+  team     Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  eventId  String
+  event    Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category ApplicationCategory
+  joinedAt DateTime            @default(now())
+
+  @@unique([eventId, userId])
+  @@index([teamId])
+}
+
+enum TeamChangeAction {
+  ADDED
+  MOVED
+  REMOVED
+}
+
+/// Takımlarda elle yapılan her değişiklik gerekçesiyle kaydedilir.
+model TeamChangeLog {
+  id           String           @id @default(cuid())
+  eventId      String
+  event        Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation("TeamChangeSubject", fields: [userId], references: [id], onDelete: Cascade)
+  action       TeamChangeAction
+  fromTeamName String?
+  toTeamName   String?
+  reason       String
+  changedById  String
+  changedBy    User             @relation("TeamChangeActor", fields: [changedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime         @default(now())
+
+  @@index([eventId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Game Jam süreci (madde 11)
+// ─────────────────────────────────────────────────────────────
+
+/// Jam teması. revealAt zamanından önce organizatör dışında kimse okuyamaz (kabul testi 11).
+model JamTheme {
+  eventId     String    @id
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title       String
+  description String    @default("")
+  revealAt    DateTime
+  /// Katılımcılara "tema açıklandı" e-postası gönderildiyse dolu.
+  notifiedAt  DateTime?
+  updatedById String
+  updatedBy   User      @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+  updatedAt   DateTime  @updatedAt
+}
+
+enum TaskStatus {
+  TODO
+  DOING
+  DONE
+}
+
+model TeamTask {
+  id          String     @id @default(cuid())
+  teamId      String
+  team        Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title       String
+  status      TaskStatus @default(TODO)
+  assigneeId  String?
+  assignee    User?      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy   User       @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([teamId, status])
+}
+
+model Devlog {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([teamId, createdAt])
+}
+
+enum TicketStatus {
+  OPEN
+  CLAIMED
+  RESOLVED
+}
+
+/// Destek talebi: takım açar, eğitmen ya da yardımcı eğitmen üstlenir.
+model SupportTicket {
+  id          String       @id @default(cuid())
+  eventId     String
+  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teamId      String
+  team        Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  openedById  String
+  openedBy    User         @relation("TicketOpener", fields: [openedById], references: [id], onDelete: Restrict)
+  title       String
+  body        String
+  status      TicketStatus @default(OPEN)
+  claimedById String?
+  claimedBy   User?        @relation("TicketClaimer", fields: [claimedById], references: [id], onDelete: SetNull)
+  claimedAt   DateTime?
+  resolvedAt  DateTime?
+  resolution  String       @default("")
+  createdAt   DateTime     @default(now())
+
+  @@index([eventId, status])
+  @@index([teamId])
 }
