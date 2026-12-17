@@ -133,9 +133,16 @@ async function PanelContent() {
                   </Link>
                   <p className="text-xs text-zinc-500">{STATUS_LABELS[r.event.status] ?? r.event.status}</p>
                 </div>
-                <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">
-                  {ROLE_LABELS[r.role] ?? r.role}
-                </span>
+                <div className="flex items-center gap-3">
+                  {["PARTICIPANT", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR"].includes(r.role) && (
+                    <Link href={`/etkinlik/${r.event.slug}/program`} className="text-sm underline">
+                      Eğitim programı
+                    </Link>
+                  )}
+                  <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">
+                    {ROLE_LABELS[r.role] ?? r.role}
+                  </span>
+                </div>
               </li>
             ))}
           </ul>

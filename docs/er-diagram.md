@@ -246,3 +246,51 @@ erDiagram
         datetime sendAfter
     }
 ```
+
+## Eğitim kampı ve yoklama (Faz 5)
+
+```mermaid
+erDiagram
+    Event ||--o{ TrainingSession : "eğitim oturumları"
+    TrainingSession ||--o{ TrainingStaff : "eğitmenler"
+    User ||--o{ TrainingStaff : "eğitim verir"
+    TrainingSession ||--o{ TrainingMaterial : "materyaller"
+    TrainingMaterial }o--o| FileObject : "dosya"
+    TrainingSession ||--o{ TrainingQuestion : "sorular"
+    TrainingSession ||--o{ TrainingRating : "değerlendirmeler"
+    TrainingSession ||--o{ AttendanceRecord : "yoklama"
+    User ||--o{ AttendanceRecord : "katılım"
+    AttendanceRecord ||--o{ AttendanceChangeLog : "değişiklik kaydı"
+
+    TrainingSession {
+        string id PK
+        string eventId FK
+        string title
+        datetime startsAt
+        datetime endsAt
+        int plannedMinutes
+    }
+    TrainingStaff {
+        string sessionId FK "sessionId + userId benzersiz"
+        string userId FK
+        enum role "INSTRUCTOR, ASSISTANT"
+    }
+    TrainingRating {
+        string sessionId FK "sessionId + userId benzersiz"
+        string userId FK
+        int score "1-5"
+    }
+    AttendanceRecord {
+        string sessionId FK "sessionId + userId benzersiz"
+        string userId FK
+        enum status "PRESENT, LATE, EXCUSED, ABSENT"
+        string method "MANUAL, QR"
+    }
+    AttendanceChangeLog {
+        string recordId FK
+        enum oldStatus
+        enum newStatus
+        string changedById FK
+        datetime createdAt
+    }
+```

@@ -49,7 +49,13 @@ describe("dosya yükleme kontrolleri", () => {
 });
 
 describe("özel dosya erişimi (kabul testi 06)", () => {
-  const transcript = { bucket: "PRIVATE" as const, uploadedById: "ogrenci1", eventId: "e1", deletedAt: null };
+  const transcript = {
+    bucket: "PRIVATE" as const,
+    uploadedById: "ogrenci1",
+    eventId: "e1",
+    deletedAt: null,
+    storageKey: "transcript/2027/a.pdf",
+  };
   const actor = (roles: EventActor["roles"], eventId = "e1"): EventActor => ({
     userId: "x",
     isSystemAdmin: false,
@@ -84,6 +90,13 @@ describe("özel dosya erişimi (kabul testi 06)", () => {
   it("giriş yapmamış kişi özel dosyayı açamaz, herkese açık logoyu açabilir", () => {
     expect(canAccessFile(ctx({ user: null }))).toBe(false);
     expect(canAccessFile(ctx({ user: null, file: { ...transcript, bucket: "PUBLIC" } }))).toBe(true);
+  });
+
+  it("eğitim materyalini o etkinliğin katılımcısı açar, transkripti açamaz", () => {
+    const material = { ...transcript, uploadedById: "egitmen1", storageKey: "material/2027/b.pdf" };
+    expect(canAccessFile(ctx({ file: material, eventActor: actor(["PARTICIPANT"]) }))).toBe(true);
+    expect(canAccessFile(ctx({ file: material, eventActor: actor(["PARTICIPANT"], "e2") }))).toBe(false);
+    expect(canAccessFile(ctx({ eventActor: actor(["PARTICIPANT"]) }))).toBe(false);
   });
 
   it("silinmiş dosyayı kimse açamaz", () => {

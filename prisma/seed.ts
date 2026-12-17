@@ -416,11 +416,78 @@ async function seedApplications(users: Record<DemoKey, string>) {
   }
 }
 
+// ── Eğitim oturumları ve yoklama (Game Jam 2026 Güz) ───────────
+
+async function seedTrainings(users: Record<DemoKey, string>) {
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  if ((await prisma.trainingSession.count({ where: { eventId: event.id } })) > 0) return;
+
+  const hour = 60 * 60 * 1000;
+  const at = (dayOffset: number, h: number) => {
+    const d = days(dayOffset);
+    d.setUTCHours(h - 3, 0, 0, 0); // Türkiye saati
+    return d;
+  };
+  const now = Date.now();
+  const sessions = [
+    { title: "Oyun motoruna giriş: Godot", start: at(-25, 10), hours: 3, status: "PRESENT" as const },
+    { title: "2D sanat ve sprite hazırlama", start: at(-18, 10), hours: 3, status: "LATE" as const },
+    { title: "Oyun tasarımı ve seviye kurgusu", start: at(-11, 10), hours: 3, status: "ABSENT" as const },
+    // QR yoklamayı denemek için şu an süren oturum
+    { title: "Ek atölye: oyunu yayına hazırlama", start: new Date(now - 30 * 60 * 1000), hours: 2, status: null },
+  ];
+
+  for (const s of sessions) {
+    const endsAt = new Date(s.start.getTime() + s.hours * hour);
+    const session = await prisma.trainingSession.create({
+      data: {
+        eventId: event.id,
+        title: s.title,
+        description: "Uygulamalı oturum; bilgisayarınızı getirin.",
+        location: "Mühendislik Fakültesi, Lab 3",
+        startsAt: s.start,
+        endsAt,
+        plannedMinutes: s.hours * 60,
+        staff: {
+          create: [
+            { userId: users.instructor, role: "INSTRUCTOR" },
+            { userId: users.assistant, role: "ASSISTANT" },
+          ],
+        },
+      },
+    });
+    if (s.status) {
+      const record = await prisma.attendanceRecord.create({
+        data: { sessionId: session.id, userId: users.participant, status: s.status, method: "MANUAL", recordedById: users.instructor },
+      });
+      await prisma.attendanceChangeLog.create({
+        data: { recordId: record.id, newStatus: s.status, method: "MANUAL", changedById: users.instructor },
+      });
+    }
+  }
+
+  const first = await prisma.trainingSession.findFirstOrThrow({ where: { eventId: event.id }, orderBy: { startsAt: "asc" } });
+  await prisma.trainingMaterial.create({
+    data: { sessionId: first.id, title: "Godot belgeleri", url: "https://docs.godotengine.org", uploadedById: users.instructor },
+  });
+  await prisma.trainingQuestion.create({
+    data: {
+      sessionId: first.id,
+      askedById: users.participant,
+      body: "Sahne ağacında düğümleri nasıl yeniden kullanırız?",
+      answer: "Düğümü ayrı bir sahne olarak kaydedip örnekleyebilirsiniz (instance).",
+      answeredById: users.instructor,
+      answeredAt: new Date(),
+    },
+  });
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
   await seedEvents(users);
   await seedApplications(users);
+  await seedTrainings(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -429,6 +496,7 @@ async function main() {
     events: await prisma.event.count(),
     roles: await prisma.eventRoleAssignment.count(),
     applications: await prisma.application.count(),
+    trainings: await prisma.trainingSession.count(),
   });
 }
 

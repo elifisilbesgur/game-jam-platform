@@ -21,6 +21,8 @@ export const envSchema = z.object({
   GITHUB_TOKEN: z.string().optional(),
   /** Zamanlanmış işleri (e-posta kuyruğu, süresi dolan davetler) tetikleyen gizli anahtar. */
   CRON_SECRET: z.string().optional(),
+  /** QR yoklama token'larını imzalayan gizli anahtar; canlıda en az 32 karakter olmalı. */
+  QR_SECRET: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

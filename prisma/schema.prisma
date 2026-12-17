@@ -77,6 +77,14 @@ model User {
   applications    Application[] @relation("Applicant")
   decidedApplications Application[] @relation("ApplicationDecider")
   reviews         ApplicationReview[]
+  trainingStaff   TrainingStaff[]
+  trainingQuestionsAsked    TrainingQuestion[] @relation("QuestionAsker")
+  trainingQuestionsAnswered TrainingQuestion[] @relation("QuestionAnswerer")
+  trainingRatings TrainingRating[]
+  materialsUploaded TrainingMaterial[]
+  attendance      AttendanceRecord[] @relation("AttendanceOf")
+  attendanceTaken AttendanceRecord[] @relation("AttendanceRecorder")
+  attendanceChanges AttendanceChangeLog[]
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -157,6 +165,7 @@ model Event {
   applications    Application[]
   formFields      ApplicationFormField[]
   emails          EmailMessage[]
+  trainings       TrainingSession[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -286,6 +295,7 @@ model FileObject {
   themeCovers      EventTheme[] @relation("ThemeCover")
   themeBackgrounds EventTheme[] @relation("ThemeBackground")
   transcripts      Application[] @relation("Transcript")
+  materials        TrainingMaterial[]
 
   @@index([eventId])
   @@index([uploadedById])
@@ -556,4 +566,136 @@ model GithubProfile {
   breakdown Json?
   error     String?
   fetchedAt DateTime @default(now())
+}
+
+// ── Faz 5: eğitim kampı ve yoklama ─────────────────────────────
+
+/// Eğitim oturumu. Planlanan süre başlangıç ve bitişten hesaplanıp saklanır.
+model TrainingSession {
+  id             String   @id @default(cuid())
+  eventId        String
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title          String
+  description    String   @default("")
+  location       String   @default("")
+  startsAt       DateTime
+  endsAt         DateTime
+  plannedMinutes Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  staff      TrainingStaff[]
+  materials  TrainingMaterial[]
+  questions  TrainingQuestion[]
+  ratings    TrainingRating[]
+  attendance AttendanceRecord[]
+
+  @@index([eventId, startsAt])
+}
+
+enum TrainingStaffRole {
+  INSTRUCTOR
+  ASSISTANT
+}
+
+/// Oturuma atanan eğitmen ve yardımcı eğitmenler (birden fazla olabilir).
+model TrainingStaff {
+  id        String            @id @default(cuid())
+  sessionId String
+  session   TrainingSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      TrainingStaffRole
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+}
+
+/// Eğitim materyali: yüklenen dosya ya da bağlantı (video, depo).
+model TrainingMaterial {
+  id           String          @id @default(cuid())
+  sessionId    String
+  session      TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  title        String
+  fileId       String?
+  file         FileObject?     @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  url          String?
+  uploadedById String?
+  uploadedBy   User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime        @default(now())
+
+  @@index([sessionId])
+}
+
+model TrainingQuestion {
+  id           String          @id @default(cuid())
+  sessionId    String
+  session      TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  askedById    String
+  askedBy      User            @relation("QuestionAsker", fields: [askedById], references: [id], onDelete: Cascade)
+  body         String
+  answer       String?
+  answeredById String?
+  answeredBy   User?           @relation("QuestionAnswerer", fields: [answeredById], references: [id], onDelete: SetNull)
+  answeredAt   DateTime?
+  createdAt    DateTime        @default(now())
+
+  @@index([sessionId, createdAt])
+}
+
+/// Katılımcı her oturumu bir kez puanlar.
+model TrainingRating {
+  id        String          @id @default(cuid())
+  sessionId String
+  session   TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score     Int
+  comment   String          @default("")
+  createdAt DateTime        @default(now())
+
+  @@unique([sessionId, userId])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  EXCUSED
+  ABSENT
+}
+
+/// Yoklama. Aynı kişi aynı oturuma bir kez kaydedilir (kabul testi 09).
+model AttendanceRecord {
+  id           String           @id @default(cuid())
+  sessionId    String
+  session      TrainingSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation("AttendanceOf", fields: [userId], references: [id], onDelete: Cascade)
+  status       AttendanceStatus
+  /// MANUAL ya da QR
+  method       String
+  recordedById String?
+  recordedBy   User?            @relation("AttendanceRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  changes AttendanceChangeLog[]
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+}
+
+/// Her yoklama değişikliği: eski değer, yeni değer, değiştiren, zaman.
+model AttendanceChangeLog {
+  id          String            @id @default(cuid())
+  recordId    String
+  record      AttendanceRecord  @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  oldStatus   AttendanceStatus?
+  newStatus   AttendanceStatus
+  method      String
+  changedById String?
+  changedBy   User?             @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime          @default(now())
+
+  @@index([recordId])
 }
