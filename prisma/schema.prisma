@@ -100,6 +100,8 @@ model User {
   devlogs         Devlog[]
   ticketsOpened   SupportTicket[]     @relation("TicketOpener")
   ticketsClaimed  SupportTicket[]     @relation("TicketClaimer")
+  gameVersions    GameVersion[]       @relation("GameVersionUploader")
+  gameCredits     GameCredit[]
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -191,6 +193,7 @@ model Event {
   teamChanges     TeamChangeLog[]
   jamTheme        JamTheme?
   supportTickets  SupportTicket[]
+  games           Game[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -328,6 +331,9 @@ model FileObject {
   transcripts      Application[] @relation("Transcript")
   materials        TrainingMaterial[]
   teamLogos        Team[] @relation("TeamLogo")
+  gameCovers       Game[] @relation("GameCover")
+  gameZips         GameVersion[] @relation("GameZip")
+  gameScreenshots  GameScreenshot[]
 
   @@index([eventId])
   @@index([uploadedById])
@@ -890,6 +896,7 @@ model Team {
   tasks   TeamTask[]
   devlogs Devlog[]
   tickets SupportTicket[]
+  game    Game?
 
   @@unique([eventId, name])
 }
@@ -1014,4 +1021,110 @@ model SupportTicket {
 
   @@index([eventId, status])
   @@index([teamId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Oyun teslimi ve yayınlama (madde 12)
+// ─────────────────────────────────────────────────────────────
+
+enum GameStatus {
+  /// Takım düzenliyor, yeni sürüm yükleyebilir.
+  DRAFT
+  /// Jüriye gidecek sürüm kesinleşti; oyun ve sürümler kilitli.
+  FINALIZED
+  /// Organizatör onayıyla herkese açık oyun sayfası yayında.
+  PUBLISHED
+}
+
+/// Takımın oyunu (takım başına bir oyun). Adresi (/oyunlar/[slug]) ilk kayıtta belirlenir ve değişmez.
+model Game {
+  id            String      @id @default(cuid())
+  eventId       String
+  event         Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teamId        String      @unique
+  team          Team        @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  slug          String      @unique
+  title         String
+  description   String      @default("")
+  genre         String      @default("")
+  engine        String      @default("")
+  technologies  String      @default("")
+  howToPlay     String      @default("")
+  videoUrl      String?
+  githubUrl     String?
+  downloadUrl   String?
+  coverFileId   String?
+  coverFile     FileObject? @relation("GameCover", fields: [coverFileId], references: [id], onDelete: SetNull)
+  status        GameStatus  @default(DRAFT)
+  finalVersionId String?    @unique
+  finalVersion  GameVersion? @relation("FinalVersion", fields: [finalVersionId], references: [id], onDelete: Restrict)
+  finalizedAt   DateTime?
+  finalizedById String?
+  publishedAt   DateTime?
+  publishedById String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  versions    GameVersion[]    @relation("GameVersions")
+  screenshots GameScreenshot[]
+  credits     GameCredit[]
+
+  @@index([eventId, status])
+}
+
+enum GameVersionKind {
+  /// Tarayıcıda oynanan oyun: zip ayrı depolama alanına açılır, ayrı alan adından sunulur.
+  HTML5
+  /// Dış indirme bağlantısı (ör. itch.io).
+  LINK
+}
+
+/// Her yükleme yeni bir sürüm oluşturur; sürümler değiştirilemez ve silinemez (veritabanı da zorlar).
+model GameVersion {
+  id            String          @id @default(cuid())
+  gameId        String
+  game          Game            @relation("GameVersions", fields: [gameId], references: [id], onDelete: Restrict)
+  number        Int
+  kind          GameVersionKind
+  zipFileId     String?
+  zipFile       FileObject?     @relation("GameZip", fields: [zipFileId], references: [id], onDelete: Restrict)
+  /// Açılmış dosyaların oyun kovasındaki ön eki (games/<uuid>).
+  storagePrefix String?
+  entryPath     String?
+  fileCount     Int             @default(0)
+  totalBytes    Int             @default(0)
+  linkUrl       String?
+  note          String          @default("")
+  createdById   String
+  createdBy     User            @relation("GameVersionUploader", fields: [createdById], references: [id], onDelete: Restrict)
+  /// Teslim zamanı (sunucu saati).
+  createdAt     DateTime        @default(now())
+
+  finalOf Game? @relation("FinalVersion")
+
+  @@unique([gameId, number])
+}
+
+model GameScreenshot {
+  id        String     @id @default(cuid())
+  gameId    String
+  game      Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  fileId    String
+  file      FileObject @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  order     Int        @default(0)
+  createdAt DateTime   @default(now())
+
+  @@index([gameId])
+}
+
+/// Oyunda kimin ne yaptığı (üyeler ve görevleri).
+model GameCredit {
+  id     String @id @default(cuid())
+  gameId String
+  game   Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   String
+
+  @@unique([gameId, userId])
 }

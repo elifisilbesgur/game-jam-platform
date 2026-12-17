@@ -62,6 +62,10 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
           <Link href={`/etkinlik/${slug}/jam`} className="text-sm text-zinc-500 hover:underline">
             ← Game Jam
           </Link>
+          {" · "}
+          <Link href={`/etkinlik/${slug}/takim/${team.id}/oyun`} className="text-sm font-medium underline">
+            Oyun teslimi →
+          </Link>
           <h1 className="text-2xl font-semibold">{team.name}</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {team.members.map((m) => `${m.user.name} (${CATEGORY_SHORT[m.category]})`).join(" · ")}

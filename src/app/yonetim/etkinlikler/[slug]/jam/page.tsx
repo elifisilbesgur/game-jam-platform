@@ -4,6 +4,7 @@ import { ActionForm, Field, SubmitButton, TextArea } from "@/components/form";
 import { formatDateTime, toLocalInput } from "@/lib/datetime";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { isThemeRevealed } from "@/modules/jam/rules";
+import { GAME_STATUS_LABELS } from "@/modules/games/rules";
 import { getJamThemeForManager, getJamTiming, listTickets } from "@/modules/jam/service";
 import { teamStatusBoard } from "@/modules/teams/service";
 import { Loading, NoAccess, ReadOnlyNotice, Section } from "../../ui";
@@ -96,7 +97,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         )}
       </Section>
 
-      <Section title="Takımların durumu" description={`Açık destek talebi: ${openTickets}. Teslim durumu oyun teslimi modülüyle birlikte eklenecek.`}>
+      <Section title="Takımların durumu" description={`Açık destek talebi: ${openTickets}. Ayrıntılı teslim listesi Teslimler sekmesinde.`}>
         {board.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz takım kurulmadı.</p>
         ) : (
@@ -109,6 +110,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 <th className="py-1 pr-3">Devlog</th>
                 <th className="py-1 pr-3">GitHub</th>
                 <th className="py-1 pr-3">Açık talep</th>
+                <th className="py-1 pr-3">Teslim</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
@@ -129,6 +131,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   </td>
                   <td className="py-1 pr-3">{t.githubUrl ? "Var" : "—"}</td>
                   <td className="py-1 pr-3">{t.openTickets || "—"}</td>
+                  <td className="py-1 pr-3">
+                    {t.game && t.game.versions > 0 ? (
+                      `${GAME_STATUS_LABELS[t.game.status]} · ${t.game.versions} sürüm`
+                    ) : (
+                      <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Teslim yok</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

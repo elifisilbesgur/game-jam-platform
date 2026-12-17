@@ -25,6 +25,8 @@ function config() {
     accessKeyId: required("S3_ACCESS_KEY"),
     secretAccessKey: required("S3_SECRET_KEY"),
     buckets: { PUBLIC: required("S3_BUCKET_PUBLIC"), PRIVATE: required("S3_BUCKET_PRIVATE") },
+    /** HTML5 oyunların açıldığı ayrı kova; uygulamanın dosyalarıyla karışmaz. */
+    games: process.env.S3_BUCKET_GAMES || "gamejam-games",
   };
 }
 
@@ -54,6 +56,23 @@ export async function putObject(bucket: FileBucket, key: string, body: Uint8Arra
   );
 }
 
+/** Oyun kovasına dosya yazar (HTML5 oyunun açılmış dosyaları). */
+export async function putGameObject(key: string, body: Uint8Array, contentType: string) {
+  await s3().send(new PutObjectCommand({ Bucket: config().games, Key: key, Body: body, ContentType: contentType }));
+}
+
+/** Oyun kovasından dosya okur; yoksa null. */
+export async function getGameObject(key: string): Promise<Uint8Array | null> {
+  try {
+    const result = await s3().send(new GetObjectCommand({ Bucket: config().games, Key: key }));
+    return result.Body ? await result.Body.transformToByteArray() : null;
+  } catch (err) {
+    const name = (err as { name?: string } | null)?.name;
+    if (name === "NoSuchKey" || name === "NotFound") return null;
+    throw err;
+  }
+}
+
 /** Süreli indirme bağlantısı. Bağlantı süresi dolunca dosya açılmaz. */
 export async function signedDownloadUrl(
   bucket: FileBucket,
@@ -71,8 +90,7 @@ export async function signedDownloadUrl(
 /** Kovalar yoksa oluşturur (npm run storage:init). */
 export async function ensureBuckets(): Promise<string[]> {
   const created: string[] = [];
-  for (const bucket of ["PUBLIC", "PRIVATE"] as const) {
-    const name = bucketName(bucket);
+  for (const name of [bucketName("PUBLIC"), bucketName("PRIVATE"), config().games]) {
     try {
       await s3().send(new HeadBucketCommand({ Bucket: name }));
     } catch {

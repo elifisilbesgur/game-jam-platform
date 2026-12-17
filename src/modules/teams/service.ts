@@ -405,6 +405,7 @@ export async function teamStatusBoard(eventId: string) {
       tasks: { select: { status: true } },
       tickets: { select: { status: true } },
       devlogs: { select: { createdAt: true }, orderBy: { createdAt: "desc" }, take: 1 },
+      game: { select: { title: true, status: true, _count: { select: { versions: true } } } },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -421,5 +422,6 @@ export async function teamStatusBoard(eventId: string) {
       done: t.tasks.filter((x) => x.status === "DONE").length,
     },
     openTickets: t.tickets.filter((x) => x.status !== "RESOLVED").length,
+    game: t.game ? { title: t.game.title, status: t.game.status, versions: t.game._count.versions } : null,
   }));
 }

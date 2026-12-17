@@ -390,3 +390,28 @@ erDiagram
         string claimedById FK
     }
 ```
+
+## Oyun teslimi
+
+```mermaid
+erDiagram
+    Team ||--o| Game : "oyun"
+    Game ||--o{ GameVersion : "sürümler"
+    Game |o--o| GameVersion : "jüriye giden sürüm"
+    GameVersion }o--o| FileObject : "yüklenen zip"
+    Game ||--o{ GameScreenshot : "ekran görüntüleri"
+    Game ||--o{ GameCredit : "üyeler ve görevleri"
+
+    Game {
+        string teamId FK "takım başına bir oyun"
+        string slug "kalıcı adres /oyunlar/slug"
+        enum status "DRAFT, FINALIZED, PUBLISHED"
+        string finalVersionId FK
+    }
+    GameVersion {
+        int number "gameId + number benzersiz"
+        enum kind "HTML5, LINK"
+        string storagePrefix "oyun kovasında games/uuid"
+        datetime createdAt "teslim zamanı"
+    }
+```

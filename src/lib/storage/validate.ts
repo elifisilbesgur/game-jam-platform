@@ -7,7 +7,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { ValidationError } from "@/lib/errors";
 
-export type UploadKind = "transcript" | "image" | "material";
+export type UploadKind = "transcript" | "image" | "material" | "game";
 
 interface FormatRule {
   mime: string;
@@ -48,6 +48,8 @@ export const UPLOAD_RULES: Record<UploadKind, { label: string; maxBytes: number;
   image: { label: "Görsel", maxBytes: 5 * 1024 * 1024, formats: [PNG, JPEG, WEBP] },
   // Eğitim materyali: not/sunum (PDF, PPTX, DOCX), kaynak kodu (ZIP), görsel, kısa video (MP4).
   material: { label: "Materyal", maxBytes: 25 * 1024 * 1024, formats: [PDF, ZIP, PNG, JPEG, MP4] },
+  // HTML5 oyun: içinde index.html bulunan zip. İçeriği ayrıca kontrol edilir (games/html5.ts).
+  game: { label: "Oyun dosyası", maxBytes: 25 * 1024 * 1024, formats: [ZIP] },
 };
 
 export interface ValidatedUpload {
@@ -82,7 +84,7 @@ export function validateUpload(
     fail(`${rule.label} için izin verilen biçimler: ${rule.formats.map((f) => f.ext.toUpperCase()).join(", ")}.`);
 
   let { mime, ext } = format;
-  if (format === ZIP) {
+  if (format === ZIP && kind !== "game") {
     const nameExt = file.name.split(".").pop()?.toLowerCase() ?? "";
     if (nameExt in ZIP_FAMILY) {
       mime = ZIP_FAMILY[nameExt];

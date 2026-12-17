@@ -13,6 +13,8 @@ import { hashPassword } from "../src/lib/auth/password";
 import { DEFAULT_SCORING_CONFIG } from "../src/modules/applications/scoring/types";
 import { createHash } from "node:crypto";
 import { putObject } from "../src/lib/storage/s3";
+import { strToU8, zipSync } from "fflate";
+import { extractHtml5Game } from "../src/modules/games/extract";
 import { generateTeams, seededRng, type Candidate } from "../src/modules/teams/rules";
 
 const prisma = new PrismaClient({
@@ -730,6 +732,100 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
   });
 }
 
+// ── Oyun teslimleri (Game Jam 2026 Güz) ────────────────────────
+
+const DEMO_GAME_HTML = `<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Gölge Döngüsü</title>
+<style>html,body{margin:0;height:100%;background:#0f172a;color:#e2e8f0;font-family:sans-serif}canvas{display:block;margin:auto}</style>
+</head>
+<body><canvas id="oyun" width="640" height="360"></canvas><script src="game.js"></script></body>
+</html>`;
+
+// Küçük örnek oyun: ok tuşlarıyla kare hareket eder, geçmiş denemelerin gölgesi peşinden gelir.
+const DEMO_GAME_JS = `const c = document.getElementById("oyun");
+const g = c.getContext("2d");
+const p = { x: 40, y: 300 }, keys = {}, trail = [];
+addEventListener("keydown", (e) => (keys[e.key] = true));
+addEventListener("keyup", (e) => (keys[e.key] = false));
+function frame() {
+  if (keys.ArrowLeft) p.x -= 3;
+  if (keys.ArrowRight) p.x += 3;
+  if (keys.ArrowUp) p.y -= 3;
+  if (keys.ArrowDown) p.y += 3;
+  p.x = (p.x + 640) % 640; p.y = Math.max(0, Math.min(340, p.y));
+  trail.push({ ...p }); if (trail.length > 120) trail.shift();
+  g.fillStyle = "#0f172a"; g.fillRect(0, 0, 640, 360);
+  trail.forEach((t, i) => { g.fillStyle = "rgba(148,163,184," + i / 240 + ")"; g.fillRect(t.x, t.y, 20, 20); });
+  g.fillStyle = "#f59e0b"; g.fillRect(p.x, p.y, 20, 20);
+  g.fillStyle = "#e2e8f0"; g.fillText("Ok tuşlarıyla hareket et — gölgen seni takip ediyor", 12, 20);
+  requestAnimationFrame(frame);
+}
+frame();`;
+
+async function seedGames(users: Record<DemoKey, string>) {
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  if ((await prisma.game.count({ where: { eventId: event.id } })) > 0) return;
+  const teams = await prisma.team.findMany({ where: { eventId: event.id }, include: { members: true }, orderBy: { createdAt: "asc" } });
+  const demoTeam = teams.find((t) => t.members.some((m) => m.userId === users.participant));
+  const others = teams.filter((t) => t.id !== demoTeam?.id);
+  if (!demoTeam || others.length === 0) return;
+
+  // Demo takım: taslak oyun, iki HTML5 sürümü (teslim süresi açık; yeni sürüm yüklenebilir).
+  const game = await prisma.game.create({
+    data: {
+      eventId: event.id,
+      teamId: demoTeam.id,
+      slug: "golge-dongusu",
+      title: "Gölge Döngüsü",
+      description: "Her denemende bir önceki denemenin gölgesiyle birlikte oynadığın bir bulmaca-platform oyunu.",
+      genre: "Bulmaca / platform",
+      engine: "Saf JavaScript (canvas)",
+      technologies: "HTML5, Canvas API",
+      howToPlay: "Ok tuşlarıyla hareket et. Gölgen 2 saniye önceki konumunu izler.",
+      githubUrl: demoTeam.githubUrl,
+      credits: {
+        create: demoTeam.members.map((m) => ({ userId: m.userId, role: m.userId === users.participant ? "Oynanış programlama" : m.category === "DESIGNER" ? "Görsel tasarım" : "Seviye tasarımı" })),
+      },
+    },
+  });
+  try {
+    for (const [i, note] of ["İlk oynanabilir sürüm", "Gölge efekti eklendi"].entries()) {
+      const js = i === 0 ? DEMO_GAME_JS.replace("trail.forEach", "[].forEach") : DEMO_GAME_JS;
+      const zip = zipSync({ "index.html": strToU8(DEMO_GAME_HTML), "game.js": strToU8(js) });
+      const extracted = await extractHtml5Game(zip);
+      await prisma.gameVersion.create({
+        data: { gameId: game.id, number: i + 1, kind: "HTML5", note, createdById: users.participant, ...extracted },
+      });
+    }
+  } catch (err) {
+    console.warn("Örnek HTML5 oyun yüklenemedi (depolama çalışıyor mu?):", (err as Error).message);
+  }
+
+  // İkinci takım: bağlantıyla teslim, kesinleşti ve yayında.
+  const published = await prisma.game.create({
+    data: {
+      eventId: event.id,
+      teamId: others[0].id,
+      slug: "bug-avi",
+      title: "Bug Avı",
+      description: "Kodun içinde saklanan hataları zamana karşı yakaladığın hızlı bir arcade oyunu.",
+      genre: "Arcade",
+      engine: "Godot 4",
+      technologies: "GDScript",
+      howToPlay: "Fareyle hataların üzerine tıkla; her döngüde hız artar.",
+    },
+  });
+  const link = await prisma.gameVersion.create({
+    data: { gameId: published.id, number: 1, kind: "LINK", linkUrl: "https://example.com/bug-avi", note: "Masaüstü sürümü", createdById: others[0].members[0].userId },
+  });
+  await prisma.game.update({
+    where: { id: published.id },
+    data: { status: "PUBLISHED", finalVersionId: link.id, finalizedAt: new Date(), finalizedById: others[0].members[0].userId, publishedAt: new Date(), publishedById: users.organizer },
+  });
+  // Üçüncü takım henüz teslim etmedi (organizatör panelinde "teslim yok" görünür).
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
@@ -738,6 +834,7 @@ async function main() {
   await seedTrainings(users);
   await seedPayoutsAndCreative(users);
   await seedTeamsAndJam(users);
+  await seedGames(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -749,6 +846,7 @@ async function main() {
     trainings: await prisma.trainingSession.count(),
     payouts: await prisma.payout.count(),
     teams: await prisma.team.count(),
+    games: await prisma.game.count(),
   });
 }
 

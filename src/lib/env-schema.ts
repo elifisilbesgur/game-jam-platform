@@ -23,6 +23,15 @@ export const envSchema = z.object({
   CRON_SECRET: z.string().optional(),
   /** QR yoklama token'larını imzalayan gizli anahtar; canlıda en az 32 karakter olmalı. */
   QR_SECRET: z.string().optional(),
+  /** HTML5 oyunların açıldığı kova; boşsa "gamejam-games". */
+  S3_BUCKET_GAMES: z.string().optional(),
+  /**
+   * HTML5 oyunların sunulduğu ayrı adres (ör. https://games.ornek.com). Uygulama adresinden farklı olmalı.
+   * Boşsa yerelde localhost yerine 127.0.0.1 kullanılır (tarayıcı için ayrı bir köken).
+   */
+  GAMES_ORIGIN: z.union([z.literal(""), z.url()]).optional(),
+  /** Oyun dosyası bağlantılarını imzalayan gizli anahtar; canlıda uzun rastgele bir değer verin. */
+  GAME_TOKEN_SECRET: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
