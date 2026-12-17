@@ -11,6 +11,8 @@ import {
 } from "../src/generated/prisma/client";
 import { hashPassword } from "../src/lib/auth/password";
 import { DEFAULT_SCORING_CONFIG } from "../src/modules/applications/scoring/types";
+import { createHash } from "node:crypto";
+import { putObject } from "../src/lib/storage/s3";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -298,10 +300,127 @@ async function seedEvents(users: Record<DemoKey, string>) {
   }
 }
 
+// ── Örnek başvurular (değerlendirme ve seçim ekranlarını denemek için) ──
+
+/** Geçerli, tek sayfalık küçük bir PDF. */
+const DEMO_PDF = Buffer.from(
+  "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+    "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 144]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+);
+
+const demoApplicants = [
+  { n: 1, name: "Deniz Aydın", category: "PROGRAMMER", grade: 2, gpa: 3.4, github: "torvalds", rubric: [4, 4, 4, 5] },
+  { n: 2, name: "Ece Kaya", category: "PROGRAMMER", grade: 3, gpa: 3.1, github: null, rubric: [3, 5, 3, 4] },
+  { n: 3, name: "Mert Şahin", category: "PROGRAMMER", grade: 4, gpa: 2.8, github: null, rubric: [2, 3, 4, 3] },
+  { n: 4, name: "Zeynep Arslan", category: "PROGRAMMER", grade: 1, gpa: 3.7, github: null, rubric: [3, 2, 3, 4] },
+  { n: 5, name: "Can Yıldız", category: "DESIGNER", grade: 2, gpa: 3.0, github: null, rubric: [5, 4, 4, 4] },
+  { n: 6, name: "Elif Demir", category: "DESIGNER", grade: 3, gpa: 2.9, github: null, rubric: [4, 3, 3, 5] },
+] as const;
+
+async function seedApplications(users: Record<DemoKey, string>) {
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "kamp-2027-bahar" } });
+  if ((await prisma.application.count({ where: { eventId: event.id } })) > 0) return;
+
+  try {
+    await putObject("PRIVATE", "transcript/demo/ornek-transkript.pdf", DEMO_PDF, "application/pdf");
+  } catch {
+    console.warn("Depolamaya ulaşılamadı; örnek başvurular eklenmedi. (npm run storage:init sonrası seed'i tekrar çalıştırın)");
+    return;
+  }
+
+  const departments = await prisma.department.findMany({ orderBy: { name: "asc" } });
+  const passwordHash = await hashPassword(process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027");
+  const pastEvent = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
+
+  for (const a of demoApplicants) {
+    const email = `aday${a.n}@ogr.gamejam.local`;
+    const studentNumber = `20270010${a.n}`;
+    const user = await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: { email, name: a.name, passwordHash, emailVerifiedAt: new Date(), studentNumber },
+    });
+    const file = await prisma.fileObject.create({
+      data: {
+        bucket: "PRIVATE",
+        storageKey: `transcript/demo/${a.n}-${Date.now()}.pdf`,
+        originalName: "ornek-transkript.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: DEMO_PDF.length,
+        sha256: createHash("sha256").update(DEMO_PDF).digest("hex"),
+        uploadedById: user.id,
+        eventId: event.id,
+      },
+    });
+    // Tüm örnek dosyalar aynı PDF'i gösterir.
+    await putObject("PRIVATE", file.storageKey, DEMO_PDF, "application/pdf");
+    const department = departments[a.n % departments.length];
+    const application = await prisma.application.create({
+      data: {
+        eventId: event.id,
+        userId: user.id,
+        category: a.category,
+        fullName: a.name,
+        studentNumber,
+        phone: `0555000000${a.n}`,
+        facultyId: department.facultyId,
+        departmentId: department.id,
+        grade: a.grade,
+        gpa: a.gpa,
+        githubUrl: a.github ? `https://github.com/${a.github}` : null,
+        motivation: "Oyun geliştirmeyi öğrenmek ve bir takımla oyun çıkarmak istiyorum.",
+        transcriptFileId: file.id,
+      },
+    });
+    await prisma.eventRoleAssignment.upsert({
+      where: { eventId_userId_role: { eventId: event.id, userId: user.id, role: "APPLICANT" } },
+      update: {},
+      create: { eventId: event.id, userId: user.id, role: "APPLICANT" },
+    });
+    const [portfolio, experience, tech, motivation] = a.rubric;
+    await prisma.applicationReview.create({
+      data: { applicationId: application.id, reviewerId: users.organizer, portfolio, experience, tech, motivation },
+    });
+
+    // 3 numaralı aday geçen yıl reddedilmişti: "önceki ret" bonusunu gösterir (kabul testi 03).
+    if (a.n === 3) {
+      const pastFile = await prisma.fileObject.create({
+        data: {
+          bucket: "PRIVATE",
+          storageKey: `transcript/demo/past-${Date.now()}.pdf`,
+          originalName: "eski-transkript.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: DEMO_PDF.length,
+          sha256: createHash("sha256").update(DEMO_PDF).digest("hex"),
+          uploadedById: user.id,
+          eventId: pastEvent.id,
+        },
+      });
+      await prisma.application.create({
+        data: {
+          eventId: pastEvent.id,
+          userId: user.id,
+          category: "PROGRAMMER",
+          status: "REJECTED",
+          fullName: a.name,
+          studentNumber,
+          phone: `0555000000${a.n}`,
+          facultyId: department.facultyId,
+          departmentId: department.id,
+          grade: 3,
+          gpa: 2.7,
+          transcriptFileId: pastFile.id,
+        },
+      });
+    }
+  }
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
   await seedEvents(users);
+  await seedApplications(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -309,6 +428,7 @@ async function main() {
     users: await prisma.user.count(),
     events: await prisma.event.count(),
     roles: await prisma.eventRoleAssignment.count(),
+    applications: await prisma.application.count(),
   });
 }
 

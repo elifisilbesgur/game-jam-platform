@@ -187,6 +187,8 @@ erDiagram
     Application ||--o{ ApplicationAnswer : "cevaplar"
     ApplicationFormField ||--o{ ApplicationAnswer : "cevaplar"
     Event |o--o{ EmailMessage : "e-postalar"
+    Application ||--o{ ApplicationReview : "organizatör puanları"
+    User ||--o{ ApplicationReview : "puan verir"
 
     Application {
         string id PK
@@ -215,6 +217,24 @@ erDiagram
         string applicationId FK "applicationId + fieldId benzersiz"
         string fieldId FK
         string value
+    }
+    ApplicationReview {
+        string id PK
+        string applicationId FK "applicationId + reviewerId benzersiz"
+        string reviewerId FK
+        int portfolio "1-5"
+        int experience "1-5"
+        int tech "1-5"
+        int motivation "1-5"
+        int githubOverride "0-100, gerekçeli"
+        string privateNote
+    }
+    GithubProfile {
+        string username PK
+        string status "ok, not_found, unavailable"
+        int score
+        json breakdown
+        datetime fetchedAt
     }
     EmailMessage {
         string id PK

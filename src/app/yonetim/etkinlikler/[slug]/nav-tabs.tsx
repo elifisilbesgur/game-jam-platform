@@ -11,6 +11,10 @@ const TABS = [
   { path: "/tema", label: "Tema" },
   { path: "/icerik", label: "Sponsor ve SSS" },
   { path: "/basvuru-formu", label: "Başvuru formu" },
+  { path: "/basvurular", label: "Başvurular" },
+  { path: "/secim", label: "Seçim" },
+  { path: "/puanlama", label: "Puanlama" },
+  { path: "/epostalar", label: "E-postalar" },
 ] as const;
 
 export function NavTabs({ slug }: { slug: string }) {
@@ -20,7 +24,7 @@ export function NavTabs({ slug }: { slug: string }) {
     <nav aria-label="Etkinlik yönetimi" className="flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-800">
       {TABS.map((tab) => {
         const href = `${base}${tab.path}`;
-        const active = pathname === href;
+        const active = tab.path === "" ? pathname === href : pathname.startsWith(href);
         return (
           <Link
             key={tab.path}

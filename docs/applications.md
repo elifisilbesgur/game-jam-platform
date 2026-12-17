@@ -59,3 +59,26 @@ E-posta gönderimi iş kaydından ayrıdır:
 ## Tema görselleri
 
 Tema sekmesinden logo, kapak ve arka plan görseli yüklenir. Yükleme yeni bir **taslak** tema sürümü oluşturur. Ön izlendikten sonra sürüm geçmişinden yayına alınır.
+
+## Aday değerlendirme (madde 04)
+
+Organizatör ekranları: **Başvurular**, **Seçim**, **Puanlama**, **E-postalar** sekmeleri.
+
+- **Liste:** kategori, durum, fakülte, bölüm, sınıf, en az not ortalaması ve ad/öğrenci no ile filtrelenir; sayfa başına 20 başvuru. Filtreleme ve sayfalama sunucuda yapılır. CSV olarak dışa aktarılır (Excel'de Türkçe karakterlerle açılır; formül enjeksiyonuna karşı korumalıdır).
+- **Bağımsız puanlama:** Her organizatör 1–5 rubrikle (portfolyo, deneyim, teknoloji, motivasyon) puan verir. Puan `(başvuru, organizatör)` çiftiyle saklanır; herkes yalnızca kendi puanını oluşturur ve değiştirir. Özel notlar yalnızca organizatörlere görünür.
+- **GitHub:** Otomatik ön puan 0–100. GitHub özeti başvuru gönderildiğinde ve liste açıldığında arka planda çekilir, `GithubProfile` tablosunda 24 saat önbellekte tutulur. GitHub'a ulaşılamazsa sayfa yine açılır, puan "bekliyor" görünür ve diğer kriterler işlemeye devam eder (kabul testi 21). Organizatör ön puanı gerekçe yazarak değiştirebilir.
+- **Öğrencilik onayı:** Organizatör transkripti inceleyip "öğrenciliği onayla" der.
+- **Önceki ret (kabul testi 03):** Adayın öğrenci numarası önceki yılların etkinliklerinde aranır; reddedilmişse bonus eklenir.
+- **Puan hesabı:** Her kriter 0–1 arasına çekilir, kategori ağırlıklarıyla çarpılır; organizatörlerin ortalaması alınır, sınıf ve önceki ret bonusları eklenir. Organizatör puanları arasındaki fark eşiği aşarsa aday "tartışılacak" olarak işaretlenir.
+- **Ağırlıklar ve oyun sözlüğü** Puanlama sekmesinden değiştirilir. Bir kategorinin ağırlık toplamı 100 değilse kaydedilmez.
+
+## Seçim ve kabul (madde 05)
+
+1. **Seçim** sekmesi her kategoride puan sırasını ve planı gösterir: boş kontenjan kadar kabul, yedek sayısı kadar yedek, kalanlar ret. Eşitlikte motivasyon, sonra başvuru zamanı belirler.
+2. "Sıralamaya göre sonuçları uygula" her kararı ayrı bir transaction'da uygular ve adaylara e-posta kuyruğa eklenir.
+3. **Elle karar:** Sıralamadan farklı bir karar verilirse gerekçe zorunludur; gerekçe başvuruya ve işlem kaydına yazılır.
+4. **Kontenjan koruması (kabul testi 02):** Kabul işlemi transaction içinde etkinliğin ayar satırını kilitler (`SELECT ... FOR UPDATE`), dolu yerleri ondan sonra sayar. İki organizatör aynı anda son yeri verirse ikincisi "kontenjan dolu" hatası alır.
+5. **Katılım daveti:** Kabul edilen adaya, ayarlardaki gün sayısı kadar geçerli bir bağlantı gider (`/davet?token=...`). Aday "Katılıyorum" ya da "Katılamıyorum" der. Katılan adaya "katılımcı" rolü verilir.
+6. **Tek kullanımlık bağlantı (kabul testi 05):** Veritabanında yalnızca token özeti tutulur; cevap verilince özet silinir. Aynı bağlantı ikinci kez açılırsa "geçersiz" denir.
+7. **Süresi dolan davetler:** Zamanlanmış iş (`/api/cron/jobs`, yerelde `npm run jobs:run`) süresi geçen davetleri `EXPIRED` yapar ve boşalan yere yedek listesindeki sıradaki adayı otomatik davet eder. Davetini reddeden adayın yeri de aynı şekilde yedeğe geçer.
+8. **E-postalar** sekmesi etkinliğin bütün e-postalarını gönderim durumu, deneme sayısı ve son hatayla listeler; "Yeniden gönder" düğmesi vardır.

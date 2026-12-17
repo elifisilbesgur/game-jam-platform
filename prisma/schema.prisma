@@ -74,7 +74,9 @@ model User {
   createdThemes   EventTheme[]
   auditLogs       AuditLog[]
   loginAttempts   LoginAttempt[]
-  applications    Application[]
+  applications    Application[] @relation("Applicant")
+  decidedApplications Application[] @relation("ApplicationDecider")
+  reviews         ApplicationReview[]
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -191,6 +193,8 @@ model EventSettings {
 
   /// Kategori bazlı aday puanlama ağırlıkları; yapısı zod ile doğrulanır.
   scoringWeights Json
+  /// Oyun sözlüğü (güçlü/zayıf kelimeler); boşsa varsayılan sözlük kullanılır.
+  gameKeywords   Json?
 
   updatedAt DateTime @updatedAt
 }
@@ -394,7 +398,7 @@ model Application {
   eventId   String
   event     Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
   userId    String
-  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User                @relation("Applicant", fields: [userId], references: [id], onDelete: Cascade)
   category  ApplicationCategory
   status    ApplicationStatus   @default(SUBMITTED)
 
@@ -421,6 +425,21 @@ model Application {
   studentVerifiedAt DateTime?
 
   answers ApplicationAnswer[]
+  reviews ApplicationReview[]
+
+  /// Yedek listedeki sırası (1 = ilk çağrılacak yedek).
+  selectionRank   Int?
+  /// Sıralama dışı (elle) verilen kararın gerekçesi.
+  decisionReason  String?
+  decidedAt       DateTime?
+  decidedById     String?
+  decidedBy       User?     @relation("ApplicationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  invitedAt       DateTime?
+  /// Katılım onayı için son tarih; geçerse davet EXPIRED olur ve sıradaki yedek çağrılır.
+  inviteExpiresAt DateTime?
+  /// Davet bağlantısındaki token'ın özeti. Kullanılınca silinir (tek kullanım).
+  inviteTokenHash String?   @unique
+  respondedAt     DateTime?
 
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -499,4 +518,42 @@ model EmailMessage {
 
   @@index([status, sendAfter])
   @@index([eventId, createdAt])
+}
+
+/// Organizatörün bir başvuruya verdiği bağımsız puan. Her organizatör yalnızca kendi puanını değiştirebilir.
+model ApplicationReview {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reviewerId    String
+  reviewer      User        @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  /// 1–5 rubrik puanları.
+  portfolio  Int
+  experience Int
+  tech       Int
+  motivation Int
+
+  /// Organizatör otomatik GitHub puanını değiştirdiyse (0–100) ve gerekçesi.
+  githubOverride       Int?
+  githubOverrideReason String?
+  /// Yalnızca organizatörlerin gördüğü not.
+  privateNote          String @default("")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([applicationId, reviewerId])
+}
+
+/// GitHub profil özetinin önbelleği. GitHub'a ulaşılamazsa sayfalar bu kayıtla (ya da "bekliyor" durumuyla) açılır.
+model GithubProfile {
+  /// Küçük harfli kullanıcı adı.
+  username  String   @id
+  /// ok | not_found | unavailable
+  status    String
+  score     Int?
+  breakdown Json?
+  error     String?
+  fetchedAt DateTime @default(now())
 }

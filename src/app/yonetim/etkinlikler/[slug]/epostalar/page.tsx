@@ -1,0 +1,81 @@
+import { Suspense } from "react";
+import { ActionForm, SubmitButton } from "@/components/form";
+import { formatDateTime } from "@/lib/datetime";
+import { prisma } from "@/lib/db";
+import { loadManagedEvent } from "@/modules/events/guard";
+import { Loading, NoAccess, Section } from "../../ui";
+import { resendEmailAction } from "../basvurular/actions";
+
+const STATUS = {
+  PENDING: { label: "Sırada", cls: "bg-zinc-100 text-zinc-800" },
+  SENDING: { label: "Gönderiliyor", cls: "bg-sky-100 text-sky-900" },
+  SENT: { label: "Gönderildi", cls: "bg-emerald-100 text-emerald-900" },
+  FAILED: { label: "Başarısız", cls: "bg-red-100 text-red-800" },
+} as const;
+
+export default function EmailsPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/epostalar">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Content params={params} />
+    </Suspense>
+  );
+}
+
+async function Content({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { event, canDo } = await loadManagedEvent(slug);
+  if (!canDo("applications.view")) return <NoAccess />;
+  const canResend = canDo("applications.review");
+
+  const emails = await prisma.emailMessage.findMany({
+    where: { eventId: event.id },
+    orderBy: { createdAt: "desc" },
+    take: 200,
+  });
+  const failed = emails.filter((e) => e.status === "FAILED").length;
+
+  return (
+    <Section
+      title="E-posta gönderim durumu"
+      description={`Başarısız e-postalar otomatik olarak yeniden denenir (en fazla 5 kez). ${failed} başarısız e-posta var.`}
+    >
+      <table className="w-full text-left text-sm">
+        <thead className="text-xs text-zinc-500">
+          <tr>
+            <th className="py-1 pr-3">Alıcı / konu</th>
+            <th className="py-1 pr-3">Durum</th>
+            <th className="py-1 pr-3">Deneme</th>
+            <th className="py-1 pr-3" />
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+          {emails.map((e) => (
+            <tr key={e.id} className="align-top">
+              <td className="py-2 pr-3">
+                <p>{e.to}</p>
+                <p className="text-xs text-zinc-500">
+                  {e.subject} · {formatDateTime(e.createdAt)}
+                </p>
+                {e.lastError && <p className="text-xs text-red-700">Hata: {e.lastError}</p>}
+              </td>
+              <td className="py-2 pr-3">
+                <span className={`rounded px-2 py-0.5 text-xs ${STATUS[e.status].cls}`}>{STATUS[e.status].label}</span>
+              </td>
+              <td className="py-2 pr-3">{e.attempts}</td>
+              <td className="py-2 pr-3">
+                {canResend && (e.status === "FAILED" || e.status === "SENT") && (
+                  <ActionForm action={resendEmailAction.bind(null, event.id, e.id)} className="flex">
+                    <SubmitButton variant="secondary" pendingText="…">
+                      Yeniden gönder
+                    </SubmitButton>
+                  </ActionForm>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {emails.length === 0 && <p className="text-sm text-zinc-500">Bu etkinlik için henüz e-posta yok.</p>}
+    </Section>
+  );
+}
