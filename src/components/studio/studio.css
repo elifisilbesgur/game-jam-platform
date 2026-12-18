@@ -1,73 +1,83 @@
-/* Piksel stüdyo sahnesinin gündüz ve gece paletleri ile animasyonları. */
+/* Piksel stüdyo binasının gündüz ve gece paletleri ile animasyonları. */
 
 .studio {
-  --sc-wall: #e9e4f7;
-  --sc-brick: #ddd5f1;
-  --sc-beam: #cfc6ea;
-  --sc-beamShade: #b8addb;
-  --sc-column: #d9d0ef;
-  --sc-floor: #c39468;
-  --sc-floorLine: #a97c54;
-  --sc-baseboard: #8a6444;
-  --sc-sky: #9ad0f5;
-  --sc-skyLow: #c8e6fb;
-  --sc-tree: #74b37f;
-  --sc-bldg: #a7afd2;
-  --sc-bldgTop: #8d95bd;
-  --sc-bldgWin: #e2e8fb;
-  --sc-frame: #4a4468;
+  --sc-sky: #8fcaf3;
+  --sc-skyLow: #bfe2fa;
+  --sc-bldgFar: #a9b6d8;
+  --sc-sidewalk: #c9c3d8;
+  --sc-street: #6c6790;
+  --sc-facade: #8d84b8;
+  --sc-slab: #6b6396;
+  --sc-slabEdge: #4f4878;
+  --sc-tank: #9aa0b8;
+  --sc-tankTop: #c6c1de;
+  --sc-shaft: #b6add6;
+  --sc-shaftDoor: #8d84b8;
+  --sc-roomFloor: #b98a5e;
+  --sc-lampShade: #7c6cf0;
+  --sc-cord: #6a6290;
+
+  --sc-roomArchive: #efe4cf;
+  --sc-roomJury: #e7dcf5;
+  --sc-panel: #c99a6c;
+  --sc-roomTraining: #e3eef9;
+  --sc-roomGallery: #ece9f2;
+  --sc-roomPlanning: #e6f3e6;
+  --sc-roomArcade: #d9d0f2;
+  --sc-roomJam: #dde3f6;
+  --sc-roomLobby: #f4e3e8;
+
   --sc-wood: #b9845a;
   --sc-woodDark: #7d5539;
-  --sc-shelfBack: #d6ccec;
-  --sc-cord: #6a6290;
-  --sc-lampShade: #7c6cf0;
+  --sc-shelfBack: #d8c7a8;
+  --sc-glass: #d3e8f7;
   --sc-desk: #c99668;
   --sc-deskFront: #a9784f;
   --sc-cork: #cf9f68;
-  --sc-glass: #d3e8f7;
   --sc-pot: #d0744f;
   --sc-potShade: #a85a3c;
   --sc-leaf: #5fae6e;
   --sc-leafDark: #3f8a52;
-  --sc-sofa: #8f6ad6;
-  --sc-sofaShade: #7552bd;
-  --sc-rug: #b7a8f0;
-  --sc-rugInner: #cdc2f6;
 }
 
 .dark .studio {
-  --sc-wall: #2b2342;
-  --sc-brick: #382e55;
-  --sc-beam: #1b1832;
-  --sc-beamShade: #131127;
-  --sc-column: #241f3c;
-  --sc-floor: #5d4331;
-  --sc-floorLine: #4b3527;
-  --sc-baseboard: #35261c;
-  --sc-sky: #121838;
-  --sc-skyLow: #1d2552;
-  --sc-tree: #1c3a33;
-  --sc-bldg: #0e132d;
-  --sc-bldgTop: #1b2246;
-  --sc-bldgWin: #182040;
-  --sc-frame: #10122a;
+  --sc-sky: #0f1433;
+  --sc-skyLow: #1a2150;
+  --sc-bldgFar: #0b1028;
+  --sc-sidewalk: #3b385c;
+  --sc-street: #1b1b38;
+  --sc-facade: #1f1b38;
+  --sc-slab: #2f2a52;
+  --sc-slabEdge: #3d3768;
+  --sc-tank: #3b385c;
+  --sc-tankTop: #534e75;
+  --sc-shaft: #191632;
+  --sc-shaftDoor: #2a2548;
+  --sc-roomFloor: #5a412f;
+  --sc-lampShade: #5b4fc0;
+  --sc-cord: #3b3560;
+
+  --sc-roomArchive: #3a2f2c;
+  --sc-roomJury: #2e2246;
+  --sc-panel: #4c311f;
+  --sc-roomTraining: #22304a;
+  --sc-roomGallery: #26243a;
+  --sc-roomPlanning: #233a35;
+  --sc-roomArcade: #2a1d48;
+  --sc-roomJam: #1e2244;
+  --sc-roomLobby: #3a2534;
+
   --sc-wood: #7a5236;
   --sc-woodDark: #4c311f;
-  --sc-shelfBack: #201b35;
-  --sc-cord: #3b3560;
-  --sc-lampShade: #5b4fc0;
+  --sc-shelfBack: #2a221f;
+  --sc-glass: #24314f;
   --sc-desk: #7d5a3e;
   --sc-deskFront: #5f432f;
   --sc-cork: #8e6b46;
-  --sc-glass: #24314f;
   --sc-pot: #9a5539;
   --sc-potShade: #77412b;
   --sc-leaf: #3d7a4d;
   --sc-leafDark: #2b5c3a;
-  --sc-sofa: #5c3f99;
-  --sc-sofaShade: #48307c;
-  --sc-rug: #3b3470;
-  --sc-rugInner: #463e82;
 }
 
 .studio .sc-n {
@@ -131,6 +141,68 @@
     transform: translateY(-2px);
   }
 }
+/* Asansör: kat 1 → 2 → 3 → 2 → 1, her katta bekler (katlar arası 60 piksel). */
+@keyframes sc-elevator {
+  0%,
+  10% {
+    transform: translateY(0);
+  }
+  22%,
+  34% {
+    transform: translateY(-60px);
+  }
+  46%,
+  58% {
+    transform: translateY(-120px);
+  }
+  70%,
+  82% {
+    transform: translateY(-60px);
+  }
+  94%,
+  100% {
+    transform: translateY(0);
+  }
+}
+/* Lobideki öğrenci kapıdan bankoya yürüyüp geri döner. */
+@keyframes sc-walk {
+  0%,
+  8% {
+    transform: translateX(0);
+  }
+  45%,
+  60% {
+    transform: translateX(-14px);
+  }
+  95%,
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes sc-flash {
+  0%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  92% {
+    opacity: 0.55;
+  }
+  95% {
+    opacity: 0;
+  }
+}
+@keyframes sc-beacon {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  70%,
+  85% {
+    opacity: 1;
+  }
+}
 
 .studio .fx-twinkle {
   animation: sc-twinkle 3.2s ease-in-out infinite;
@@ -149,6 +221,18 @@
 }
 .studio .fx-screen {
   animation: sc-hop 0.9s steps(2) infinite;
+}
+.studio .fx-elevator {
+  animation: sc-elevator 18s steps(60) infinite;
+}
+.studio .fx-walk {
+  animation: sc-walk 9s steps(14) infinite;
+}
+.studio .fx-flash {
+  animation: sc-flash 7s linear infinite;
+}
+.studio .fx-beacon {
+  animation: sc-beacon 2s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
