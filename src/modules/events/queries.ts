@@ -45,7 +45,12 @@ export async function listPublicEvents() {
 export async function getEventPageData(eventId: string) {
   const [phases, sponsors, faqs, people] = await Promise.all([
     prisma.eventPhase.findMany({ where: { eventId } }),
-    prisma.eventSponsor.findMany({ where: { eventId }, orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
+    // Sponsorluk tutarları ve katkı türü yönetime özeldir; herkese açık sayfa yalnızca bu alanları alır.
+    prisma.eventSponsor.findMany({
+      where: { eventId },
+      select: { id: true, name: true, url: true, tier: true, logoFileId: true },
+      orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+    }),
     prisma.eventFaq.findMany({ where: { eventId }, orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
     prisma.eventRoleAssignment.findMany({
       where: { eventId, role: { in: ["ORGANIZER", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR"] } },

@@ -1058,6 +1058,96 @@ async function seedGallery(users: Record<DemoKey, string>) {
   await prisma.mediaReport.create({ data: { postId: teams.id, reporterId: users.assistant, reason: "Arka planda bir katılımcının ekranındaki kişisel bilgi okunuyor." } });
 }
 
+/**
+ * Faz 7-C: sponsorluk tutarları, bütçe kalemleri, envanter ve tahsisler, ikram planı,
+ * organizatör görevleri. Yıllar arası karşılaştırma için geçmiş etkinliğe de birkaç kalem eklenir.
+ * Tekrar çalıştırıldığında kayıtları çoğaltmaz.
+ */
+async function seedBudget(users: Record<DemoKey, string>) {
+  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
+  const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+  // Sponsorlar: ilki nakdi, ikincisi ayni katkı.
+  const sponsors = await prisma.eventSponsor.findMany({ where: { eventId: jam.id }, orderBy: { order: "asc" } });
+  if (sponsors[0] && sponsors[0].amount === null) {
+    await prisma.eventSponsor.update({ where: { id: sponsors[0].id }, data: { contribution: "CASH", amount: 25000 } });
+  }
+  if (sponsors[1] && sponsors[1].amount === null) {
+    await prisma.eventSponsor.update({
+      where: { id: sponsors[1].id },
+      data: { contribution: "IN_KIND", amount: 12000, inKindNote: "Jam boyunca 10 adet grafik tablet ödünç" },
+    });
+  }
+
+  if ((await prisma.budgetItem.count({ where: { eventId: jam.id } })) === 0) {
+    await prisma.budgetItem.createMany({
+      data: [
+        { eventId: jam.id, kind: "INCOME", category: "Fakülte desteği", description: "Mühendislik Fakültesi etkinlik desteği", amount: 15000, occurredOn: day("2026-09-01"), createdById: users.organizer },
+        { eventId: jam.id, kind: "EXPENSE", category: "Ödül", description: "Birincilik, ikincilik ve üçüncülük ödülleri", amount: 18000, occurredOn: day("2026-11-20"), createdById: users.organizer },
+        { eventId: jam.id, kind: "EXPENSE", category: "Basılı materyal", description: "Afiş, yaka kartı ve sertifika baskısı", amount: 2750.5, occurredOn: day("2026-10-02"), createdById: users.organizer },
+        { eventId: jam.id, kind: "EXPENSE", category: "Tanıtım", description: "Sosyal medya tanıtımı", amount: 1500, occurredOn: day("2026-09-15"), createdById: users.organizer },
+      ],
+    });
+  }
+  if ((await prisma.budgetItem.count({ where: { eventId: past.id } })) === 0) {
+    await prisma.budgetItem.createMany({
+      data: [
+        { eventId: past.id, kind: "EXPENSE", category: "Ödül", description: "2025 jam ödülleri", amount: 12000, occurredOn: day("2025-11-22"), createdById: users.organizer },
+        { eventId: past.id, kind: "EXPENSE", category: "Basılı materyal", description: "Afiş ve sertifika baskısı", amount: 1900, occurredOn: day("2025-10-05"), createdById: users.organizer },
+      ],
+    });
+  }
+
+  if ((await prisma.equipmentItem.count({ where: { eventId: jam.id } })) === 0) {
+    const tablets = await prisma.equipmentItem.create({
+      data: { eventId: jam.id, name: "Grafik tablet", category: "Donanım", quantity: 10, note: "Sponsordan ödünç" },
+    });
+    const headsets = await prisma.equipmentItem.create({
+      data: { eventId: jam.id, name: "Kulaklık", category: "Donanım", quantity: 12, unitCost: 450 },
+    });
+    await prisma.equipmentItem.create({
+      data: { eventId: jam.id, name: "Uzatma kablosu", category: "Altyapı", quantity: 15, unitCost: 120 },
+    });
+    const teams = await prisma.team.findMany({ where: { eventId: jam.id }, orderBy: { name: "asc" }, take: 2 });
+    if (teams[0]) {
+      await prisma.equipmentAssignment.create({ data: { itemId: tablets.id, teamId: teams[0].id, quantity: 2, assignedById: users.organizer } });
+      await prisma.equipmentAssignment.create({ data: { itemId: headsets.id, teamId: teams[0].id, quantity: 4, assignedById: users.organizer } });
+    }
+    if (teams[1]) {
+      await prisma.equipmentAssignment.create({
+        data: { itemId: tablets.id, teamId: teams[1].id, quantity: 1, assignedById: users.organizer, returnedAt: new Date(), note: "Sorunsuz iade" },
+      });
+    }
+  }
+
+  if ((await prisma.cateringMeal.count({ where: { eventId: jam.id } })) === 0) {
+    await prisma.cateringMeal.createMany({
+      data: [
+        { eventId: jam.id, day: day("2026-11-14"), meal: "LUNCH", headcount: 40, unitCost: 140, supplier: "Kampüs yemekhanesi" },
+        { eventId: jam.id, day: day("2026-11-14"), meal: "DINNER", headcount: 40, unitCost: 160, supplier: "Kampüs yemekhanesi", note: "4 vejetaryen" },
+        { eventId: jam.id, day: day("2026-11-15"), meal: "BREAKFAST", headcount: 36, unitCost: 85 },
+        { eventId: jam.id, day: day("2026-11-15"), meal: "SNACK", headcount: 40, unitCost: 35.5, note: "Gece ikramı: pizza ve içecek" },
+      ],
+    });
+  }
+  if ((await prisma.cateringMeal.count({ where: { eventId: past.id } })) === 0) {
+    await prisma.cateringMeal.create({ data: { eventId: past.id, day: day("2025-11-15"), meal: "LUNCH", headcount: 30, unitCost: 110 } });
+  }
+
+  if ((await prisma.organizerTask.count({ where: { eventId: jam.id } })) === 0) {
+    const now = Date.now();
+    await prisma.organizerTask.createMany({
+      data: [
+        { eventId: jam.id, title: "Salon rezervasyonunu onayla", status: "DONE", completedAt: new Date(now - 10 * 864e5), assigneeId: users.organizer, createdById: users.organizer },
+        { eventId: jam.id, title: "Jüri yemeğini ayarla", status: "IN_PROGRESS", dueAt: day(new Date(now + 3 * 864e5).toISOString().slice(0, 10)), assigneeId: users.organizer, createdById: users.organizer },
+        { eventId: jam.id, title: "Sertifika baskısı için teklif al", status: "TODO", dueAt: day(new Date(now - 2 * 864e5).toISOString().slice(0, 10)), createdById: users.organizer, description: "En az üç matbaadan teklif." },
+        { eventId: jam.id, title: "Ödül töreni sunucusunu belirle", status: "TODO", createdById: users.organizer },
+      ],
+    });
+  }
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
@@ -1070,6 +1160,7 @@ async function main() {
   await seedJury(users);
   await seedNoticesArchiveCertificates(users);
   await seedGallery(users);
+  await seedBudget(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -1085,6 +1176,10 @@ async function main() {
     evaluations: await prisma.juryEvaluation.count(),
     certificates: await prisma.certificate.count(),
     photos: await prisma.mediaPost.count(),
+    budgetItems: await prisma.budgetItem.count(),
+    equipment: await prisma.equipmentItem.count(),
+    meals: await prisma.cateringMeal.count(),
+    tasks: await prisma.organizerTask.count(),
   });
 }
 

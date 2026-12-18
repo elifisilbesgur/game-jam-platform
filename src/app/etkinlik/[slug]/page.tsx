@@ -182,7 +182,12 @@ async function EventHome({
         <Block title="Sponsorlar">
           <ul className="flex flex-wrap gap-3">
             {sponsors.map((s) => (
-              <li key={s.id} className="rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+              <li key={s.id} className="flex items-center gap-3 rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                {s.logoFileId && (
+                  // eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir
+                  <img src={fileUrl(s.logoFileId)} alt="" className="h-10 w-auto max-w-28 rounded bg-white object-contain p-1" />
+                )}
+                <div>
                 {s.url ? (
                   <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium underline">
                     {s.name}
@@ -191,6 +196,7 @@ async function EventHome({
                   <span className="font-medium">{s.name}</span>
                 )}
                 {s.tier && <p className="text-xs text-zinc-500">{s.tier}</p>}
+                </div>
               </li>
             ))}
           </ul>
