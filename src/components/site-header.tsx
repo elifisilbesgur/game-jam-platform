@@ -27,9 +27,9 @@ export function SiteHeader() {
         <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md" aria-label="BAÜN Game Jam ana sayfa">
           <BrandMark className="h-8 w-10" />
           <span className="hidden flex-col leading-none min-[420px]:flex">
-            <span className="font-display text-lg font-bold tracking-tight text-zinc-900 dark:text-white">BAÜN GAME JAM</span>
+            <span className="font-display text-xl font-semibold uppercase leading-none tracking-wide text-zinc-900 dark:text-white">BAÜN Game Jam</span>
             <span className="mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500 sm:block dark:text-zinc-400">
-              Balıkesir Üniversitesi
+              Balıkesir Üniversitesi<span className="hidden 2xl:inline"> · Oyun Geliştirme Kampı ve Yönetim Platformu</span>
             </span>
           </span>
         </Link>
@@ -137,7 +137,7 @@ function SignInLink() {
       href="/giris"
       className="whitespace-nowrap rounded-md border border-violet-400/60 bg-violet-500/15 px-3 py-1.5 text-sm font-semibold text-violet-700 shadow-[0_0_18px_-6px_rgba(124,108,240,0.8)] transition-colors hover:bg-violet-500/25 dark:text-violet-100"
     >
-      Giriş Yap
+      Giriş Yap<span className="hidden sm:inline"> / Kaydol</span>
     </Link>
   );
 }

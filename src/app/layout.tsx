@@ -22,6 +22,12 @@ const fraunces = localFont({
   weight: "100 900",
   display: "swap",
 });
+const oswald = localFont({
+  src: "../../assets/fonts/Oswald-Variable.woff2",
+  variable: "--font-oswald",
+  weight: "200 700",
+  display: "swap",
+});
 const pixelify = localFont({
   src: "../../assets/fonts/PixelifySans-Variable.woff2",
   variable: "--font-pixelify",
@@ -53,7 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${lexend.variable} ${fraunces.variable} ${pixelify.variable} ${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
+      className={`${lexend.variable} ${fraunces.variable} ${pixelify.variable} ${oswald.variable} ${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

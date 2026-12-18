@@ -10,6 +10,7 @@ export const FONT_OPTIONS = {
   Lexend: { label: "Lexend (okunaklı)", stack: "var(--font-lexend), system-ui, sans-serif" },
   Fraunces: { label: "Fraunces (zarif serif)", stack: "var(--font-fraunces), Georgia, serif" },
   Pixel: { label: "Pixelify (piksel)", stack: "var(--font-pixelify), system-ui, sans-serif" },
+  Oswald: { label: "Oswald (dar, güçlü)", stack: 'var(--font-oswald), "Arial Narrow", sans-serif' },
 } as const;
 
 export type FontId = keyof typeof FONT_OPTIONS;
