@@ -227,7 +227,14 @@ async function EventHome({
           Bu etkinlik tamamlandı ve arşivlendi.
         </p>
       )}
-      {layout.map((id) => (blocks[id] ? <div key={id}>{blocks[id]}</div> : null))}
+      {layout.map((id) =>
+        // Bölge kimliği ana sayfadaki "Takvim" bağlantısının (#timeline) kaydırma hedefidir.
+        blocks[id] ? (
+          <div key={id} id={id} className="scroll-mt-20">
+            {blocks[id]}
+          </div>
+        ) : null,
+      )}
     </main>
   );
 }

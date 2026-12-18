@@ -301,7 +301,7 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   const styles = {
-    primary: "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900",
+    primary: "bg-violet-600 text-white hover:bg-violet-500",
     secondary: "border border-zinc-300 dark:border-zinc-700",
     danger: "border border-red-300 text-red-700 hover:bg-red-50",
   }[variant];

@@ -1,0 +1,158 @@
+/* Piksel stüdyo sahnesinin gündüz ve gece paletleri ile animasyonları. */
+
+.studio {
+  --sc-wall: #e9e4f7;
+  --sc-brick: #ddd5f1;
+  --sc-beam: #cfc6ea;
+  --sc-beamShade: #b8addb;
+  --sc-column: #d9d0ef;
+  --sc-floor: #c39468;
+  --sc-floorLine: #a97c54;
+  --sc-baseboard: #8a6444;
+  --sc-sky: #9ad0f5;
+  --sc-skyLow: #c8e6fb;
+  --sc-tree: #74b37f;
+  --sc-bldg: #a7afd2;
+  --sc-bldgTop: #8d95bd;
+  --sc-bldgWin: #e2e8fb;
+  --sc-frame: #4a4468;
+  --sc-wood: #b9845a;
+  --sc-woodDark: #7d5539;
+  --sc-shelfBack: #d6ccec;
+  --sc-cord: #6a6290;
+  --sc-lampShade: #7c6cf0;
+  --sc-desk: #c99668;
+  --sc-deskFront: #a9784f;
+  --sc-cork: #cf9f68;
+  --sc-glass: #d3e8f7;
+  --sc-pot: #d0744f;
+  --sc-potShade: #a85a3c;
+  --sc-leaf: #5fae6e;
+  --sc-leafDark: #3f8a52;
+  --sc-sofa: #8f6ad6;
+  --sc-sofaShade: #7552bd;
+  --sc-rug: #b7a8f0;
+  --sc-rugInner: #cdc2f6;
+}
+
+.dark .studio {
+  --sc-wall: #2b2342;
+  --sc-brick: #382e55;
+  --sc-beam: #1b1832;
+  --sc-beamShade: #131127;
+  --sc-column: #241f3c;
+  --sc-floor: #5d4331;
+  --sc-floorLine: #4b3527;
+  --sc-baseboard: #35261c;
+  --sc-sky: #121838;
+  --sc-skyLow: #1d2552;
+  --sc-tree: #1c3a33;
+  --sc-bldg: #0e132d;
+  --sc-bldgTop: #1b2246;
+  --sc-bldgWin: #182040;
+  --sc-frame: #10122a;
+  --sc-wood: #7a5236;
+  --sc-woodDark: #4c311f;
+  --sc-shelfBack: #201b35;
+  --sc-cord: #3b3560;
+  --sc-lampShade: #5b4fc0;
+  --sc-desk: #7d5a3e;
+  --sc-deskFront: #5f432f;
+  --sc-cork: #8e6b46;
+  --sc-glass: #24314f;
+  --sc-pot: #9a5539;
+  --sc-potShade: #77412b;
+  --sc-leaf: #3d7a4d;
+  --sc-leafDark: #2b5c3a;
+  --sc-sofa: #5c3f99;
+  --sc-sofaShade: #48307c;
+  --sc-rug: #3b3470;
+  --sc-rugInner: #463e82;
+}
+
+.studio .sc-n {
+  display: none;
+}
+.dark .studio .sc-n {
+  display: inline;
+}
+.dark .studio .sc-d {
+  display: none;
+}
+
+@keyframes sc-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes sc-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sc-flicker {
+  0%,
+  18%,
+  22%,
+  60%,
+  64%,
+  100% {
+    opacity: 1;
+  }
+  20%,
+  62% {
+    opacity: 0.45;
+  }
+}
+@keyframes sc-glow {
+  0%,
+  100% {
+    opacity: var(--o, 0.08);
+  }
+  50% {
+    opacity: calc(var(--o, 0.08) * 1.8);
+  }
+}
+@keyframes sc-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.studio .fx-twinkle {
+  animation: sc-twinkle 3.2s ease-in-out infinite;
+}
+.studio .fx-twinkle2 {
+  animation: sc-twinkle 4.6s ease-in-out 1.3s infinite;
+}
+.studio .fx-blink {
+  animation: sc-blink 1.1s steps(1) infinite;
+}
+.studio .fx-flicker {
+  animation: sc-flicker 5s linear infinite;
+}
+.studio .fx-glow {
+  animation: sc-glow 4s ease-in-out infinite;
+}
+.studio .fx-screen {
+  animation: sc-hop 0.9s steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio [class*="fx-"] {
+    animation: none;
+  }
+}

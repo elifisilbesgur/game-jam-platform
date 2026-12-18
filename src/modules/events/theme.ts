@@ -7,6 +7,9 @@ export const FONT_OPTIONS = {
   Serif: { label: "Serif (klasik)", stack: 'Georgia, "Times New Roman", serif' },
   Mono: { label: "Mono (kod)", stack: "var(--font-geist-mono), ui-monospace, monospace" },
   Rounded: { label: "Yuvarlak", stack: 'ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif' },
+  Lexend: { label: "Lexend (okunaklı)", stack: "var(--font-lexend), system-ui, sans-serif" },
+  Fraunces: { label: "Fraunces (zarif serif)", stack: "var(--font-fraunces), Georgia, serif" },
+  Pixel: { label: "Pixelify (piksel)", stack: "var(--font-pixelify), system-ui, sans-serif" },
 } as const;
 
 export type FontId = keyof typeof FONT_OPTIONS;
