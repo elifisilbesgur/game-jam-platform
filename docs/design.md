@@ -13,29 +13,49 @@
   Dosyalar Latin ve Türkçe karakterlere indirgenmiş WOFF2'lerdir. Derleme ve çalışma sırasında dış bir yazı tipi sunucusuna istek gitmez. Etkinlik temalarında seçilebilen Geist ailesi `geist` paketinden yerel olarak yüklenir.
 - **Açık/koyu tema:** Tailwind'in `dark:` varyantı `<html class="dark">` sınıfına bağlıdır. İlk boyamadan önce küçük bir betik kayıtlı tercihi (`localStorage["gj-tema"]`) ya da işletim sisteminin temasını uygular, bu yüzden sayfa açılırken yanıp sönmez. Düğme: `src/components/theme-toggle.tsx`.
 
-## Ana sayfa: etkileşimli stüdyo
+## Ana sayfa: canlı piksel stüdyo
 
-- **Görseller:** Sahne, asma katlı bir oyun geliştirme ofisinin gündüz ve gece görselleridir: `assets/studio/studio-gunduz.webp` ve `studio-gece.webp` (1184×378, WebP). Görünen görsel sitenin açık/koyu temasını izler. İki görsel aynı kompozisyondadır, bu yüzden tıklanabilir bölgeler ikisinde de aynıdır.
-- **Etiketler:** Görsellerde gömülü yazılar var. Sitenin kendi etiketleri bu yazıların tam üstüne oturur (`STUDIO_AREAS.label`). Böylece etiketler her boyutta keskin kalır, metinleri koddan değişebilir ve ekran okuyucu bağlantı adlarını okur. Etiket boyutları sahnenin genişliğine bağlıdır (container query, `cqw`).
-- **Bölümler ve bağlantıları:**
+- **Çizim:** Sahne asma katlı, büyük camlı bir oyun geliştirme ofisidir. 416×144 piksellik bir ızgarada kodla çizilir (`src/components/studio/scene-art.ts`) ve sunucuda SVG olarak basılır. Hazır görsel kullanılmaz.
+- **Bölümler ve bağlantıları:** Her bölüm bir `<a>` bağlantısıdır.
 
   | Kat | Bölüm | Bağlantı |
   |---|---|---|
   | Asma kat | Etkinlik arşivi | `/arsiv` |
-  | Asma kat | Kampüs pencereleri | Galeri ve canlı duvar |
-  | Asma kat | Ödül salonu | Etkinliğin sonuçları |
+  | Asma kat | Fotoğraf sergisi | Galeri ve canlı duvar |
+  | Asma kat | Jüri ve ödül salonu | Etkinliğin sonuçları |
   | Alt kat | Atari köşesi | Oyun vitrini |
   | Alt kat | Geliştirici masaları | Başvuru açıksa başvuru formu, değilse katılımcı paneli |
-  | Alt kat | Program ve görev panoları | Etkinlik takvimi |
+  | Alt kat | Program ve görev panosu | Etkinlik takvimi |
   | Alt kat | Neon tabelalı sahne | Etkinlik sayfası |
 
-  Bağlantılar öne çıkan etkinliğe göre veritabanından üretilir (`src/app/page.tsx`).
-- **Dar ekranlar:** Sahne en az 760 piksel genişlikte kalır ve yana kaydırılır. Etiketler okunur kalır, bölgeler parmakla seçilebilir. Sayfanın kendisi yana taşmaz; 360, 390, 768, 1024 ve 1440 piksel genişliklerde test edildi.
+- **Sürekli hareket (`fx-*`):**
+  - insanlar iki katta da yürür,
+  - geliştiriciler klavyede yazar, monitörlerde kod satırları akar,
+  - atari ekranlarında karakter zıplar,
+  - polaroidler ve flamalar sallanır, bitkiler salınır,
+  - spot ışıkları döner, neon titrer, kedinin kuyruğu sallanır, kupalardan buhar çıkar,
+  - dışarıda bulutlar geçer, gece yıldızlar yanıp söner, ara sıra fotoğraf flaşı patlar.
+- **Üzerine gelince ya da odaklanınca (`rx-*`):** Bölüm aydınlanır, kesikli sarı çerçeve ve etiket vurgusu çıkar.
+
+  | Bölüm | Tepki |
+  |---|---|
+  | Arşiv | Sunucu ışıkları hızlanır, raftan bir kitap çekilir |
+  | Galeri | Flaş sık sık patlar, fotoğraflar hızlı sallanır |
+  | Jüri | Kupalar parlar, jüri puan kartlarını kaldırır |
+  | Atari | Işıklar akar, ekranlar parlar, ekranda "GO" yazısı çıkar, kedi kulaklarını diker |
+  | Masalar | Monitörler parlar, "PUSH" balonu çıkar |
+  | Program | Grafik çubukları büyür, kanban notları sallanır |
+  | Sahne | Spotlar hızlanır ve parlar, neon sabitlenir, konfeti yağar |
+
+- **Derinlik:** Fare hareketiyle camdan görünen gökyüzü, kampüs binaları ve ağaçlar farklı hızlarda kayar (`parallax-stage.tsx`).
+- **Gündüz/gece:** Renkler CSS değişkenleriyle değişir ve yavaşça geçer (`studio.css`). Gece lambaların ışık konileri, ekran parıltıları, yanan bina pencereleri ve yıldızlar belirir.
+- **Gerçek veri:** Program panosundaki dijital saat, öne çıkan etkinliğin geri sayımını gün:saat olarak gösterir.
 - **Erişilebilirlik:**
-  - Bölgeler klavyeyle gezilebilir ve odakta kesikli sarı çerçeve alır.
-  - Giriş isteyen bölgelerin etiketinde kilit simgesi durur ve ekran okuyucuya "giriş gerekir" diye söylenir.
-  - Sahnenin altındaki "Hızlı Erişim" çubuğu aynı yerlere metin bağlantılarıyla gider.
-  - "Aktif etkinlik" satırındaki sayılar veritabanından gelir ve yalnızca toplamdır.
+  - Bölümler Tab ile gezilir; odakta aynı tepkiler oynar.
+  - Giriş isteyen bölümlerin etiketinde kilit durur ve ekran okuyucuya "giriş gerekir" diye söylenir.
+  - "Hareketi azalt" tercihinde bütün sürekli animasyonlar ve yürüyüşler durur.
+  - Etiketler SVG'nin üstünde HTML katmanıdır ve sahne genişliğine göre ölçeklenir (`cqw`).
+- **Dar ekranlar:** Sahne en az 860 piksel genişlikte kalır ve yana kaydırılır. Sayfanın kendisi yana taşmaz; 360, 390, 768, 1024 ve 1440 piksel genişliklerde test edildi.
 - **Başlık yazı tipi:** Oswald (dar, büyük harf). Metin Lexend ile yazılır.
 
 ## Öne çıkan etkinlik ve geri sayım

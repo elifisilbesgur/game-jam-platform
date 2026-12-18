@@ -1,41 +1,29 @@
-// Ana sayfadaki etkileşimli stüdyo: iki katlı (asma katlı) bir oyun geliştirme ofisinin
-// gündüz ve gece görselleri. Görünen görsel sitenin açık/koyu temasını izler.
-// Her bölüm gerçek bir modüle giden bağlantıdır; bağlantılar dışarıdan (page.tsx) verilir.
-//
-// Görsellerde gömülü yazılar var; sitenin kendi etiketleri bu yazıların tam üstüne oturur.
-// Böylece etiketler her boyutta keskin kalır, ekran okuyucu okuyabilir, metin koddan değişebilir.
-// Koordinatlar görselin kendi piksellerindedir (1184×378) ve yüzdeye çevrilir.
+// Ana sayfadaki canlı piksel stüdyo: asma katlı, büyük camlı bir oyun geliştirme ofisi.
+// Sahne kodla çizilir (scene-art.ts) ve sunucuda SVG olarak basılır. Her bölüm gerçek bir
+// sayfaya giden bağlantıdır; üzerine gelince ya da klavyeyle odaklanınca canlanır.
+// Gündüz/gece görünümü sitenin açık/koyu temasını izler.
 
-import Image from "next/image";
-import Link from "next/link";
-import nightImage from "../../../assets/studio/studio-gece.webp";
-import dayImage from "../../../assets/studio/studio-gunduz.webp";
-
-const W = 1184;
-const H = 378;
-
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-/** area: tıklanabilir bölge; label: etiketin yeri (görseldeki gömülü etiketi tam örter). */
-export const STUDIO_AREAS = {
-  archive: { area: { x: 0, y: 0, w: 400, h: 168 }, label: { x: 162, y: 48, w: 183, h: 28 } },
-  gallery: { area: { x: 400, y: 0, w: 380, h: 168 }, label: { x: 506, y: 70, w: 168, h: 28 } },
-  jury: { area: { x: 780, y: 0, w: 404, h: 168 }, label: { x: 862, y: 32, w: 160, h: 28 } },
-  arcade: { area: { x: 0, y: 170, w: 300, h: 208 }, label: { x: 94, y: 201, w: 180, h: 30 } },
-  desks: { area: { x: 300, y: 170, w: 355, h: 208 }, label: { x: 456, y: 203, w: 162, h: 30 } },
-  program: { area: { x: 655, y: 170, w: 250, h: 208 }, label: { x: 670, y: 174, w: 194, h: 31 } },
-  stage: { area: { x: 905, y: 170, w: 279, h: 208 }, label: { x: 952, y: 334, w: 172, h: 28 } },
-} as const satisfies Record<string, { area: Box; label: Box }>;
-
-export type StudioAreaId = keyof typeof STUDIO_AREAS;
+import type { ReactNode } from "react";
+import {
+  ACTORS,
+  BACK,
+  LAMPS,
+  MULLIONS,
+  OUTSIDE,
+  pixelTextNodes,
+  SCENE_H,
+  SCENE_W,
+  STRUCTURE,
+  WINDOW_CLIP,
+  ZONES,
+  type SceneNode,
+  type ZoneId,
+} from "./scene-art";
+import { ParallaxStage } from "./parallax-stage";
+import "./studio.css";
 
 export interface StudioHotspot {
-  id: StudioAreaId;
+  id: ZoneId;
   href: string;
   label: string;
   /** Hızlı erişim çubuğunda kullanılan kısa ad. */
@@ -45,71 +33,139 @@ export interface StudioHotspot {
   requiresLogin?: boolean;
 }
 
-const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+const fill = (f: string) => (f.startsWith("#") ? f : `var(--sc-${f})`);
 
-export function StudioScene({ hotspots, caption }: { hotspots: readonly StudioHotspot[]; caption: string }) {
+function render(nodes: readonly SceneNode[], prefix: string): ReactNode[] {
+  return nodes.map((n, i) => {
+    const key = `${prefix}${i}`;
+    if (n.t === "g") {
+      return (
+        <g key={key} className={n.cls}>
+          {render(n.children, `${key}-`)}
+        </g>
+      );
+    }
+    if (n.t === "p") {
+      return <polygon key={key} points={n.points} fill={fill(n.f)} fillOpacity={n.o} className={n.cls} />;
+    }
+    return <rect key={key} x={n.x} y={n.y} width={n.w} height={n.h} fill={fill(n.f)} fillOpacity={n.o} className={n.cls} />;
+  });
+}
+
+// Değişmeyen katmanlar modül yüklenirken bir kez React öğelerine çevrilir.
+const BACK_EL = render(BACK, "b");
+const FAR_EL = render(OUTSIDE.far, "of");
+const MID_EL = render(OUTSIDE.mid, "om");
+const NEAR_EL = render(OUTSIDE.near, "on");
+const MULLION_EL = render(MULLIONS, "m");
+const STRUCTURE_EL = render(STRUCTURE, "s");
+const LAMP_EL = render(LAMPS, "l");
+const ACTOR_EL = render(ACTORS, "a");
+
+/** Program panosunun üstündeki dijital saat: öne çıkan etkinliğin gerçek geri sayımı (GG:SS). */
+function Clock({ text }: { text: string }) {
+  return (
+    <g aria-hidden>
+      <rect x={290} y={76} width={28} height={11} fill="#1b1630" />
+      <rect x={291} y={77} width={26} height={9} fill="#0f1830" />
+      {render(pixelTextNodes(text, 304 - Math.floor((text.length * 4 - 1) / 2), 79, "#f6c453"), "c")}
+      <rect x={288} y={74} width={32} height={15} fill="#f6c453" fillOpacity={0.08} className="sn fx-glow" />
+    </g>
+  );
+}
+
+export function StudioScene({
+  hotspots,
+  caption,
+  clock,
+}: {
+  hotspots: readonly StudioHotspot[];
+  caption: string;
+  /** Panodaki saatte gösterilecek metin, ör. "13:22". */
+  clock: string;
+}) {
   return (
     <figure className="flex flex-col gap-3">
       {/* Dar ekranlarda sahne büyük kalır ve yana kaydırılır; etiketler okunur, bölgeler parmakla seçilebilir. */}
-      <div
-        className="overflow-x-auto overscroll-x-contain rounded-xl border border-zinc-300/80 bg-zinc-200 shadow-[0_24px_70px_-30px_rgba(60,40,140,0.55)] ring-4 ring-white/60 [scrollbar-width:thin] dark:border-white/10 dark:bg-zinc-900 dark:ring-white/5"
-      >
-        <div className="@container relative aspect-[1184/378] w-full min-w-[760px]">
-          <Image
-            src={dayImage}
-            alt=""
-            priority
-            fill
-            sizes="(min-width: 1280px) 1232px, 100vw"
-            className="object-cover dark:hidden"
-          />
-          <Image
-            src={nightImage}
-            alt=""
-            priority
-            fill
-            sizes="(min-width: 1280px) 1232px, 100vw"
-            className="hidden object-cover dark:block"
-          />
-          <p className="sr-only">
-            İki katlı bir oyun geliştirme stüdyosu. Asma katta etkinlik arşivi, büyük kampüs pencereleri ve ödül salonu;
-            alt katta atari makineli oyun vitrini, geliştirici masaları, program ve görev panoları ile neon tabelalı bir
-            sahne var.
-          </p>
+      <ParallaxStage className="studio overflow-x-auto overscroll-x-contain rounded-xl border border-zinc-300/80 bg-zinc-200 shadow-[0_24px_70px_-30px_rgba(60,40,140,0.55)] ring-4 ring-white/60 [scrollbar-width:thin] dark:border-white/10 dark:bg-zinc-900 dark:ring-white/5">
+        <div className="@container relative min-w-[860px]">
+        <svg
+          viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
+          className="block h-auto w-full"
+          shapeRendering="crispEdges"
+          role="group"
+          aria-label="Canlı piksel oyun stüdyosu. Asma katta etkinlik arşivi, fotoğraf sergisi ve ödül salonu; alt katta atari köşesi, geliştirici masaları, program panosu ve neon tabelalı sahne var. Bölümler ilgili sayfalara bağlantıdır."
+        >
+          <defs>
+            <clipPath id="studio-window">
+              <rect x={WINDOW_CLIP.x} y={WINDOW_CLIP.y} width={WINDOW_CLIP.w} height={WINDOW_CLIP.h} />
+            </clipPath>
+          </defs>
+
+          <g aria-hidden>
+            {BACK_EL}
+            <g clipPath="url(#studio-window)">
+              <g className="par par-far">{FAR_EL}</g>
+              <g className="par par-mid">{MID_EL}</g>
+              <g className="par par-near">{NEAR_EL}</g>
+            </g>
+            {MULLION_EL}
+            {LAMP_EL}
+            {STRUCTURE_EL}
+          </g>
+
           {hotspots.map((h) => {
-            const { area: a, label: l } = STUDIO_AREAS[h.id];
+            const z = ZONES[h.id];
+            const a = z.area;
+            const name = h.requiresLogin ? `${h.label} (giriş gerekir)` : h.label;
             return (
-              <Link
-                key={h.id}
-                href={h.href}
-                aria-label={h.requiresLogin ? `${h.label} (giriş gerekir)` : h.label}
-                className="group absolute rounded-md outline-2 -outline-offset-4 outline-transparent transition-[outline-color,background-color] duration-150 outline-dashed hover:bg-amber-200/10 hover:outline-amber-400 focus-visible:bg-amber-200/10 focus-visible:outline-amber-400"
-                style={{ left: pct(a.x, W), top: pct(a.y, H), width: pct(a.w, W), height: pct(a.h, H) }}
-              >
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute hidden items-center justify-center gap-[0.4cqw] whitespace-nowrap rounded-[0.55cqw] border border-zinc-300 bg-white px-[0.7cqw] text-[1.15cqw] font-medium text-zinc-800 shadow-md transition-colors group-hover:border-amber-400 group-focus-visible:border-amber-400 @min-[700px]:flex dark:border-white/45 dark:bg-[#1b1e35] dark:text-white"
-                  style={{
-                    left: pct(l.x - a.x, a.w),
-                    top: pct(l.y - a.y, a.h),
-                    minWidth: pct(l.w, a.w),
-                    height: pct(l.h, a.h),
-                  }}
-                >
-                  <span>{h.icon}</span>
-                  {h.label}
-                  {h.requiresLogin && (
-                    <svg viewBox="0 0 10 10" className="size-[0.9cqw]" fill="currentColor">
-                      <rect x="1.5" y="4.5" width="7" height="5" rx="1" />
-                      <path d="M3 4.5V3a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
-                    </svg>
-                  )}
-                </span>
-              </Link>
+              <a key={h.id} href={h.href} className="zone" data-zone={h.id} aria-label={name}>
+                <rect x={a.x} y={a.y} width={a.w} height={a.h} fill="transparent" />
+                <g aria-hidden>{render(z.nodes, `${h.id}-`)}</g>
+                {h.id === "program" && <Clock text={clock} />}
+                <rect className="zone-hl" x={a.x} y={a.y} width={a.w} height={a.h} fill="#fff6c4" fillOpacity={0.07} />
+                <rect
+                  className="zone-outline"
+                  x={a.x + 1}
+                  y={a.y + 1}
+                  width={a.w - 2}
+                  height={a.h - 2}
+                  fill="none"
+                  stroke="#f6c453"
+                  strokeWidth={0.8}
+                  strokeDasharray="3 2"
+                  shapeRendering="geometricPrecision"
+                />
+              </a>
             );
           })}
+
+          <g aria-hidden>{ACTOR_EL}</g>
+        </svg>
+        {/* Etiketler SVG'nin üstünde HTML katmanıdır (tıklamayı bölüme bırakır); bölümün üzerine gelince parlar. */}
+        {hotspots.map((h) => {
+          const l = ZONES[h.id].label;
+          return (
+            <span
+              key={h.id}
+              data-chip={h.id}
+              aria-hidden
+              className="zone-chip pointer-events-none absolute inline-flex items-center gap-[0.35cqw] whitespace-nowrap rounded-[0.4cqw] border border-zinc-300 bg-white/95 px-[0.55cqw] py-[0.3cqw] text-[0.95cqw] font-medium leading-none text-zinc-800 shadow-sm dark:border-white/45 dark:bg-[#1b1e35]/95 dark:text-white"
+              style={{ left: `${(l.x / SCENE_W) * 100}%`, top: `${(l.y / SCENE_H) * 100}%` }}
+            >
+              <span>{h.icon}</span>
+              {h.label}
+              {h.requiresLogin && (
+                <svg viewBox="0 0 10 10" className="size-[0.8cqw]" fill="currentColor">
+                  <rect x="1.5" y="4.5" width="7" height="5" rx="1" />
+                  <path d="M3 4.5V3a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                </svg>
+              )}
+            </span>
+          );
+        })}
         </div>
-      </div>
+      </ParallaxStage>
       <figcaption className="text-center text-xs text-zinc-500 dark:text-zinc-400">
         {caption}
         <span className="md:hidden"> Sahneyi parmağınla yana kaydırabilirsin.</span>
