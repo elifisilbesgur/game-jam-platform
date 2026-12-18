@@ -135,6 +135,8 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
     const stage = ref.current;
     entering.current = false;
     resetStage(stage);
+    // Dokunulan oda kartı da eski hâline döner (ana sayfa önbellekten geri geldiğinde).
+    stage?.closest("figure")?.querySelectorAll("a[data-room][style]").forEach((a) => a.removeAttribute("style"));
     const fresh = takeReturnZone();
     if (fresh && !reducedMotion()) returning = { zone: fresh, start: performance.now() };
     if (returning && performance.now() - returning.start < RETURN_MS && stage) leaveRoom(stage, returning);
@@ -188,18 +190,29 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
     enterRoom(el, zone.getBoundingClientRect(), href);
   }
 
-  function enterRoom(stage: HTMLDivElement, target: DOMRect, href: string) {
+  function enterRoom(stage: HTMLDivElement, target: DOMRect, href: string, card?: HTMLElement) {
     entering.current = true;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     // Bölüm ekranı taşacak kadar büyütülür: kamera odanın içine girer.
-    const { cx, cy, origin, transform } = zoomInto(stage, target);
+    const zoom = zoomInto(stage, target);
+    const cx = card ? target.left + target.width / 2 : zoom.cx;
+    const cy = card ? target.top + target.height / 2 : zoom.cy;
+    const { origin, transform } = zoom;
+    const mover = card ?? stage;
 
-    stage.style.transformOrigin = origin;
-    stage.style.transition = `transform ${ZOOM_MS}ms cubic-bezier(0.7, 0, 0.84, 0), filter ${ZOOM_MS}ms ease-in`;
-    stage.style.position = "relative";
-    stage.style.zIndex = "60";
-    stage.style.overflow = "visible";
+    if (card) {
+      card.style.transition = `transform ${ZOOM_MS}ms cubic-bezier(0.5, 0, 0.2, 1), box-shadow ${ZOOM_MS}ms ease`;
+      card.style.position = "relative";
+      card.style.zIndex = "60";
+      card.style.boxShadow = "0 0 0 2px #bef264, 0 0 40px 4px rgba(190,242,100,.45)";
+    } else {
+      stage.style.transformOrigin = origin;
+      stage.style.transition = `transform ${ZOOM_MS}ms cubic-bezier(0.7, 0, 0.84, 0), filter ${ZOOM_MS}ms ease-in`;
+      stage.style.position = "relative";
+      stage.style.zIndex = "60";
+      stage.style.overflow = "visible";
+    }
     stage.style.setProperty("--px", "0");
     stage.style.setProperty("--py", "0");
     document.documentElement.style.overflow = "hidden";
@@ -244,8 +257,11 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
 
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        stage.style.transform = transform;
-        stage.style.filter = "brightness(1.2) saturate(1.15) blur(1px)";
+        if (card) mover.style.transform = "scale(1.12)";
+        else {
+          stage.style.transform = transform;
+          stage.style.filter = "brightness(1.2) saturate(1.15) blur(1px)";
+        }
         iris.style.width = "0px";
         iris.style.height = "0px";
         note.style.opacity = "1";
@@ -271,11 +287,32 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
         if (Date.now() - started < 20000) return void window.setTimeout(lift, 40);
         entering.current = false;
         resetStage(stage);
+        if (card) card.removeAttribute("style");
         fadeVeil();
       };
       lift();
     }, ZOOM_MS);
   }
+
+  // Telefondaki oda kartları sahnenin dışındadır; kart dokunuşunda kartın kendisi öne gelir ve iris onun etrafında kapanır.
+  const enterRef = useRef<typeof enterRoom | null>(null);
+  useEffect(() => {
+    enterRef.current = enterRoom;
+  });
+  useEffect(() => {
+    const onCardClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const card = (e.target as Element).closest?.("a[data-room]");
+      const stage = ref.current;
+      const href = card?.getAttribute("href");
+      if (!card || !href || !stage || entering.current || reducedMotion()) return;
+      if (!stage.closest("figure")?.contains(card)) return;
+      e.preventDefault();
+      enterRef.current?.(stage, card.getBoundingClientRect(), href, card as HTMLElement);
+    };
+    document.addEventListener("click", onCardClick);
+    return () => document.removeEventListener("click", onCardClick);
+  }, []);
 
   return (
     <div

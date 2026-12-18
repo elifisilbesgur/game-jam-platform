@@ -5,8 +5,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CampusBackdrop } from "@/components/studio/campus-scene";
-import { applyHref, calendarHref, type FeaturedRef } from "@/components/site-links";
-import { StudioScene, type StudioHotspot } from "@/components/studio/studio-scene";
+import { applyHref, calendarHref, studioZones, type FeaturedRef } from "@/components/site-links";
+import { StudioScene } from "@/components/studio/studio-scene";
 import { countdownTarget, phaseStatusText } from "@/modules/events/featured";
 import { currentPhase } from "@/modules/events/phases";
 import { getFeaturedEvent, getHomeStats, listPublicEvents } from "@/modules/events/queries";
@@ -45,7 +45,7 @@ export default function Home() {
       >
         <HomeData />
       </Suspense>
-      <section aria-labelledby="etkinlikler-baslik" className="flex flex-col gap-4">
+      <section aria-labelledby="etkinlikler-baslik" className="reveal flex flex-col gap-4">
         <h2 id="etkinlikler-baslik" className="font-display text-2xl font-semibold tracking-tight">
           Etkinlikler
         </h2>
@@ -88,30 +88,9 @@ function clockText(at: Date | undefined, now: Date): string {
   return `${String(days).padStart(2, "0")}:${String(h).padStart(2, "0")}`;
 }
 
-function hotspotsFor(f: FeaturedView | null): StudioHotspot[] {
-  const event = (path = "") => (f ? `/etkinlik/${f.slug}${path}` : "/arsiv");
-  const applying = f?.openPhase === "APPLICATION";
-  return [
-    { id: "archive", href: "/arsiv", label: "Etkinlik Arşivi & Geçmiş Jamler", short: "Arşiv", icon: "📚" },
-    { id: "gallery", href: f ? event("/galeri") : "/arsiv", label: "Galeri & Canlı Duvar", short: "Galeri", icon: "📸" },
-    { id: "jury", href: f ? event("/sonuclar") : "/arsiv", label: "Jüri, Ödüller & Sertifikalar", short: "Ödül & Jüri", icon: "🏆" },
-    { id: "arcade", href: "/oyunlar", label: "Oyun Vitrini & HTML5 Oyunlar", short: "Oyun Vitrini", icon: "🕹️" },
-    {
-      id: "desks",
-      href: applying ? applyHref(f) : "/panel",
-      label: "Başvuru & Katılımcı Paneli",
-      short: applying ? "Başvuru Formu" : "Katılımcı Paneli",
-      icon: "💻",
-      requiresLogin: !applying,
-    },
-    { id: "program", href: calendarHref(f), label: "Program & Takvim", short: "Takvim & Program", icon: "📅" },
-    { id: "stage", href: event(), label: f ? "Sahne & Etkinlik Sayfası" : "Etkinlikler", short: "Etkinlik Sayfası", icon: "🎤" },
-  ];
-}
-
 function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: StatsView | null }) {
   const applying = featured?.openPhase === "APPLICATION";
-  const hotspots = hotspotsFor(featured);
+  const hotspots = studioZones(featured);
   const yearSuffix = featured ? ` '${String(featured.year).slice(-2)}` : "";
   // Hızlı erişim çubuğu: örnek tasarımdaki gibi kısa ve en çok kullanılan beş yer.
   const quick = (["desks", "program", "arcade", "jury", "archive"] as const).map((id) => hotspots.find((h) => h.id === id)!);
@@ -155,7 +134,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
       <div className="-mt-4 flex flex-col items-center gap-3">
         <nav
           aria-label="Hızlı erişim"
-          className="flex max-w-full flex-wrap items-center justify-center gap-x-1 gap-y-1 rounded-xl border border-zinc-200 bg-white/70 px-3 py-1.5 text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+          className="hidden max-w-full flex-wrap items-center justify-center gap-x-1 gap-y-1 rounded-xl border border-zinc-200 bg-white/80 px-3 py-1.5 text-sm shadow-sm backdrop-blur-md md:flex dark:border-white/10 dark:bg-zinc-950/70"
         >
           <span className="px-1 text-zinc-500 dark:text-zinc-400">Hızlı Erişim:</span>
           {quick.map((h, i) => (
@@ -213,7 +192,7 @@ async function EventList() {
     );
   }
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="reveal-group grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((e) => (
         <li key={e.slug}>
           <Link
