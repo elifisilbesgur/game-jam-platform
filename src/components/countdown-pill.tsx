@@ -43,15 +43,15 @@ export function CountdownPill({
       title={label}
       className="font-pixel flex items-baseline gap-1 whitespace-nowrap rounded-md border border-zinc-300 bg-white/60 px-2.5 py-1 text-[11px] uppercase tracking-wide text-zinc-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400"
     >
-      <span aria-hidden className="font-sans text-[15px] font-semibold leading-none text-amber-700 tabular-nums dark:text-amber-300">
+      <span aria-hidden className="font-sans text-[15px] font-semibold leading-none text-lime-700 tabular-nums dark:text-lime-300">
         {two(days)}
       </span>
       <span aria-hidden>gün :</span>
-      <span aria-hidden className="font-sans text-[15px] font-semibold leading-none text-amber-700 tabular-nums dark:text-amber-300">
+      <span aria-hidden className="font-sans text-[15px] font-semibold leading-none text-lime-700 tabular-nums dark:text-lime-300">
         {two(hours)}
       </span>
       <span aria-hidden>saat :</span>
-      <span aria-hidden className="font-sans text-[15px] font-semibold leading-none text-amber-700 tabular-nums dark:text-amber-300">
+      <span aria-hidden className="font-sans text-[15px] font-semibold leading-none text-lime-700 tabular-nums dark:text-lime-300">
         {two(minutes)}
       </span>
       <span aria-hidden>dk</span>

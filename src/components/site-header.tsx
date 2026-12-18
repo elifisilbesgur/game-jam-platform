@@ -135,7 +135,7 @@ function SignInLink() {
   return (
     <Link
       href="/giris"
-      className="whitespace-nowrap rounded-md border border-violet-400/60 bg-violet-500/15 px-3 py-1.5 text-sm font-semibold text-violet-700 shadow-[0_0_18px_-6px_rgba(124,108,240,0.8)] transition-colors hover:bg-violet-500/25 dark:text-violet-100"
+      className="whitespace-nowrap rounded-md bg-lime-300 px-3 py-1.5 text-sm font-semibold text-zinc-950 shadow-[0_0_18px_-6px_rgba(198,241,53,0.9)] transition-colors hover:bg-lime-200"
     >
       Giriş Yap<span className="hidden sm:inline"> / Kaydol</span>
     </Link>

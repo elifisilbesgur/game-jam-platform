@@ -123,7 +123,7 @@ export function StudioScene({
                 <rect x={a.x} y={a.y} width={a.w} height={a.h} fill="transparent" />
                 <g aria-hidden>{render(z.nodes, `${h.id}-`)}</g>
                 {h.id === "program" && <Clock text={clock} />}
-                <rect className="zone-hl" x={a.x} y={a.y} width={a.w} height={a.h} fill="#fff6c4" fillOpacity={0.07} />
+                <rect className="zone-hl" x={a.x} y={a.y} width={a.w} height={a.h} fill="#ecfccb" fillOpacity={0.08} />
                 <rect
                   className="zone-outline"
                   x={a.x + 1}
@@ -131,7 +131,7 @@ export function StudioScene({
                   width={a.w - 2}
                   height={a.h - 2}
                   fill="none"
-                  stroke="#f6c453"
+                  stroke="#bef264"
                   strokeWidth={0.8}
                   strokeDasharray="3 2"
                   shapeRendering="geometricPrecision"

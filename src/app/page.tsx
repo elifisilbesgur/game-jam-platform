@@ -117,7 +117,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           <Link
             href={applyHref(featured)}
-            className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_-6px_rgba(124,108,240,0.9)] transition-colors hover:bg-violet-500"
+            className="rounded-lg bg-lime-300 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-[0_0_26px_-6px_rgba(198,241,53,0.85)] transition-colors hover:bg-lime-200"
           >
             {applying ? `Hemen Başvur${featured?.quota ? ` (Kontenjan: ${featured.quota})` : ""}` : featured ? "Etkinliğe Git" : "Paneline Git"}
           </Link>

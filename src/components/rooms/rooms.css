@@ -1,0 +1,273 @@
+/* Oda arka planları: palet, yavaş mikro hareketler ve odaya "giriş" animasyonu. */
+
+.room-archive {
+  --px-wall: #e8dcc4;
+  --px-wallDot: #d8c8a8;
+  --px-trim: #9c6b43;
+  --px-trimShade: #7d5539;
+  --px-panel: #a8754d;
+  --px-panelInset: #b98a5e;
+  --px-panelShade: #8a5f3e;
+  --px-floor: #9c6b43;
+  --px-floorLine: #855a37;
+  --px-frame: #6b4a2f;
+  --px-sky: #9ad0f5;
+  --px-skyLow: #c8e6fb;
+  --px-bldg: #b48a76;
+  --px-tree: #6fae7a;
+  --px-wood: #b9845a;
+  --px-woodDark: #7d5539;
+  --px-shelfBack: #d6c19e;
+  --px-curtain: #8f6ad6;
+  --px-curtainShade: #7552bd;
+  --px-cord: #6a6290;
+  --px-lampShade: #5b4fc0;
+  --px-box: #c9935e;
+  --px-boxLight: #d8a671;
+  --px-rug: #8f3f4f;
+  --px-rugInner: #b0596a;
+}
+
+.dark .room-archive {
+  --px-wall: #2b2133;
+  --px-wallDot: #362a40;
+  --px-trim: #4c311f;
+  --px-trimShade: #3a2517;
+  --px-panel: #3d281b;
+  --px-panelInset: #4a3222;
+  --px-panelShade: #2e1f15;
+  --px-floor: #3a2a1f;
+  --px-floorLine: #2c2018;
+  --px-frame: #1d1528;
+  --px-sky: #121838;
+  --px-skyLow: #1d2552;
+  --px-bldg: #0e132d;
+  --px-tree: #1c3a33;
+  --px-wood: #6b4a30;
+  --px-woodDark: #3f2a1b;
+  --px-shelfBack: #241b20;
+  --px-curtain: #3e2a6b;
+  --px-curtainShade: #2f1f55;
+  --px-cord: #3b3560;
+  --px-lampShade: #3e357f;
+  --px-box: #7a5636;
+  --px-boxLight: #8a6440;
+  --px-rug: #4e1f2c;
+  --px-rugInner: #63293a;
+}
+
+.room-backdrop rect,
+.room-backdrop polygon {
+  transition: fill 0.9s ease, opacity 0.9s ease;
+}
+html:not(.dark) .room-backdrop .sn,
+.dark .room-backdrop .sd {
+  opacity: 0 !important;
+}
+.room-backdrop [class*="fx-"] {
+  transform-box: fill-box;
+}
+
+/* Odaya giriş: arka plan biraz yakından başlayıp yerine oturur, içerik hafifçe yükselir. */
+@keyframes room-settle {
+  from {
+    transform: scale(1.18);
+    filter: blur(2px) brightness(0.6);
+  }
+  to {
+    transform: scale(1);
+    filter: none;
+  }
+}
+@keyframes room-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.room-backdrop svg {
+  animation: room-settle 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transform-origin: 50% 40%;
+}
+.room-content {
+  animation: room-content-in 0.7s ease-out 0.35s both;
+}
+
+/* Yavaş mikro hareketler: 4–14 saniyelik döngüler, küçük genlik. */
+@keyframes px-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes px-dust {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(6px, -18px);
+    opacity: 0;
+  }
+}
+@keyframes px-lamp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  55% {
+    opacity: 0.9;
+  }
+}
+@keyframes px-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes px-sway-l {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  50% {
+    transform: skewX(-1.2deg);
+  }
+}
+@keyframes px-sway-r {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  50% {
+    transform: skewX(1.2deg);
+  }
+}
+@keyframes px-pendulum {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes px-tail {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-20deg);
+  }
+}
+@keyframes px-steam {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+@keyframes px-drift {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(10px);
+  }
+}
+
+.room-backdrop .fx-twinkle {
+  animation: px-twinkle 5s ease-in-out infinite;
+}
+.room-backdrop .fx-twinkle2 {
+  animation: px-twinkle 7s ease-in-out 2s infinite;
+}
+.room-backdrop .fx-dust {
+  animation: px-dust 11s linear infinite;
+}
+.room-backdrop .fx-d1 {
+  animation-delay: -2.2s;
+}
+.room-backdrop .fx-d2 {
+  animation-delay: -4.4s;
+}
+.room-backdrop .fx-d3 {
+  animation-delay: -6.6s;
+}
+.room-backdrop .fx-d4 {
+  animation-delay: -8.8s;
+}
+.room-backdrop .fx-lamp {
+  animation: px-lamp 6s ease-in-out infinite;
+}
+.room-backdrop .fx-breathe {
+  animation: px-breathe 4.5s ease-in-out infinite;
+}
+.room-backdrop .fx-breathe-glow {
+  animation: px-breathe 4.5s ease-in-out infinite;
+}
+.room-backdrop .fx-curtain-l {
+  transform-origin: top center;
+  animation: px-sway-l 9s ease-in-out infinite;
+}
+.room-backdrop .fx-curtain-r {
+  transform-origin: top center;
+  animation: px-sway-r 10s ease-in-out infinite;
+}
+.room-backdrop .fx-pendulum {
+  transform-origin: top center;
+  animation: px-pendulum 2.4s ease-in-out infinite;
+}
+.room-backdrop .fx-tail {
+  transform-origin: right center;
+  animation: px-tail 3.2s steps(3) infinite;
+}
+.room-backdrop .fx-breath {
+  animation: px-breathe 3.6s ease-in-out infinite;
+}
+.room-backdrop .fx-steam {
+  animation: px-steam 3s ease-out infinite;
+}
+.room-backdrop .fx-drift {
+  animation: px-drift 30s ease-in-out infinite alternate;
+}
+.room-backdrop .fx-drift2 {
+  animation: px-drift 38s ease-in-out -9s infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-backdrop [class*="fx-"],
+  .room-backdrop svg,
+  .room-content {
+    animation: none !important;
+  }
+}
