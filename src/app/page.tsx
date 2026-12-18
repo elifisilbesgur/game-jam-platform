@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { applyHref, calendarHref, type FeaturedRef } from "@/components/site-links";
 import { StudioScene, type StudioHotspot } from "@/components/studio/studio-scene";
-import { phaseStatusText } from "@/modules/events/featured";
+import { countdownTarget, phaseStatusText } from "@/modules/events/featured";
 import { currentPhase } from "@/modules/events/phases";
 import { getFeaturedEvent, getHomeStats, listPublicEvents } from "@/modules/events/queries";
 import { STATUS_LABELS } from "@/modules/events/status";
@@ -16,6 +16,8 @@ interface FeaturedView extends FeaturedRef {
   year: number;
   status: string;
   quota: number | null;
+  /** Sahnedeki panoda gösterilen geri sayım (gün:saat). */
+  clock: string;
 }
 
 interface StatsView {
@@ -59,9 +61,19 @@ async function HomeData() {
         timelineVisible: featured.timelineVisible,
         status: phaseStatusText(featured.phases, now),
         quota: featured.settings ? featured.settings.programmerQuota + featured.settings.designerQuota : null,
+        clock: clockText(countdownTarget(featured.phases, now)?.at, now),
       }
     : null;
   return <HomeView featured={view} stats={stats} />;
+}
+
+/** Geri sayımı "GG:SS" olarak yazar (99 günden uzunsa 99:23). */
+function clockText(at: Date | undefined, now: Date): string {
+  if (!at) return "--:--";
+  const hours = Math.max(0, Math.floor((at.getTime() - now.getTime()) / 3600000));
+  const days = Math.min(99, Math.floor(hours / 24));
+  const h = days === 99 ? 23 : hours % 24;
+  return `${String(days).padStart(2, "0")}:${String(h).padStart(2, "0")}`;
 }
 
 function hotspotsFor(f: FeaturedView | null): StudioHotspot[] {
@@ -80,7 +92,7 @@ function hotspotsFor(f: FeaturedView | null): StudioHotspot[] {
       icon: "💻",
       requiresLogin: !applying,
     },
-    { id: "program", href: calendarHref(f), label: "Etkinlik Programı & Takvim", short: "Takvim & Program", icon: "📅" },
+    { id: "program", href: calendarHref(f), label: "Program & Takvim", short: "Takvim & Program", icon: "📅" },
     { id: "stage", href: event(), label: f ? "Sahne & Etkinlik Sayfası" : "Etkinlikler", short: "Etkinlik Sayfası", icon: "🎤" },
   ];
 }
@@ -124,6 +136,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
 
       <StudioScene
         hotspots={hotspots}
+        clock={featured?.clock ?? "--:--"}
         caption="Stüdyodaki etkileşimli alanlara tıklayarak doğrudan ilgili modüllere erişebilirsin."
       />
 
