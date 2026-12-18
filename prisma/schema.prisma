@@ -105,6 +105,10 @@ model User {
   juryAssignments JuryAssignment[]
   juryEvaluations JuryEvaluation[]
   publicVotes     PublicVote[]
+  notifications   Notification[]
+  announcements   Announcement[]
+  certificates    Certificate[]      @relation("CertificateOwner")
+  certificatesRevoked Certificate[]  @relation("CertificateRevoker")
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -202,6 +206,11 @@ model Event {
   juryEvaluations JuryEvaluation[]
   awardCategories AwardCategory[]
   publicVotes     PublicVote[]
+  announcements   Announcement[]
+  notifications   Notification[]
+  emailTemplates  EmailTemplate[]
+  certificateTemplates CertificateTemplate[]
+  certificates    Certificate[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -248,6 +257,8 @@ model EventSettings {
   extendedDeadline DateTime?
   /// Eşitlikte önce bakılacak kriter; o da eşitse daha erken teslim eden öne geçer.
   tieBreakCriterionId String?
+  /// Katılım belgesi için oyun teslimi de şart mı? (Devam eşiği her zaman şarttır.)
+  certificateRequiresSubmission Boolean @default(true)
 
   updatedAt DateTime @updatedAt
 }
@@ -341,6 +352,8 @@ model FileObject {
   transcripts      Application[] @relation("Transcript")
   materials        TrainingMaterial[]
   teamLogos        Team[] @relation("TeamLogo")
+  certificateBackgrounds CertificateTemplate[] @relation("CertificateBackground")
+  certificateFiles Certificate[] @relation("CertificateFile")
   gameCovers       Game[] @relation("GameCover")
   gameZips         GameVersion[] @relation("GameZip")
   gameScreenshots  GameScreenshot[]
@@ -1261,4 +1274,133 @@ model RateLimitHit {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Duyuru, bildirim ve e-posta şablonları (madde 14)
+// ─────────────────────────────────────────────────────────────
+
+/// Etkinliğe ve rollere hedeflenen duyuru. Planlanan zamanda yayınlanır.
+model Announcement {
+  id          String      @id @default(cuid())
+  eventId     String
+  event       Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title       String
+  body        String
+  /// Boşsa etkinlikteki herkes.
+  audience    EventRole[]
+  sendEmail   Boolean     @default(false)
+  publishAt   DateTime
+  publishedAt DateTime?
+  recipientCount Int      @default(0)
+  createdById String
+  createdBy   User        @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime    @default(now())
+
+  @@index([publishedAt, publishAt])
+  @@index([eventId])
+}
+
+/// Uygulama içi bildirim (üst menüdeki sayaç okunmamışları gösterir).
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String?
+  event     Event?    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title     String
+  body      String    @default("")
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+/// Panelden düzenlenen e-posta şablonu. Etkinliğe özel kayıt yoksa koddaki varsayılan kullanılır.
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  key       String
+  subject   String
+  body      String
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, key])
+}
+
+/// Zamanlanmış hatırlatmaların aynı kişiye iki kez gitmemesi için.
+model ReminderLog {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  createdAt DateTime @default(now())
+}
+
+// ─────────────────────────────────────────────────────────────
+// Sertifika ve belgeler (madde 16)
+// ─────────────────────────────────────────────────────────────
+
+enum CertificateType {
+  PARTICIPANT
+  INSTRUCTOR
+  ASSISTANT
+  JURY
+  AWARD
+}
+
+enum CertificateStatus {
+  /// PDF üretim kuyruğunda.
+  PENDING
+  ISSUED
+  FAILED
+  /// İptal edildi; doğrulama sayfasında "geçersiz" görünür.
+  REVOKED
+}
+
+model CertificateTemplate {
+  id               String          @id @default(cuid())
+  eventId          String
+  event            Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type             CertificateType
+  title            String
+  body             String
+  backgroundFileId String?
+  backgroundFile   FileObject?     @relation("CertificateBackground", fields: [backgroundFileId], references: [id], onDelete: SetNull)
+  signer1Name      String          @default("")
+  signer1Title     String          @default("")
+  signer2Name      String          @default("")
+  signer2Title     String          @default("")
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([eventId, type])
+}
+
+model Certificate {
+  id           String            @id @default(cuid())
+  /// Herkese açık doğrulama numarası (tahmin edilemez).
+  number       String            @unique
+  /// Aynı kişiye aynı belge iki kez tanımlanmasın: etkinlik:kişi:tür:ödül
+  key          String            @unique
+  eventId      String
+  event        Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User              @relation("CertificateOwner", fields: [userId], references: [id], onDelete: Cascade)
+  type         CertificateType
+  /// Ödül belgesi ya da ek açıklama (ör. "Jüri birincisi").
+  detail       String            @default("")
+  status       CertificateStatus @default(PENDING)
+  fileId       String?
+  file         FileObject?       @relation("CertificateFile", fields: [fileId], references: [id], onDelete: SetNull)
+  attempts     Int               @default(0)
+  lastError    String?
+  issuedAt     DateTime?
+  revokedAt    DateTime?
+  revokedById  String?
+  revokedBy    User?             @relation("CertificateRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokeReason String?
+  createdAt    DateTime          @default(now())
+
+  @@index([eventId, status])
+  @@index([userId])
 }

@@ -450,3 +450,36 @@ erDiagram
         string gameId FK
     }
 ```
+
+## Duyuru, bildirim ve belgeler
+
+```mermaid
+erDiagram
+    Event ||--o{ Announcement : "duyurular"
+    User ||--o{ Notification : "bildirimler"
+    Event ||--o{ EmailTemplate : "e-posta şablonları"
+    Event ||--o{ CertificateTemplate : "belge şablonları"
+    Event ||--o{ Certificate : "belgeler"
+    User ||--o{ Certificate : "sahibi"
+    Certificate }o--o| FileObject : "PDF"
+
+    Announcement {
+        enum[] audience "boşsa herkes"
+        datetime publishAt
+        datetime publishedAt
+        bool sendEmail
+    }
+    Notification {
+        string userId FK
+        datetime readAt "boşsa okunmamış"
+    }
+    Certificate {
+        string number "herkese açık, benzersiz"
+        string key "etkinlik:kişi:tür:ödül benzersiz"
+        enum type "PARTICIPANT, INSTRUCTOR, ASSISTANT, JURY, AWARD"
+        enum status "PENDING, ISSUED, FAILED, REVOKED"
+    }
+    ReminderLog {
+        string key "aynı hatırlatma iki kez gitmez"
+    }
+```

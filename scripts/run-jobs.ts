@@ -4,11 +4,17 @@ import { appUrl } from "../src/lib/app-url";
 import { sendQueuedEmails } from "../src/lib/mail/queue";
 import { smtpMailer } from "../src/lib/mail/smtp";
 import { expireInvitations } from "../src/modules/applications/selection-service";
+import { processCertificateQueue } from "../src/modules/certificates/service";
 import { notifyRevealedThemes } from "../src/modules/jam/service";
+import { sendReminders } from "../src/modules/notify/reminders";
+import { publishDueAnnouncements } from "../src/modules/notify/service";
 
 async function main() {
   console.log("Süresi dolan davetler:", await expireInvitations(appUrl()));
   console.log("Tema bildirimi gönderilen kişi:", await notifyRevealedThemes(appUrl()));
+  console.log("Yayınlanan duyuru:", await publishDueAnnouncements(appUrl()));
+  console.log("Gönderilen hatırlatma:", await sendReminders(appUrl()));
+  console.log("Sertifika kuyruğu:", await processCertificateQueue(appUrl()));
   console.log("E-posta kuyruğu:", await sendQueuedEmails(smtpMailer, { limit: 100 }));
 }
 

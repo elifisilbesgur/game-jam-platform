@@ -3,13 +3,17 @@
 // - E-posta kuyruğundaki bekleyen ve başarısız e-postaları gönderir.
 // - Onay süresi dolan davetleri EXPIRED yapar ve yerine sıradaki yedeği çağırır.
 // - Açıklanma zamanı gelen jam temalarını katılımcılara e-postayla bildirir.
+// - Zamanı gelen duyuruları yayınlar, hatırlatmaları gönderir, sertifika PDF kuyruğunu işler.
 
 import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/app-url";
 import { sendQueuedEmails } from "@/lib/mail/queue";
 import { smtpMailer } from "@/lib/mail/smtp";
 import { expireInvitations } from "@/modules/applications/selection-service";
+import { processCertificateQueue } from "@/modules/certificates/service";
 import { notifyRevealedThemes } from "@/modules/jam/service";
+import { sendReminders } from "@/modules/notify/reminders";
+import { publishDueAnnouncements } from "@/modules/notify/service";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -21,6 +25,9 @@ export async function POST(request: Request) {
   }
   const invitations = await expireInvitations(appUrl());
   const themeEmails = await notifyRevealedThemes(appUrl());
+  const announcements = await publishDueAnnouncements(appUrl());
+  const reminders = await sendReminders(appUrl());
+  const certificates = await processCertificateQueue(appUrl());
   const emails = await sendQueuedEmails(smtpMailer, { limit: 100 });
-  return NextResponse.json({ invitations, themeEmails, emails });
+  return NextResponse.json({ invitations, themeEmails, announcements, reminders, certificates, emails });
 }

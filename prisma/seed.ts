@@ -877,6 +877,136 @@ async function seedJury(users: Record<DemoKey, string>) {
   });
 }
 
+// ── Duyurular, bildirimler, arşiv ve belgeler ──────────────────
+
+async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
+  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  if ((await prisma.announcement.count({ where: { eventId: jam.id } })) > 0) return;
+
+  // Yayınlanmış duyuru ve bildirimleri; bir de ileri tarihe planlanmış duyuru.
+  const members = await prisma.eventRoleAssignment.findMany({ where: { eventId: jam.id }, select: { userId: true } });
+  await prisma.announcement.create({
+    data: {
+      eventId: jam.id,
+      title: "Game Jam başladı!",
+      body: "Tema açıklandı. Takım çalışma alanınızdan görev panosunu kullanmayı ve devlog yazmayı unutmayın.",
+      audience: [],
+      publishAt: days(-1),
+      publishedAt: days(-1),
+      recipientCount: new Set(members.map((m) => m.userId)).size,
+      createdById: users.organizer,
+    },
+  });
+  await prisma.notification.createMany({
+    data: [...new Set(members.map((m) => m.userId))].map((userId) => ({
+      userId,
+      eventId: jam.id,
+      title: "Game Jam başladı!",
+      body: "Tema açıklandı. Takım çalışma alanınızdan görev panosunu kullanmayı ve devlog yazmayı unutmayın.",
+      link: "/etkinlik/jam-2026-guz/jam",
+      createdAt: days(-1),
+    })),
+  });
+  await prisma.announcement.create({
+    data: {
+      eventId: jam.id,
+      title: "Jüri sunumları",
+      body: "Teslimden sonra her takım 3 dakikalık bir sunum yapacak.",
+      audience: ["PARTICIPANT", "JURY"],
+      sendEmail: true,
+      publishAt: days(1),
+      createdById: users.organizer,
+    },
+  });
+
+  // Arşivlenmiş etkinlik (Game Jam 2025): tema, eğitim, takımlar, yayınlanmış oyun, ödül.
+  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
+  if ((await prisma.team.count({ where: { eventId: past.id } })) === 0) {
+    const competition = await prisma.eventPhase.findUniqueOrThrow({ where: { eventId_type: { eventId: past.id, type: "COMPETITION" } } });
+    await prisma.jamTheme.create({
+      data: { eventId: past.id, title: "Tek tuş", description: "Oyun yalnızca tek bir tuşla oynanmalı.", revealAt: competition.startsAt, notifiedAt: competition.startsAt, updatedById: users.organizer },
+    });
+    await prisma.trainingSession.create({
+      data: {
+        eventId: past.id,
+        title: "Unity ile hızlı prototipleme",
+        startsAt: days(-365),
+        endsAt: new Date(days(-365).getTime() + 3 * 60 * 60 * 1000),
+        plannedMinutes: 180,
+        staff: { create: [{ userId: users.instructor, role: "INSTRUCTOR" }] },
+      },
+    });
+    const pastPeople = await prisma.user.findMany({ where: { email: { in: ["jam1@ogr.gamejam.local", "jam8@ogr.gamejam.local", "jam2@ogr.gamejam.local"] } }, select: { id: true } });
+    for (const u of pastPeople) {
+      await prisma.eventRoleAssignment.upsert({
+        where: { eventId_userId_role: { eventId: past.id, userId: u.id, role: "PARTICIPANT" } },
+        update: {},
+        create: { eventId: past.id, userId: u.id, role: "PARTICIPANT" },
+      });
+    }
+    const teamA = await prisma.team.create({
+      data: {
+        eventId: past.id,
+        name: "Tek Tık Stüdyo",
+        members: {
+          create: [
+            { eventId: past.id, userId: users.participant, category: "PROGRAMMER" },
+            ...(pastPeople[0] ? [{ eventId: past.id, userId: pastPeople[0].id, category: "DESIGNER" as const }] : []),
+          ],
+        },
+      },
+    });
+    if (pastPeople[1]) {
+      await prisma.team.create({
+        data: { eventId: past.id, name: "Yavaş Çekim", members: { create: [{ eventId: past.id, userId: pastPeople[1].id, category: "PROGRAMMER" }] } },
+      });
+    }
+    const game = await prisma.game.create({
+      data: {
+        eventId: past.id,
+        teamId: teamA.id,
+        slug: "tek-tik-kahraman",
+        title: "Tek Tık Kahraman",
+        description: "Yalnızca boşluk tuşuyla oynanan, ritim tabanlı bir macera oyunu.",
+        genre: "Ritim",
+        engine: "Unity",
+      },
+    });
+    const version = await prisma.gameVersion.create({
+      data: { gameId: game.id, number: 1, kind: "LINK", linkUrl: "https://example.com/tek-tik-kahraman", note: "Jam sürümü", createdById: users.participant, createdAt: competition.endsAt },
+    });
+    await prisma.game.update({
+      where: { id: game.id },
+      data: { status: "PUBLISHED", finalVersionId: version.id, finalizedAt: competition.endsAt, publishedAt: competition.endsAt, publishedById: users.organizer },
+    });
+    await prisma.awardCategory.create({ data: { eventId: past.id, name: "Jüri özel ödülü", kind: "MANUAL", gameId: game.id } });
+
+    // Belgeler: biri üretim kuyruğunda (npm run jobs:run ya da "Belgeler" sekmesi PDF'ini üretir),
+    // biri iptal edilmiş (doğrulama sayfasında "geçersiz" görünür — kabul testi 22).
+    await prisma.certificate.create({
+      data: { number: "GJ-2025-DEMO-GCRL", key: `${past.id}:${users.participant}:PARTICIPANT:`, eventId: past.id, userId: users.participant, type: "PARTICIPANT" },
+    });
+    await prisma.certificate.create({
+      data: { number: "GJ-2025-DEMO-AWRD", key: `${past.id}:${users.participant}:AWARD:Jüri özel ödülü`, eventId: past.id, userId: users.participant, type: "AWARD", detail: "Jüri özel ödülü" },
+    });
+    if (pastPeople[1]) {
+      await prisma.certificate.create({
+        data: {
+          number: "GJ-2025-TEST-IPTL",
+          key: `${past.id}:${pastPeople[1].id}:PARTICIPANT:`,
+          eventId: past.id,
+          userId: pastPeople[1].id,
+          type: "PARTICIPANT",
+          status: "REVOKED",
+          revokedAt: days(-200),
+          revokedById: users.organizer,
+          revokeReason: "Devam koşulu yanlış hesaplanmıştı; belge yanlışlıkla düzenlendi.",
+        },
+      });
+    }
+  }
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
@@ -887,6 +1017,7 @@ async function main() {
   await seedTeamsAndJam(users);
   await seedGames(users);
   await seedJury(users);
+  await seedNoticesArchiveCertificates(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -900,6 +1031,7 @@ async function main() {
     teams: await prisma.team.count(),
     games: await prisma.game.count(),
     evaluations: await prisma.juryEvaluation.count(),
+    certificates: await prisma.certificate.count(),
   });
 }
 

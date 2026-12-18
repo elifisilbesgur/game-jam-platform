@@ -56,6 +56,18 @@ export async function putObject(bucket: FileBucket, key: string, body: Uint8Arra
   );
 }
 
+/** Kovadan dosya okur (ör. sertifika arka planı); yoksa null. */
+export async function getObject(bucket: FileBucket, key: string): Promise<Uint8Array | null> {
+  try {
+    const result = await s3().send(new GetObjectCommand({ Bucket: bucketName(bucket), Key: key }));
+    return result.Body ? await result.Body.transformToByteArray() : null;
+  } catch (err) {
+    const name = (err as { name?: string } | null)?.name;
+    if (name === "NoSuchKey" || name === "NotFound") return null;
+    throw err;
+  }
+}
+
 /** Oyun kovasına dosya yazar (HTML5 oyunun açılmış dosyaları). */
 export async function putGameObject(key: string, body: Uint8Array, contentType: string) {
   await s3().send(new PutObjectCommand({ Bucket: config().games, Key: key, Body: body, ContentType: contentType }));
