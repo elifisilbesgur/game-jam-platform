@@ -75,7 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div id="icerik" className="flex flex-1 flex-col">
           {children}
         </div>
-        <footer className="mt-auto border-t border-zinc-200/80 px-6 py-5 text-center text-xs text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+        <footer className="mt-auto border-t border-zinc-200/80 bg-[color-mix(in_oklab,var(--background)_88%,transparent)] px-6 py-5 backdrop-blur-md text-center text-xs text-zinc-500 dark:border-white/10 dark:text-zinc-400">
           <p>
             Balıkesir Üniversitesi Bilgisayar Mühendisliği <span aria-hidden>·</span> İleri İnternet Programlama
           </p>

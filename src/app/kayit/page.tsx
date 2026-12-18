@@ -3,12 +3,13 @@ import Link from "next/link";
 import { ActionForm, Field, SubmitButton } from "@/components/form";
 import { PASSWORD_HINT } from "@/modules/auth/password.schema";
 import { registerAction } from "./actions";
+import { AuthShell } from "@/components/auth-shell";
 
 export const metadata: Metadata = { title: "Öğrenci kaydı" };
 
 export default function RegisterPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
+    <AuthShell>
       <div className="flex flex-col gap-1">
         <Link href="/" className="text-sm text-zinc-500 hover:underline">
           ← Ana sayfa
@@ -31,6 +32,6 @@ export default function RegisterPage() {
           Giriş yapın
         </Link>
       </p>
-    </main>
+    </AuthShell>
   );
 }

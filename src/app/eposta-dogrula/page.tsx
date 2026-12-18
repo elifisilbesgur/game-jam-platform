@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { verifyEmailAction } from "./actions";
+import { AuthShell } from "@/components/auth-shell";
 
 export const metadata: Metadata = { title: "E-posta doğrulama", referrer: "no-referrer" };
 
 export default function VerifyEmailPage({ searchParams }: PageProps<"/eposta-dogrula">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
+    <AuthShell>
       <h1 className="text-2xl font-semibold">E-posta doğrulama</h1>
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content searchParams={searchParams} />
@@ -16,7 +17,7 @@ export default function VerifyEmailPage({ searchParams }: PageProps<"/eposta-dog
       <Link href="/panel" className="text-sm font-medium hover:underline">
         Panele git →
       </Link>
-    </main>
+    </AuthShell>
   );
 }
 

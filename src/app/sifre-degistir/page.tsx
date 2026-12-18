@@ -4,16 +4,17 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/server";
 import { logoutAction } from "@/app/panel/actions";
 import { ChangePasswordForm } from "./change-password-form";
+import { AuthShell } from "@/components/auth-shell";
 
 export const metadata: Metadata = { title: "Şifre değiştir" };
 
 export default function ChangePasswordPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
+    <AuthShell>
       <Suspense fallback={<p className="text-zinc-500">Yükleniyor…</p>}>
         <ChangePasswordContent />
       </Suspense>
-    </main>
+    </AuthShell>
   );
 }
 

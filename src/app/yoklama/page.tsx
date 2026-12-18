@@ -4,12 +4,13 @@ import { Suspense } from "react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth/server";
 import { checkInAction } from "./actions";
+import { AuthShell } from "@/components/auth-shell";
 
 export const metadata: Metadata = { title: "Yoklama", referrer: "no-referrer" };
 
 export default function CheckInPage({ searchParams }: PageProps<"/yoklama">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
+    <AuthShell>
       <h1 className="text-2xl font-semibold">Yoklama</h1>
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content searchParams={searchParams} />
@@ -17,7 +18,7 @@ export default function CheckInPage({ searchParams }: PageProps<"/yoklama">) {
       <Link href="/panel" className="text-sm font-medium hover:underline">
         Panele git →
       </Link>
-    </main>
+    </AuthShell>
   );
 }
 

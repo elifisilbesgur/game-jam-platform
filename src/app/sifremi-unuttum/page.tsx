@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ForgotPasswordForm } from "./forgot-password-form";
+import { AuthShell } from "@/components/auth-shell";
 
 export const metadata: Metadata = { title: "Şifremi unuttum" };
 
 export default function ForgotPasswordPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
+    <AuthShell>
       <div className="flex flex-col gap-1">
         <Link href="/giris" className="text-sm text-zinc-500 hover:underline">
           ← Giriş
@@ -17,6 +18,6 @@ export default function ForgotPasswordPage() {
         </p>
       </div>
       <ForgotPasswordForm />
-    </main>
+    </AuthShell>
   );
 }

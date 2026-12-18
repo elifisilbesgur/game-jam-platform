@@ -5,12 +5,13 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import { formatDateTime } from "@/lib/datetime";
 import { findInvitation, INVALID_INVITE } from "@/modules/applications/selection-service";
 import { respondAction } from "./actions";
+import { AuthShell } from "@/components/auth-shell";
 
 export const metadata: Metadata = { title: "Katılım daveti", referrer: "no-referrer" };
 
 export default function InvitationPage({ searchParams }: PageProps<"/davet">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 py-16">
+    <AuthShell>
       <h1 className="text-2xl font-semibold">Katılım daveti</h1>
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content searchParams={searchParams} />
@@ -18,7 +19,7 @@ export default function InvitationPage({ searchParams }: PageProps<"/davet">) {
       <Link href="/panel" className="text-sm font-medium hover:underline">
         Panele git →
       </Link>
-    </main>
+    </AuthShell>
   );
 }
 
