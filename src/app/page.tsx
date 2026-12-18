@@ -66,13 +66,15 @@ async function HomeData() {
 function hotspotsFor(f: FeaturedView | null): StudioHotspot[] {
   const event = (path = "") => (f ? `/etkinlik/${f.slug}${path}` : "/arsiv");
   return [
-    { id: "archive", href: "/arsiv", label: "Arşiv & Geçmiş Jamler", icon: "📚" },
+    { id: "sign", href: event(), label: f ? "Etkinlik Sayfası" : "Etkinlikler", icon: "✨" },
+    { id: "lobby", href: applyHref(f), label: "Başvuru Lobisi", icon: "📝", requiresLogin: !f },
+    { id: "arcade", href: "/oyunlar", label: "Oyun Vitrini", icon: "🕹️" },
+    { id: "jam", href: "/panel", label: "Jam Alanı & Takımlar", icon: "💻", requiresLogin: true },
+    { id: "training", href: event("/program"), label: "Eğitim Kampı", icon: "🎓", requiresLogin: Boolean(f) },
     { id: "gallery", href: f ? event("/galeri") : "/arsiv", label: "Galeri & Canlı Duvar", icon: "📸" },
-    { id: "arcade", href: "/oyunlar", label: "Oyun Vitrini & HTML5 Oyunlar", icon: "🕹️" },
-    { id: "desks", href: applyHref(f), label: "Başvuru & Katılımcı Paneli", icon: "💻" },
-    { id: "neon", href: event(), label: f ? `${f.name} · Etkinlik Sayfası` : "Etkinlikler", icon: "✨" },
-    { id: "board", href: calendarHref(f), label: "Takvim & Program", icon: "📅" },
-    { id: "trophies", href: f ? event("/sonuclar") : "/arsiv", label: "Jüri, Ödüller & Sertifikalar", icon: "🏆" },
+    { id: "planning", href: calendarHref(f), label: "Takvim & Etkinlik Planı", icon: "📅" },
+    { id: "archive", href: "/arsiv", label: "Arşiv & Geçmiş Jamler", icon: "📚" },
+    { id: "jury", href: f ? event("/sonuclar") : "/arsiv", label: "Jüri, Ödüller & Sertifikalar", icon: "🏆" },
   ];
 }
 

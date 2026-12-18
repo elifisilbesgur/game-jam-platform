@@ -26,7 +26,7 @@ export function SiteHeader() {
       <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md" aria-label="BAÜN Game Jam ana sayfa">
           <BrandMark className="h-8 w-10" />
-          <span className="flex flex-col leading-none">
+          <span className="hidden flex-col leading-none min-[420px]:flex">
             <span className="font-display text-lg font-bold tracking-tight text-zinc-900 dark:text-white">BAÜN GAME JAM</span>
             <span className="mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500 sm:block dark:text-zinc-400">
               Balıkesir Üniversitesi

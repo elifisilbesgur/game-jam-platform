@@ -12,7 +12,15 @@ export interface StudioHotspot {
   href: string;
   label: string;
   icon: string;
+  /** Hedef sayfa giriş istiyorsa etikette kilit gösterilir ve ekran okuyucuya söylenir. */
+  requiresLogin?: boolean;
 }
+
+const LABEL_POSITION = {
+  inside: "left-1 top-1",
+  "inside-right": "right-1 top-1",
+  bottom: "left-1/2 top-full -translate-x-1/2 translate-y-1",
+} as const;
 
 // Şekiller koddan gelir ve değişmez; SVG metni modül yüklenirken bir kez üretilir.
 const MARKUP = sceneMarkup();
@@ -28,17 +36,16 @@ export function StudioScene({ hotspots, caption }: { hotspots: readonly StudioHo
           className="block h-auto w-full"
           shapeRendering="crispEdges"
           role="img"
-          aria-label="Piksel bir oyun stüdyosu: arşiv kitaplığı, fotoğraf ipi, atari makineleri, geliştirici masaları, GAME JAM neon tabelası, mantar pano ve ödül dolabı. Kanepede bir kedi uyuyor."
+          aria-label="Kesitten görülen üç katlı piksel bir oyun stüdyosu binası. Çatıda BAÜN GAME JAM neon tabelası; üst katta arşiv kütüphanesi ile jüri ve ödül salonu; orta katta eğitim sınıfı, foto stüdyosu ve planlama odası; zemin katta atari salonu, jam alanı ve başvuru lobisi. Solda katlar arasında bir asansör çalışıyor, atari salonunda bir kedi uyuyor."
           dangerouslySetInnerHTML={{ __html: MARKUP }}
         />
         {hotspots.map((h) => {
           const a = HOTSPOT_AREAS[h.id];
-          const below = a.label === "bottom";
           return (
             <Link
               key={h.id}
               href={h.href}
-              aria-label={h.label}
+              aria-label={h.requiresLogin ? `${h.label} (giriş gerekir)` : h.label}
               className="group absolute rounded-[4px] outline-2 outline-offset-0 outline-transparent transition-[outline-color,background-color] duration-150 outline-dashed hover:bg-amber-200/10 hover:outline-amber-500 focus-visible:bg-amber-200/10 focus-visible:outline-amber-500 dark:hover:outline-amber-300 dark:focus-visible:outline-amber-300"
               style={{
                 left: pct(a.x, SCENE_W),
@@ -49,10 +56,16 @@ export function StudioScene({ hotspots, caption }: { hotspots: readonly StudioHo
             >
               <span
                 aria-hidden
-                className={`font-pixel pointer-events-none absolute left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap ${below ? "top-full translate-y-1" : "top-0 -translate-y-[calc(100%+4px)]"} rounded-md border border-white/35 bg-[#14122b]/85 px-2 py-0.5 text-[11px] leading-5 text-white shadow-lg backdrop-blur-sm transition-colors group-hover:block group-hover:border-amber-300 group-focus-visible:block group-focus-visible:border-amber-300 md:block lg:text-xs`}
+                className={`font-pixel pointer-events-none absolute z-10 hidden whitespace-nowrap ${LABEL_POSITION[a.label]} rounded-md border border-white/35 bg-[#14122b]/85 px-2 py-0.5 text-[11px] leading-5 text-white shadow-lg backdrop-blur-sm transition-colors group-hover:block group-hover:border-amber-300 group-focus-visible:block group-focus-visible:border-amber-300 lg:block 2xl:text-xs`}
               >
                 <span className="mr-1">{h.icon}</span>
                 {h.label}
+                {h.requiresLogin && (
+                  <svg viewBox="0 0 10 10" className="ml-1 inline size-2.5 align-[-1px]" fill="currentColor">
+                    <rect x="1.5" y="4.5" width="7" height="5" rx="1" />
+                    <path d="M3 4.5V3a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                  </svg>
+                )}
               </span>
             </Link>
           );
