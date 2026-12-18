@@ -174,6 +174,11 @@ async function PanelContent() {
                       Sonuçlar
                     </Link>
                   )}
+                  {r.role !== "APPLICANT" && (
+                    <Link href={`/etkinlik/${r.event.slug}/galeri`} className="text-sm underline">
+                      Galeri
+                    </Link>
+                  )}
                   <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">
                     {ROLE_LABELS[r.role] ?? r.role}
                   </span>

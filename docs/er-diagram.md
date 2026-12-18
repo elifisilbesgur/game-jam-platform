@@ -483,3 +483,31 @@ erDiagram
         string key "aynı hatırlatma iki kez gitmez"
     }
 ```
+
+## Galeri
+
+```mermaid
+erDiagram
+    Event ||--o{ MediaAlbum : "albümler"
+    Event ||--o{ MediaPost : "paylaşımlar"
+    MediaAlbum ||--o{ MediaPost : "içerik"
+    MediaPost ||--o{ MediaLike : "beğeniler"
+    MediaPost ||--o{ MediaComment : "yorumlar"
+    MediaPost ||--o{ MediaTag : "kişi/takım etiketleri"
+    MediaPost ||--o{ MediaReport : "bildirimler"
+
+    MediaPost {
+        enum kind "IMAGE, VIDEO"
+        enum visibility "PUBLIC, EVENT"
+        enum status "VISIBLE, HIDDEN"
+        string fileId FK "özel kova"
+        string thumbFileId FK "WebP küçük kopya"
+    }
+    MediaLike {
+        string postId FK "postId + userId benzersiz"
+    }
+    MediaReport {
+        string reporterId FK "postId + reporterId benzersiz"
+        enum status "OPEN, RESOLVED"
+    }
+```

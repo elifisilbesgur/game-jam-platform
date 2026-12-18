@@ -1007,6 +1007,57 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
   }
 }
 
+// ── Galeri (örnek fotoğraflar sharp ile üretilir) ──────────────
+
+async function demoPhoto(title: string, color: string): Promise<Buffer> {
+  const sharp = (await import("sharp")).default;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800">
+    <rect width="100%" height="100%" fill="${color}"/>
+    <circle cx="950" cy="200" r="140" fill="rgba(255,255,255,0.15)"/>
+    <text x="60" y="700" font-family="sans-serif" font-size="72" font-weight="bold" fill="#fff">${title}</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toBuffer();
+}
+
+async function seedGallery(users: Record<DemoKey, string>) {
+  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  if ((await prisma.mediaPost.count({ where: { eventId: jam.id } })) > 0) return;
+  const album = await prisma.mediaAlbum.create({ data: { eventId: jam.id, name: "Jam 1. gün" } });
+
+  const items = [
+    { eventId: jam.id, title: "Açılış konuşması", color: "#0F766E", visibility: "PUBLIC" as const, author: users.organizer },
+    { eventId: jam.id, title: "Takımlar iş başında", color: "#7C3AED", visibility: "PUBLIC" as const, author: users.participant },
+    { eventId: jam.id, title: "Gece kodlaması", color: "#1E293B", visibility: "EVENT" as const, author: users.participant },
+  ];
+  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
+  const created: { id: string }[] = [];
+  try {
+    for (const item of [...items, { eventId: past.id, title: "Ödül töreni 2025", color: "#1D4ED8", visibility: "PUBLIC" as const, author: users.organizer }]) {
+      const bytes = await demoPhoto(item.title, item.color);
+      const key = `image/demo/${createHash("sha256").update(item.title).digest("hex").slice(0, 16)}-${Date.now()}.jpg`;
+      await putObject("PRIVATE", key, bytes, "image/jpeg");
+      const file = await prisma.fileObject.create({
+        data: { bucket: "PRIVATE", storageKey: key, originalName: "foto.jpg", mimeType: "image/jpeg", sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), uploadedById: item.author, eventId: item.eventId },
+      });
+      created.push(
+        await prisma.mediaPost.create({
+          data: { eventId: item.eventId, authorId: item.author, kind: "IMAGE", fileId: file.id, caption: item.title, visibility: item.visibility, albumId: item.eventId === jam.id ? album.id : null },
+        }),
+      );
+    }
+  } catch (err) {
+    console.warn("Örnek galeri fotoğrafları eklenemedi (depolama ya da sharp):", (err as Error).message);
+    return;
+  }
+
+  const [opening, teams] = created;
+  await prisma.mediaLike.createMany({ data: [{ postId: opening.id, userId: users.participant }, { postId: teams.id, userId: users.organizer }] });
+  await prisma.mediaComment.create({ data: { postId: teams.id, authorId: users.instructor, body: "Harika bir enerji var!" } });
+  await prisma.mediaTag.create({ data: { postId: teams.id, userId: users.participant, createdById: users.participant } });
+  // Moderasyon kuyruğunda bekleyen bir bildirim.
+  await prisma.mediaReport.create({ data: { postId: teams.id, reporterId: users.assistant, reason: "Arka planda bir katılımcının ekranındaki kişisel bilgi okunuyor." } });
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
@@ -1018,6 +1069,7 @@ async function main() {
   await seedGames(users);
   await seedJury(users);
   await seedNoticesArchiveCertificates(users);
+  await seedGallery(users);
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),
@@ -1032,6 +1084,7 @@ async function main() {
     games: await prisma.game.count(),
     evaluations: await prisma.juryEvaluation.count(),
     certificates: await prisma.certificate.count(),
+    photos: await prisma.mediaPost.count(),
   });
 }
 

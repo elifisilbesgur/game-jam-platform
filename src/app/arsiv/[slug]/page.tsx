@@ -13,6 +13,7 @@ import { archiveDetail, archiveStats } from "@/modules/archive/queries";
 import { ROLE_LABELS } from "@/modules/events/labels";
 import { PHASE_LABELS, PHASE_ORDER } from "@/modules/events/phases";
 import { fontStack, TEXT_ON_PRIMARY } from "@/modules/events/theme";
+import { publicPhotos } from "@/modules/gallery/jobs";
 import { areResultsVisible } from "@/modules/jury/rules";
 import { computeResults, resultsAt } from "@/modules/jury/service";
 
@@ -44,7 +45,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const event = await archiveDetail(slug);
   if (!event) notFound();
-  const [stats, announceAt] = await Promise.all([archiveStats(event.id), resultsAt(event.id)]);
+  const [stats, announceAt, photos] = await Promise.all([archiveStats(event.id), resultsAt(event.id), publicPhotos(event.id)]);
   const now = new Date();
   const results = areResultsVisible(announceAt, now, false) ? await computeResults(event.id) : null;
   const theme = resolveEventTheme(event, event.activeTheme ? [event.activeTheme] : []);
@@ -135,6 +136,19 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   <p className="font-medium">{g.title}</p>
                   <p className="text-xs text-zinc-500">{g.team.name}</p>
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+
+      {photos.length > 0 && (
+        <Block title="Fotoğraflar">
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {photos.map((p) => (
+              <li key={p.id}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- herkese açık paylaşımın küçük kopyası */}
+                <img src={`/api/galeri/${p.id}/kucuk`} alt={p.caption || "Etkinlikten fotoğraf"} loading="lazy" className="aspect-square w-full rounded-md object-cover" />
               </li>
             ))}
           </ul>

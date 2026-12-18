@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { isFilled, storeUpload } from "@/lib/storage/files";
 import { validateUpload } from "@/lib/storage/validate";
+import { assertClean } from "@/lib/storage/virus-scan";
 import { slugify } from "@/modules/events/slug";
 import { getJamTiming } from "@/modules/jam/service";
 import { canAccessTeam } from "@/modules/teams/access";
@@ -186,6 +187,8 @@ export async function addHtml5Version(actor: EventActor, teamId: string, zip: Fo
 
   const bytes = new Uint8Array(await zip.arrayBuffer());
   validateUpload("game", { name: zip.name, size: zip.size, bytes }, "zip");
+  // Zip açılmadan önce taranır; ClamAV arşivin içindeki dosyalara da bakar (kabul testi 19).
+  await assertClean(bytes, "zip");
   let extracted: ExtractedGame;
   try {
     extracted = await extractHtml5Game(bytes);
@@ -193,7 +196,7 @@ export async function addHtml5Version(actor: EventActor, teamId: string, zip: Fo
     if (err instanceof ZipRejectedError) throw new ValidationError(err.message, { zip: [err.message] });
     throw err;
   }
-  const original = await storeUpload({ file: zip, kind: "game", bucket: "PRIVATE", field: "zip", uploadedById: actor.userId, eventId: actor.eventId });
+  const original = await storeUpload({ file: zip, kind: "game", bucket: "PRIVATE", field: "zip", uploadedById: actor.userId, eventId: actor.eventId, alreadyScanned: true });
   return createVersion(actor, team.game.id, { kind: "HTML5", zipFileId: original.id, note, ...extracted });
 }
 

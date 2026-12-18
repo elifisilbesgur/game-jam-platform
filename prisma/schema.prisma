@@ -109,6 +109,13 @@ model User {
   announcements   Announcement[]
   certificates    Certificate[]      @relation("CertificateOwner")
   certificatesRevoked Certificate[]  @relation("CertificateRevoker")
+  mediaPosts      MediaPost[]
+  mediaLikes      MediaLike[]
+  mediaComments   MediaComment[]
+  mediaTagsOf     MediaTag[]          @relation("MediaTagged")
+  mediaTagsMade   MediaTag[]          @relation("MediaTagger")
+  mediaReports    MediaReport[]       @relation("MediaReporter")
+  mediaReportsResolved MediaReport[]  @relation("MediaResolver")
 }
 
 /// Giriş denemeleri. Hatalı giriş sınırlaması (kaba kuvvet koruması) bu tablodan hesaplanır.
@@ -211,6 +218,8 @@ model Event {
   emailTemplates  EmailTemplate[]
   certificateTemplates CertificateTemplate[]
   certificates    Certificate[]
+  mediaAlbums     MediaAlbum[]
+  mediaPosts      MediaPost[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -354,6 +363,8 @@ model FileObject {
   teamLogos        Team[] @relation("TeamLogo")
   certificateBackgrounds CertificateTemplate[] @relation("CertificateBackground")
   certificateFiles Certificate[] @relation("CertificateFile")
+  mediaOriginals   MediaPost[] @relation("MediaOriginal")
+  mediaThumbs      MediaPost[] @relation("MediaThumb")
   gameCovers       Game[] @relation("GameCover")
   gameZips         GameVersion[] @relation("GameZip")
   gameScreenshots  GameScreenshot[]
@@ -920,6 +931,7 @@ model Team {
   devlogs Devlog[]
   tickets SupportTicket[]
   game    Game?
+  mediaTags MediaTag[]
 
   @@unique([eventId, name])
 }
@@ -1403,4 +1415,130 @@ model Certificate {
 
   @@index([eventId, status])
   @@index([userId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Medya ve sosyal paylaşım (madde 15)
+// ─────────────────────────────────────────────────────────────
+
+model MediaAlbum {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+
+  posts MediaPost[]
+
+  @@unique([eventId, name])
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+enum MediaVisibility {
+  /// Herkes görür (arşiv ve canlı duvar dahil).
+  PUBLIC
+  /// Yalnızca etkinliğin üyeleri görür.
+  EVENT
+}
+
+enum MediaStatus {
+  VISIBLE
+  /// Moderasyonla gizlendi; yalnızca organizatör ve paylaşan görür.
+  HIDDEN
+}
+
+/// Dosyalar özel kovadadır; erişim gönderinin görünürlüğüne göre /api/galeri adresinde kontrol edilir.
+model MediaPost {
+  id           String          @id @default(cuid())
+  eventId      String
+  event        Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  albumId      String?
+  album        MediaAlbum?     @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  authorId     String
+  author       User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  kind         MediaKind
+  fileId       String
+  file         FileObject      @relation("MediaOriginal", fields: [fileId], references: [id], onDelete: Restrict)
+  /// Kuyrukta üretilen küçük WebP kopya (yalnızca görsellerde).
+  thumbFileId  String?
+  thumbFile    FileObject?     @relation("MediaThumb", fields: [thumbFileId], references: [id], onDelete: SetNull)
+  caption      String          @default("")
+  visibility   MediaVisibility @default(EVENT)
+  status       MediaStatus     @default(VISIBLE)
+  hiddenReason String?
+  createdAt    DateTime        @default(now())
+
+  likes    MediaLike[]
+  comments MediaComment[]
+  tags     MediaTag[]
+  reports  MediaReport[]
+
+  @@index([eventId, status, createdAt])
+}
+
+model MediaLike {
+  id        String    @id @default(cuid())
+  postId    String
+  post      MediaPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([postId, userId])
+}
+
+model MediaComment {
+  id        String    @id @default(cuid())
+  postId    String
+  post      MediaPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime  @default(now())
+
+  @@index([postId, createdAt])
+}
+
+/// Kişi ya da takım etiketi. Etiketlenen kişi kendi etiketini kaldırabilir.
+model MediaTag {
+  id          String    @id @default(cuid())
+  postId      String
+  post        MediaPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?     @relation("MediaTagged", fields: [userId], references: [id], onDelete: Cascade)
+  teamId      String?
+  team        Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdById String
+  createdBy   User      @relation("MediaTagger", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@unique([postId, teamId])
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+}
+
+/// Uygunsuz içerik bildirimi → organizatörün moderasyon kuyruğu.
+model MediaReport {
+  id           String       @id @default(cuid())
+  postId       String
+  post         MediaPost    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporterId   String
+  reporter     User         @relation("MediaReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason       String
+  status       ReportStatus @default(OPEN)
+  resolution   String?
+  resolvedById String?
+  resolvedBy   User?        @relation("MediaResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  @@unique([postId, reporterId])
+  @@index([status, createdAt])
 }

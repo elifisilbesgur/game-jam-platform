@@ -50,6 +50,21 @@ services:
     volumes:
       - storage-data:/data
 
+  # Zararlı dosya taraması. İlk açılışta virüs imzalarını indirdiği için hazır olması 1–3 dakika sürer.
+  clamav:
+    image: clamav/clamav-debian:stable
+    restart: unless-stopped
+    ports:
+      - "3310:3310"
+    volumes:
+      - clamav-data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
   mail:
     image: axllent/mailpit:latest
     restart: unless-stopped
@@ -60,3 +75,4 @@ services:
 volumes:
   db-data:
   storage-data:
+  clamav-data:

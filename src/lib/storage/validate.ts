@@ -7,7 +7,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { ValidationError } from "@/lib/errors";
 
-export type UploadKind = "transcript" | "image" | "material" | "game";
+export type UploadKind = "transcript" | "image" | "material" | "game" | "video";
 
 interface FormatRule {
   mime: string;
@@ -50,6 +50,8 @@ export const UPLOAD_RULES: Record<UploadKind, { label: string; maxBytes: number;
   material: { label: "Materyal", maxBytes: 25 * 1024 * 1024, formats: [PDF, ZIP, PNG, JPEG, MP4] },
   // HTML5 oyun: içinde index.html bulunan zip. İçeriği ayrıca kontrol edilir (games/html5.ts).
   game: { label: "Oyun dosyası", maxBytes: 25 * 1024 * 1024, formats: [ZIP] },
+  // Galeri videosu: kısa MP4.
+  video: { label: "Video", maxBytes: 25 * 1024 * 1024, formats: [MP4] },
 };
 
 export interface ValidatedUpload {

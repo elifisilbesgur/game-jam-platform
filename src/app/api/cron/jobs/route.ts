@@ -11,6 +11,7 @@ import { sendQueuedEmails } from "@/lib/mail/queue";
 import { smtpMailer } from "@/lib/mail/smtp";
 import { expireInvitations } from "@/modules/applications/selection-service";
 import { processCertificateQueue } from "@/modules/certificates/service";
+import { processThumbnails } from "@/modules/gallery/jobs";
 import { notifyRevealedThemes } from "@/modules/jam/service";
 import { sendReminders } from "@/modules/notify/reminders";
 import { publishDueAnnouncements } from "@/modules/notify/service";
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
   const announcements = await publishDueAnnouncements(appUrl());
   const reminders = await sendReminders(appUrl());
   const certificates = await processCertificateQueue(appUrl());
+  const thumbnails = await processThumbnails();
   const emails = await sendQueuedEmails(smtpMailer, { limit: 100 });
-  return NextResponse.json({ invitations, themeEmails, announcements, reminders, certificates, emails });
+  return NextResponse.json({ invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails });
 }

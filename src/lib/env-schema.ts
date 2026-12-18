@@ -32,6 +32,9 @@ export const envSchema = z.object({
   GAMES_ORIGIN: z.union([z.literal(""), z.url()]).optional(),
   /** Oyun dosyası bağlantılarını imzalayan gizli anahtar; canlıda uzun rastgele bir değer verin. */
   GAME_TOKEN_SECRET: z.string().optional(),
+  /** ClamAV (clamd) adresi; verilmişse her yükleme taranır, ulaşılamazsa yükleme reddedilir. */
+  CLAMAV_HOST: z.string().optional(),
+  CLAMAV_PORT: z.coerce.number().int().positive().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
