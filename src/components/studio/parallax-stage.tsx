@@ -160,6 +160,9 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
       const box = el.getBoundingClientRect();
       el.style.setProperty("--px", (((clientX - box.left) / box.width) * 2 - 1).toFixed(3));
       el.style.setProperty("--py", (((clientY - box.top) / box.height) * 2 - 1).toFixed(3));
+      // Arkadaki kampüs manzarası da çok az, ters yöne kayar.
+      document.documentElement.style.setProperty("--cpx", el.style.getPropertyValue("--px"));
+      document.documentElement.style.setProperty("--cpy", el.style.getPropertyValue("--py"));
     });
   }
 
@@ -219,10 +222,23 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
       "box-shadow:0 0 0 300vmax var(--background), inset 0 0 60px 30px var(--background)",
       `transition:width ${ZOOM_MS * 0.75}ms cubic-bezier(0.6,0,0.9,0.4) ${ZOOM_MS * 0.25}ms, height ${ZOOM_MS * 0.75}ms cubic-bezier(0.6,0,0.9,0.4) ${ZOOM_MS * 0.25}ms`,
     ].join(";");
-    const note = document.createElement("p");
-    note.textContent = "Odaya giriliyor…";
-    note.style.cssText =
-      "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;font:500 13px var(--font-pixelify),sans-serif;letter-spacing:.08em;color:#bef264;opacity:0;transition:opacity 300ms ease 1200ms";
+    // Sayfa hemen açılmazsa (ilk derleme, yavaş bağlantı) karanlıkta hareketli bir yükleme göstergesi çıkar.
+    const ink = document.documentElement.classList.contains("dark") ? "#bef264" : "#4d7c0f";
+    const note = document.createElement("div");
+    note.setAttribute("role", "status");
+    note.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;color:${ink};opacity:0;transition:opacity 260ms ease ${ZOOM_MS + 250}ms`;
+    note.innerHTML =
+      '<span style="display:flex;gap:4px">' +
+      [0, 1, 2, 3, 4]
+        .map((i) => `<i style="width:8px;height:8px;background:currentColor;animation:gj-load 900ms ${i * 120}ms steps(2) infinite"></i>`)
+        .join("") +
+      '</span><span style="font:500 13px var(--font-pixelify),sans-serif;letter-spacing:.08em">Odaya giriliyor…</span>';
+    if (!document.getElementById("gj-load-kf")) {
+      const kf = document.createElement("style");
+      kf.id = "gj-load-kf";
+      kf.textContent = "@keyframes gj-load{0%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}";
+      document.head.appendChild(kf);
+    }
     veil.append(iris, note);
     document.body.appendChild(veil);
 
@@ -238,19 +254,24 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
 
     // Yaklaşma bitince sayfa açılır. Oda sayfası kendi irisini karanlıktan başlatır;
     // o çizilir çizilmez bu perde kaldırılır (arada aydınlık bir kare görünmez).
-    const targetPath = new URL(href, window.location.href).pathname;
+    // Yönlendirme (ör. giriş sayfasına) olsa da adres değişince perde kalkar. Sayfa hiç açılmazsa
+    // en geç 20 saniyede sahne eski hâline döner; ekran karanlıkta ya da yakınlaşmış kalmaz.
+    const fromPath = window.location.pathname;
+    const fadeVeil = () => {
+      veil.style.transition = "opacity 320ms ease-out";
+      veil.style.opacity = "0";
+      window.setTimeout(() => veil.remove(), 360);
+      document.documentElement.style.overflow = "";
+    };
     window.setTimeout(() => {
       router.push(href);
       const started = Date.now();
       const lift = () => {
-        const arrived = window.location.pathname === targetPath;
-        if (!arrived && Date.now() - started < 8000) return void window.setTimeout(lift, 40);
-        window.setTimeout(() => {
-          veil.style.transition = "opacity 260ms ease-out";
-          veil.style.opacity = "0";
-          window.setTimeout(() => veil.remove(), 300);
-          document.documentElement.style.overflow = "";
-        }, 60);
+        if (window.location.pathname !== fromPath) return void window.setTimeout(fadeVeil, 60);
+        if (Date.now() - started < 20000) return void window.setTimeout(lift, 40);
+        entering.current = false;
+        resetStage(stage);
+        fadeVeil();
       };
       lift();
     }, ZOOM_MS);

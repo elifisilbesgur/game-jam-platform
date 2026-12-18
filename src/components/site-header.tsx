@@ -29,7 +29,7 @@ export function SiteHeader() {
           <span className="hidden flex-col leading-none min-[420px]:flex">
             <span className="font-display text-xl font-semibold uppercase leading-none tracking-wide text-zinc-900 dark:text-white">BAÜN Game Jam</span>
             <span className="mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500 sm:block dark:text-zinc-400">
-              Balıkesir Üniversitesi<span className="hidden 2xl:inline"> · Oyun Geliştirme Kampı ve Yönetim Platformu</span>
+              Balıkesir Üniversitesi
             </span>
           </span>
         </Link>

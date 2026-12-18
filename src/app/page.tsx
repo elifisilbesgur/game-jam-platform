@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { CampusBackdrop } from "@/components/studio/campus-scene";
 import { applyHref, calendarHref, type FeaturedRef } from "@/components/site-links";
 import { StudioScene, type StudioHotspot } from "@/components/studio/studio-scene";
 import { countdownTarget, phaseStatusText } from "@/modules/events/featured";
@@ -30,8 +31,18 @@ interface StatsView {
 
 export default function Home() {
   return (
+    <>
+    <CampusBackdrop />
     <main className="studio-main mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-4 pb-16 pt-10 sm:px-6">
-      <Suspense fallback={<HomeView featured={null} stats={null} />}>
+      {/* İskelet sahne: veriler gelene kadar görünür ama tıklanamaz; aksi hâlde bölümler henüz
+          etkinlik bilinmediği için yanlış sayfaya (arşive) götürürdü. */}
+      <Suspense
+        fallback={
+          <div className="contents" inert aria-busy="true">
+            <HomeView featured={null} stats={null} />
+          </div>
+        }
+      >
         <HomeData />
       </Suspense>
       <section aria-labelledby="etkinlikler-baslik" className="flex flex-col gap-4">
@@ -43,6 +54,7 @@ export default function Home() {
         </Suspense>
       </section>
     </main>
+    </>
   );
 }
 
@@ -163,7 +175,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
           ))}
         </nav>
         {featured && stats && (
-          <dl className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+          <dl className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-white/75 px-4 py-1.5 text-xs text-zinc-600 backdrop-blur-md dark:bg-zinc-950/70 dark:text-zinc-400">
             <Fact term="Aktif etkinlik" value={featured.name} first />
             <Fact term="Onaylı katılımcı" value={stats.participants.toLocaleString("tr-TR")} />
             <Fact term="Jüri ve eğitmen" value={stats.staff.toLocaleString("tr-TR")} />
@@ -206,10 +218,10 @@ async function EventList() {
         <li key={e.slug}>
           <Link
             href={e.status === "ARCHIVED" ? `/arsiv/${e.slug}` : `/etkinlik/${e.slug}`}
-            className="flex h-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white/60 p-4 transition-colors hover:border-violet-400/60 dark:border-white/10 dark:bg-white/5 dark:hover:border-violet-400/50"
+            className="flex h-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white/90 p-4 shadow-[0_18px_40px_-28px_rgba(20,20,40,0.6)] backdrop-blur-md transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-lime-500/70 dark:border-white/10 dark:bg-zinc-950/85 dark:hover:border-lime-300/50"
           >
             <span className="flex items-center justify-between gap-3">
-              <span className="font-pixel text-xs text-zinc-500 dark:text-zinc-400">{e.year}</span>
+              <span className="text-xs font-semibold tabular-nums text-zinc-500 dark:text-zinc-400">{e.year}</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                   e.status === "ARCHIVED"
