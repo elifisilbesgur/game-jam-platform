@@ -29,6 +29,7 @@
     "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.10",
     "fflate": "^0.8.4",
+    "geist": "^1.10.0",
     "next": "16.5.1",
     "nodemailer": "^10.6.7",
     "pdf-lib": "^1.17.1",
