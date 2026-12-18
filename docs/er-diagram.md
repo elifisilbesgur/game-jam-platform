@@ -58,6 +58,10 @@ erDiagram
         string url
         string tier
         int order
+        enum contribution "CASH, IN_KIND (7-C)"
+        decimal amount "nakdi tutar ya da ayni tahmini değer"
+        string inKindNote
+        string logoFileId FK
     }
     EventFaq {
         string id PK
@@ -509,5 +513,49 @@ erDiagram
     MediaReport {
         string reporterId FK "postId + reporterId benzersiz"
         enum status "OPEN, RESOLVED"
+    }
+```
+
+## Faz 7-C: bütçe, envanter, ikram ve organizatör görevleri
+
+Onaylı hakedişler, ikram planı, etkinlik için satın alınan ekipman ve nakdi sponsorluklar `BudgetItem` tablosuna kopyalanmaz. Maliyet raporu bunları rapor anında hesaplar; böylece çift sayım olmaz ve hakediş düzeltmeleri rapora kendiliğinden yansır.
+
+```mermaid
+erDiagram
+    Event ||--o{ BudgetItem : "elle girilen gelir/gider"
+    Event ||--o{ EquipmentItem : "envanter"
+    EquipmentItem ||--o{ EquipmentAssignment : "tahsisler"
+    Team ||--o{ EquipmentAssignment : "aldığı ekipman"
+    Event ||--o{ CateringMeal : "ikram planı"
+    Event ||--o{ OrganizerTask : "görevler"
+    User |o--o{ OrganizerTask : "sorumlu"
+    FileObject |o--o{ EventSponsor : "logo"
+
+    BudgetItem {
+        enum kind "INCOME, EXPENSE"
+        string category
+        decimal amount "12,2"
+        date occurredOn
+        string createdById FK
+    }
+    EquipmentItem {
+        string name
+        int quantity
+        decimal unitCost "doluysa satın alındı, bütçeye gider"
+    }
+    EquipmentAssignment {
+        int quantity "açık tahsislerin toplamı adedi geçemez"
+        datetime returnedAt "boşsa takımda"
+    }
+    CateringMeal {
+        date day "eventId + day + meal benzersiz"
+        enum meal "BREAKFAST, LUNCH, DINNER, SNACK"
+        int headcount
+        decimal unitCost
+    }
+    OrganizerTask {
+        enum status "TODO, IN_PROGRESS, DONE"
+        datetime dueAt
+        datetime completedAt "DONE olunca yazılır"
     }
 ```

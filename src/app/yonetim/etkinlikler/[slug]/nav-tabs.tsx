@@ -26,6 +26,11 @@ const TABS = [
   { path: "/duyurular", label: "Duyurular" },
   { path: "/belgeler", label: "Belgeler" },
   { path: "/galeri", label: "Galeri" },
+  { path: "/butce", label: "Bütçe" },
+  { path: "/envanter", label: "Envanter" },
+  { path: "/ikram", label: "İkram" },
+  { path: "/gorevler", label: "Görevler" },
+  { path: "/istatistik", label: "İstatistik" },
 ] as const;
 
 export function NavTabs({ slug }: { slug: string }) {
