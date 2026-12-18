@@ -11,6 +11,26 @@ export const ARCHIVE_LIST_SELECT = {
   description: true,
   location: true,
   activeTheme: { select: { primaryColor: true, coverFileId: true } },
+  _count: {
+    select: {
+      teams: true,
+      games: { where: { status: "PUBLISHED" } },
+      mediaPosts: { where: { status: "VISIBLE", visibility: "PUBLIC" } },
+    },
+  },
+} satisfies Prisma.EventSelect;
+
+/** Arşivin vitrinindeki kazananlar kartı: en son arşivlenen etkinliğin ödülleri. */
+export const ARCHIVE_WINNERS_SELECT = {
+  slug: true,
+  name: true,
+  year: true,
+  activeTheme: { select: { primaryColor: true } },
+  awardCategories: {
+    where: { gameId: { not: null } },
+    select: { name: true, kind: true, rank: true, game: { select: { title: true, slug: true, team: { select: { name: true } } } } },
+    orderBy: [{ order: "asc" }, { rank: "asc" }],
+  },
 } satisfies Prisma.EventSelect;
 
 export const ARCHIVE_DETAIL_SELECT = {

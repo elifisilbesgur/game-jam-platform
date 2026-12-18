@@ -10,11 +10,15 @@
 //    c) Oda sayfasında iris ortadan açılır ve oda öne doğru gelir (rooms.css): hareket ileri sürer.
 //    Yeni sekmede açma (Ctrl/Cmd/orta tık) ve "hareketi azalt" tercihinde animasyon yapılmaz.
 //    Geri tuşuyla dönüldüğünde sahne eski hâline döner.
+// 3. Odadan dönüş: oda sayfası oturuma hangi odada olunduğunu yazar. Stüdyo açılınca o odanın
+//    içinden başlar, iris açılır ve kamera geriye doğru uzaklaşarak bütün stüdyoyu gösterir.
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
+import { RETURN_KEY } from "./room-return";
 
-const ZOOM_MS = 900;
+const ZOOM_MS = 800;
+const RETURN_MS = 1000;
 const VEIL_ID = "room-transition-veil";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -30,6 +34,96 @@ function resetStage(stage: HTMLDivElement | null) {
   document.documentElement.style.overflow = "";
 }
 
+/** Bölümü ekranın ortasına getirip ekranı dolduracak kadar büyüten dönüşüm. */
+function zoomInto(stage: HTMLDivElement, target: DOMRect) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const stageBox = stage.getBoundingClientRect();
+  const cx = target.left + target.width / 2;
+  const cy = target.top + target.height / 2;
+  const scale = Math.min(7, Math.max(2.2, Math.min(vw / target.width, vh / target.height) * 1.6));
+  return {
+    cx,
+    cy,
+    origin: `${cx - stageBox.left}px ${cy - stageBox.top}px`,
+    transform: `translate(${vw / 2 - cx}px, ${vh / 2 - cy}px) scale(${scale})`,
+  };
+}
+
+function takeReturnZone(): string | null {
+  try {
+    const zone = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+    return zone;
+  } catch {
+    return null;
+  }
+}
+
+// Ana sayfanın sahnesi önce iskelet hâliyle, veriler gelince yeniden çizilir (Suspense). Dönüş animasyonu
+// bu değişime dayanıklı olsun diye başlangıç anı modülde tutulur; yeni sahne kaldığı yerden devam eder.
+let returning: { zone: string; start: number } | null = null;
+
+function finishReturn() {
+  returning = null;
+  document.getElementById(VEIL_ID)?.remove();
+  document.documentElement.style.overflow = "";
+}
+
+/** Odadan dönüş: sahne odanın içinden başlar, karanlık iris açılırken kamera geri çekilir. */
+function leaveRoom(stage: HTMLDivElement, state: { zone: string; start: number }) {
+  const zone = stage.querySelector(`a.zone[data-zone="${state.zone}"]`);
+  if (!zone) return finishReturn();
+  document.documentElement.classList.remove("room-leaving");
+  document.documentElement.style.overflow = "hidden";
+  const z = zoomInto(stage, zone.getBoundingClientRect());
+  const elapsed = Math.min(RETURN_MS, performance.now() - state.start);
+  const ease = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+  stage.style.transformOrigin = z.origin;
+  stage.style.position = "relative";
+  stage.style.zIndex = "60";
+  const camera = stage.animate(
+    [
+      { transform: z.transform, filter: "brightness(1.2) blur(1.5px)" },
+      { transform: "none", filter: "none" },
+    ],
+    { duration: RETURN_MS, easing: ease },
+  );
+  camera.currentTime = elapsed;
+  camera.onfinish = () => {
+    resetStage(stage);
+    if (returning === state) finishReturn();
+  };
+
+  // Perde tek sefer kurulur; sahne yeniden çizilse de aynı perde açılmaya devam eder.
+  if (document.getElementById(VEIL_ID)) return;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const veil = document.createElement("div");
+  veil.id = VEIL_ID;
+  veil.setAttribute("aria-hidden", "true");
+  veil.style.cssText = "position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden";
+  const iris = document.createElement("div");
+  const end = Math.hypot(Math.max(z.cx, vw - z.cx), Math.max(z.cy, vh - z.cy)) * 2.4;
+  iris.style.cssText =
+    "position:absolute;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 300vmax var(--background), inset 0 0 60px 30px var(--background)";
+  veil.append(iris);
+  document.body.appendChild(veil);
+  // İris büyürken bölümün stüdyodaki gerçek yerine kayar: kamera ile birlikte geri çekilir.
+  const open = iris.animate(
+    [
+      { left: `${vw / 2}px`, top: `${vh / 2}px`, width: "0px", height: "0px" },
+      { left: `${z.cx}px`, top: `${z.cy}px`, width: `${end}px`, height: `${end}px` },
+    ],
+    { duration: RETURN_MS * 0.85, easing: ease, fill: "forwards" },
+  );
+  open.currentTime = elapsed;
+  window.setTimeout(() => {
+    if (returning === state) finishReturn();
+  }, RETURN_MS + 400 - elapsed);
+}
+
 export function ParallaxStage({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -41,6 +135,10 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
     const stage = ref.current;
     entering.current = false;
     resetStage(stage);
+    const fresh = takeReturnZone();
+    if (fresh && !reducedMotion()) returning = { zone: fresh, start: performance.now() };
+    if (returning && performance.now() - returning.start < RETURN_MS && stage) leaveRoom(stage, returning);
+    else finishReturn();
     const onShow = () => {
       entering.current = false;
       resetStage(ref.current);
@@ -91,13 +189,10 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
     entering.current = true;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const stageBox = stage.getBoundingClientRect();
-    const cx = target.left + target.width / 2;
-    const cy = target.top + target.height / 2;
     // Bölüm ekranı taşacak kadar büyütülür: kamera odanın içine girer.
-    const scale = Math.min(7, Math.max(2.2, Math.min(vw / target.width, vh / target.height) * 1.6));
+    const { cx, cy, origin, transform } = zoomInto(stage, target);
 
-    stage.style.transformOrigin = `${cx - stageBox.left}px ${cy - stageBox.top}px`;
+    stage.style.transformOrigin = origin;
     stage.style.transition = `transform ${ZOOM_MS}ms cubic-bezier(0.7, 0, 0.84, 0), filter ${ZOOM_MS}ms ease-in`;
     stage.style.position = "relative";
     stage.style.zIndex = "60";
@@ -133,7 +228,7 @@ export function ParallaxStage({ children, className }: { children: ReactNode; cl
 
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        stage.style.transform = `translate(${vw / 2 - cx}px, ${vh / 2 - cy}px) scale(${scale})`;
+        stage.style.transform = transform;
         stage.style.filter = "brightness(1.2) saturate(1.15) blur(1px)";
         iris.style.width = "0px";
         iris.style.height = "0px";
