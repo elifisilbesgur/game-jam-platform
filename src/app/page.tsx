@@ -21,6 +21,7 @@ interface FeaturedView extends FeaturedRef {
 interface StatsView {
   participants: number;
   teams: number;
+  staff: number;
   publishedGames: number;
   archivedEvents: number;
 }
@@ -65,16 +66,22 @@ async function HomeData() {
 
 function hotspotsFor(f: FeaturedView | null): StudioHotspot[] {
   const event = (path = "") => (f ? `/etkinlik/${f.slug}${path}` : "/arsiv");
+  const applying = f?.openPhase === "APPLICATION";
   return [
-    { id: "sign", href: event(), label: f ? "Etkinlik Sayfası" : "Etkinlikler", icon: "✨" },
-    { id: "lobby", href: applyHref(f), label: "Başvuru Lobisi", icon: "📝", requiresLogin: !f },
-    { id: "arcade", href: "/oyunlar", label: "Oyun Vitrini", icon: "🕹️" },
-    { id: "jam", href: "/panel", label: "Jam Alanı & Takımlar", icon: "💻", requiresLogin: true },
-    { id: "training", href: event("/program"), label: "Eğitim Kampı", icon: "🎓", requiresLogin: Boolean(f) },
-    { id: "gallery", href: f ? event("/galeri") : "/arsiv", label: "Galeri & Canlı Duvar", icon: "📸" },
-    { id: "planning", href: calendarHref(f), label: "Takvim & Etkinlik Planı", icon: "📅" },
-    { id: "archive", href: "/arsiv", label: "Arşiv & Geçmiş Jamler", icon: "📚" },
-    { id: "jury", href: f ? event("/sonuclar") : "/arsiv", label: "Jüri, Ödüller & Sertifikalar", icon: "🏆" },
+    { id: "archive", href: "/arsiv", label: "Etkinlik Arşivi & Geçmiş Jamler", short: "Arşiv", icon: "📚" },
+    { id: "gallery", href: f ? event("/galeri") : "/arsiv", label: "Galeri & Canlı Duvar", short: "Galeri", icon: "📸" },
+    { id: "jury", href: f ? event("/sonuclar") : "/arsiv", label: "Jüri, Ödüller & Sertifikalar", short: "Ödül & Jüri", icon: "🏆" },
+    { id: "arcade", href: "/oyunlar", label: "Oyun Vitrini & HTML5 Oyunlar", short: "Oyun Vitrini", icon: "🕹️" },
+    {
+      id: "desks",
+      href: applying ? applyHref(f) : "/panel",
+      label: "Başvuru & Katılımcı Paneli",
+      short: applying ? "Başvuru Formu" : "Katılımcı Paneli",
+      icon: "💻",
+      requiresLogin: !applying,
+    },
+    { id: "program", href: calendarHref(f), label: "Etkinlik Programı & Takvim", short: "Takvim & Program", icon: "📅" },
+    { id: "stage", href: event(), label: f ? "Sahne & Etkinlik Sayfası" : "Etkinlikler", short: "Etkinlik Sayfası", icon: "🎤" },
   ];
 }
 
@@ -82,22 +89,18 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
   const applying = featured?.openPhase === "APPLICATION";
   const hotspots = hotspotsFor(featured);
   const yearSuffix = featured ? ` '${String(featured.year).slice(-2)}` : "";
+  // Hızlı erişim çubuğu: örnek tasarımdaki gibi kısa ve en çok kullanılan beş yer.
+  const quick = (["desks", "program", "arcade", "jury", "archive"] as const).map((id) => hotspots.find((h) => h.id === id)!);
 
   return (
     <>
-      <section className="flex flex-col items-center gap-4 text-center">
-        {featured && (
-          <p className="font-pixel inline-flex items-center gap-2 rounded-full border border-violet-400/40 bg-violet-500/10 px-3 py-1 text-xs text-violet-700 dark:text-violet-200">
-            <span className="size-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" aria-hidden />
-            {featured.name} · {featured.status}
-          </p>
-        )}
-        <h1 className="font-display text-4xl font-semibold tracking-tight text-balance text-zinc-900 sm:text-5xl lg:text-6xl dark:text-white">
+      <section className="flex flex-col items-center gap-3 text-center">
+        <h1 className="font-display text-4xl font-semibold uppercase leading-[1.05] tracking-wide text-balance text-zinc-900 sm:text-5xl lg:text-6xl dark:text-white">
           BAÜN Game Jam &amp; Geliştirme Kampı{yearSuffix}
         </h1>
         <p className="max-w-2xl text-pretty text-zinc-600 sm:text-lg dark:text-zinc-300">
-          Balıkesir Üniversitesi oyun geliştirme topluluğunun ortak üretim alanı. Fikrini koda dök, takımını kur,
-          oyununu yayınla. Stüdyoyu keşfet ya da yukarıdaki menüyü kullan.
+          Balıkesir Üniversitesi&apos;nin oyun geliştirme karargâhı. Projelerini hayata geçir, takımınla yarış ve
+          oyununu yayınla.
         </p>
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           <Link
@@ -108,7 +111,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
           </Link>
           <Link
             href={calendarHref(featured)}
-            className="flex items-center gap-2 rounded-lg border border-zinc-300 bg-white/50 px-5 py-2.5 text-sm font-semibold text-zinc-800 transition-colors hover:border-zinc-400 dark:border-white/15 dark:bg-white/5 dark:text-zinc-100 dark:hover:border-white/30"
+            className="flex items-center gap-2 rounded-lg border border-zinc-300 bg-white/60 px-5 py-2.5 text-sm font-semibold text-zinc-800 transition-colors hover:border-zinc-400 dark:border-white/15 dark:bg-white/5 dark:text-zinc-100 dark:hover:border-white/30"
           >
             <svg viewBox="0 0 16 16" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
               <rect x="2" y="3" width="12" height="11" rx="1.5" />
@@ -121,51 +124,55 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
 
       <StudioScene
         hotspots={hotspots}
-        caption="Stüdyodaki etkileşimli alanlara tıklayarak ilgili modüllere gidebilirsin."
+        caption="Stüdyodaki etkileşimli alanlara tıklayarak doğrudan ilgili modüllere erişebilirsin."
       />
 
-      <nav
-        aria-label="Hızlı erişim"
-        className="mx-auto -mt-4 grid w-full grid-cols-2 gap-1 rounded-xl border border-zinc-200 bg-white/60 p-2 text-sm sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-1 sm:px-3 dark:border-white/10 dark:bg-white/5"
-      >
-        <span className="col-span-2 px-1 text-zinc-500 sm:col-span-1 dark:text-zinc-400">Hızlı erişim:</span>
-        {hotspots.map((h, i) => (
-          <span key={h.id} className="flex items-center">
-            {i > 0 && (
-              <span aria-hidden className="hidden px-0.5 text-zinc-400 sm:inline">
-                •
-              </span>
-            )}
-            <Link
-              href={h.href}
-              className="w-full rounded-md px-2 py-1.5 font-medium text-zinc-800 hover:bg-violet-500/10 hover:text-violet-700 sm:w-auto sm:py-0.5 dark:text-zinc-100 dark:hover:text-violet-200"
-            >
-              <span aria-hidden className="mr-1.5 sm:hidden">
-                {h.icon}
-              </span>
-              {h.label}
-            </Link>
-          </span>
-        ))}
-      </nav>
-
-      {stats && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label={featured ? `${featured.name} katılımcısı` : "Onaylı katılımcı"} value={stats.participants} />
-          <Stat label="Kurulan takım" value={stats.teams} />
-          <Stat label="Yayınlanan oyun" value={stats.publishedGames} />
-          <Stat label="Arşivdeki etkinlik" value={stats.archivedEvents} />
-        </dl>
-      )}
+      <div className="-mt-4 flex flex-col items-center gap-3">
+        <nav
+          aria-label="Hızlı erişim"
+          className="flex max-w-full flex-wrap items-center justify-center gap-x-1 gap-y-1 rounded-xl border border-zinc-200 bg-white/70 px-3 py-1.5 text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+        >
+          <span className="px-1 text-zinc-500 dark:text-zinc-400">Hızlı Erişim:</span>
+          {quick.map((h, i) => (
+            <span key={h.id} className="flex items-center">
+              {i > 0 && (
+                <span aria-hidden className="px-1 text-zinc-400">
+                  •
+                </span>
+              )}
+              <Link
+                href={h.href}
+                className="rounded px-1 py-0.5 font-medium text-zinc-800 hover:text-violet-700 dark:text-zinc-100 dark:hover:text-violet-200"
+              >
+                {h.short}
+              </Link>
+            </span>
+          ))}
+        </nav>
+        {featured && stats && (
+          <dl className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <Fact term="Aktif etkinlik" value={featured.name} first />
+            <Fact term="Onaylı katılımcı" value={stats.participants.toLocaleString("tr-TR")} />
+            <Fact term="Jüri ve eğitmen" value={stats.staff.toLocaleString("tr-TR")} />
+            <Fact term="Yayınlanan oyun" value={stats.publishedGames.toLocaleString("tr-TR")} />
+            <Fact term="Durum" value={featured.status.replace(/^Şu an: /, "")} />
+          </dl>
+        )}
+      </div>
     </>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Fact({ term, value, first = false }: { term: string; value: string; first?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-zinc-200 bg-white/60 px-4 py-3 dark:border-white/10 dark:bg-white/5">
-      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
-      <dd className="text-3xl font-semibold text-zinc-900 tabular-nums dark:text-white">{value.toLocaleString("tr-TR")}</dd>
+    <div className="flex items-center gap-1.5">
+      {!first && (
+        <span aria-hidden className="pr-1.5 text-zinc-300 dark:text-zinc-600">
+          |
+        </span>
+      )}
+      <dt>{term}:</dt>
+      <dd className="font-medium text-zinc-700 dark:text-zinc-200">{value}</dd>
     </div>
   );
 }

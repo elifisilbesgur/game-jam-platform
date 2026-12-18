@@ -84,11 +84,21 @@ export const getFeaturedEvent = cache(async () => {
 
 /** Ana sayfadaki sayılar. Yalnızca toplamlar döner; kişisel veri seçilmez. */
 export async function getHomeStats(eventId: string | null) {
-  const [participants, teams, publishedGames, archivedEvents] = await Promise.all([
+  const [participants, teams, staff, publishedGames, archivedEvents] = await Promise.all([
     eventId ? prisma.application.count({ where: { eventId, status: "CONFIRMED" } }) : Promise.resolve(0),
     eventId ? prisma.team.count({ where: { eventId } }) : Promise.resolve(0),
+    // Aynı kişi hem jüri hem eğitmen olabilir; kişi bir kez sayılır.
+    eventId
+      ? prisma.eventRoleAssignment
+          .findMany({
+            where: { eventId, role: { in: ["JURY", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR"] } },
+            distinct: ["userId"],
+            select: { userId: true },
+          })
+          .then((rows) => rows.length)
+      : Promise.resolve(0),
     prisma.game.count({ where: { status: "PUBLISHED" } }),
     prisma.event.count({ where: { status: "ARCHIVED" } }),
   ]);
-  return { participants, teams, publishedGames, archivedEvents };
+  return { participants, teams, staff, publishedGames, archivedEvents };
 }
