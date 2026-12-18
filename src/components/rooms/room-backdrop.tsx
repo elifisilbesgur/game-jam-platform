@@ -21,6 +21,16 @@ const RENDERED = Object.fromEntries(Object.entries(ROOMS).map(([id, room]) => [i
 
 export function RoomBackdrop({ room }: { room: RoomId }) {
   return (
+    <>
+      {/* Giriş irisi: karanlıktan başlayıp ortadan açılır (bkz. rooms.css). */}
+      <div aria-hidden className="room-iris" />
+      <RoomScene room={room} />
+    </>
+  );
+}
+
+function RoomScene({ room }: { room: RoomId }) {
+  return (
     <div aria-hidden className={`room-backdrop ${ROOMS[room].className} pointer-events-none fixed inset-0 -z-10 overflow-hidden`}>
       <svg
         viewBox={`0 0 ${ROOM_W} ${ROOM_H}`}
