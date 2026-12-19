@@ -59,3 +59,16 @@ Kalan oturumların hepsi mazeretsiz sayılır (en kötü durum):
   "eşiğin altında" ya da "eşiğe ulaşamaz" seviyesindeki aktif katılımcılara uygulama içi bildirim ve e-posta
   (`reminder.absence_warning` şablonu, E-postalar sekmesinden düzenlenebilir). Her seviye kişi başına bir kez
   gönderilir (`ReminderLog`); durum "eşiğin altında"dan "ulaşamaz"a kötüleşirse ikinci uyarı gider.
+
+## Takvim görünümü ve takvime ekleme
+
+- **Program sayfası** (`/etkinlik/[slug]/program`): "Liste" ve "Takvim" görünümü (`?gorunum=takvim`). Takvim,
+  oturumların yer aldığı her ay için Pazartesi başlayan bir ızgaradır. Bugün işaretlenir; oturumlar
+  yaklaşan / şu an / geçmiş olarak, katılımcı için katılmadığı oturumlar ayrıca renklenir (renk yanında
+  ekran okuyucu için durum metni de vardır). Dar ekranda ızgara yerine günlere bölünmüş liste gösterilir.
+  Günler Türkiye saatine göre belirlenir (`modules/trainings/calendar.ts`).
+- **Takvimime ekle** (`/etkinlik/[slug]/program/takvim.ics`): programın iCalendar (RFC 5545) dosyası;
+  Google Takvim, Apple Takvim ve Outlook'a eklenir. Her oturumun UID'si sabittir: dosya yeniden içe
+  aktarıldığında oturumlar çoğalmaz, güncellenir. Metinler kaçışlanır, uzun satırlar 75 baytta katlanır.
+  Programı görme izni olan etkinlik üyelerine açıktır; giriş yapmamış kullanıcı giriş sayfasına gider.
+- Program sayfasındaki devam kutusu, paneldeki devam kartıyla aynı açıklamayı kullanır (devamsızlık riski).
