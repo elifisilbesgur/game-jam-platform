@@ -49,3 +49,21 @@ Katılımını onaylamış (başvurusu `CONFIRMED`) ve devam koşulunu sağlayan
 - Takımın yaratıcı girdileri (yalnızca üyeler görür).
 
 Organizatör ve eğitmenler alanı görüntüleyebilir ama değişiklik yalnızca üyelere açıktır.
+
+## Çalışma alanları (salonlar)
+
+Organizatör (Çalışma alanları sekmesi, `teams.manage`) jam sırasında takımların çalışacağı salonları
+tanımlar: ad, yer, kapasite (kişi) ve takımlara gösterilecek not. Bir takım bölünmez; bütün üyeleriyle aynı
+salonda çalışır. Kurallar `modules/workspaces/rules.ts`, işlemler `modules/workspaces/service.ts`.
+
+- **Elle atama:** her takım için salon seçilir. Salonun kalan yeri takımın üye sayısından azsa atama
+  reddedilir ("… salonunda 3 kişilik yer kaldı; … 4 kişi").
+- **Otomatik dağıtım:** büyük takımlar önce yerleşir; her takım o an en çok boş yeri olan ve sığdığı salona
+  gider, böylece salonlar dengeli dolar. "Atanmış takımlar yerinde kalsın" seçiliyse yalnızca atanmamış
+  takımlar dağıtılır. Hiçbir salona sığmayan takım atanmamış kalır ve sayısı bildirilir. Sonuç
+  deterministiktir (aynı girdi aynı dağıtımı verir).
+- **Kapasite koruması:** kapasite, salondaki kişi sayısının altına indirilemez. Atama ve dağıtım,
+  etkinliğin salon satırları kilitlenerek (`SELECT … FOR UPDATE`) yapılır; aynı anda yapılan iki atama
+  salonu taşıramaz. Salon silinirse içindeki takımlar atanmamış duruma geçer.
+- **Takım sayfası:** üyeler salon adını, yerini ve notu görür; salon atanmadıysa bu belirtilir.
+- Her değişiklik işlem kaydına yazılır. Arşivlenmiş etkinlikte sayfa salt okunurdur.
