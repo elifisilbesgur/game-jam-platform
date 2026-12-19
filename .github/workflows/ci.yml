@@ -23,7 +23,7 @@ jobs:
       - name: Bağımlılık açıkları (npm audit)
         run: npm audit --omit=dev --audit-level=high
       - name: Sızan anahtar taraması (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
