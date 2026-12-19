@@ -17,21 +17,12 @@ import {
   WINDOW_CLIP,
   ZONES,
   type SceneNode,
-  type ZoneId,
 } from "./scene-art";
 import { ParallaxStage } from "./parallax-stage";
 import "./studio.css";
+import type { StudioZoneLink } from "@/components/site-links";
 
-export interface StudioHotspot {
-  id: ZoneId;
-  href: string;
-  label: string;
-  /** Hızlı erişim çubuğunda kullanılan kısa ad. */
-  short: string;
-  icon: string;
-  /** Hedef sayfa giriş istiyorsa etikette kilit gösterilir ve ekran okuyucuya söylenir. */
-  requiresLogin?: boolean;
-}
+export type StudioHotspot = StudioZoneLink;
 
 const fill = (f: string) => (f.startsWith("#") ? f : `var(--sc-${f})`);
 
@@ -86,9 +77,10 @@ export function StudioScene({
 }) {
   return (
     <figure className="flex flex-col gap-3">
-      {/* Dar ekranlarda sahne büyük kalır ve yana kaydırılır; etiketler okunur, bölgeler parmakla seçilebilir. */}
-      <ParallaxStage className="studio overflow-x-auto overscroll-x-contain rounded-xl border border-zinc-300/80 bg-zinc-200 shadow-[0_24px_70px_-30px_rgba(60,40,140,0.55)] ring-4 ring-white/60 [scrollbar-width:thin] dark:border-white/10 dark:bg-zinc-900 dark:ring-white/5">
-        <div className="@container relative min-w-[860px]">
+      {/* Telefonda sahne ekrana sığar (etiketsiz, bir bakışta bütün stüdyo); odalar altta büyük kartlardır.
+          Tablet ve üstünde etiketli tam sahne. */}
+      <ParallaxStage className="studio overflow-hidden rounded-xl border border-zinc-300/80 bg-zinc-200 shadow-[0_24px_70px_-30px_rgba(60,40,140,0.55)] ring-4 ring-white/60 [scrollbar-width:thin] dark:border-white/10 dark:bg-zinc-900 dark:ring-white/5">
+        <div className="@container relative">
         <svg
           viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
           className="block h-auto w-full"
@@ -123,7 +115,7 @@ export function StudioScene({
                 <rect x={a.x} y={a.y} width={a.w} height={a.h} fill="transparent" />
                 <g aria-hidden>{render(z.nodes, `${h.id}-`)}</g>
                 {h.id === "program" && <Clock text={clock} />}
-                <rect className="zone-hl" x={a.x} y={a.y} width={a.w} height={a.h} fill="#fff6c4" fillOpacity={0.07} />
+                <rect className="zone-hl" x={a.x} y={a.y} width={a.w} height={a.h} fill="#ecfccb" fillOpacity={0.08} />
                 <rect
                   className="zone-outline"
                   x={a.x + 1}
@@ -131,7 +123,7 @@ export function StudioScene({
                   width={a.w - 2}
                   height={a.h - 2}
                   fill="none"
-                  stroke="#f6c453"
+                  stroke="#bef264"
                   strokeWidth={0.8}
                   strokeDasharray="3 2"
                   shapeRendering="geometricPrecision"
@@ -150,7 +142,7 @@ export function StudioScene({
               key={h.id}
               data-chip={h.id}
               aria-hidden
-              className="zone-chip pointer-events-none absolute inline-flex items-center gap-[0.35cqw] whitespace-nowrap rounded-[0.4cqw] border border-zinc-300 bg-white/95 px-[0.55cqw] py-[0.3cqw] text-[0.95cqw] font-medium leading-none text-zinc-800 shadow-sm dark:border-white/45 dark:bg-[#1b1e35]/95 dark:text-white"
+              className="zone-chip pointer-events-none absolute hidden md:inline-flex items-center gap-[0.35cqw] whitespace-nowrap rounded-[0.4cqw] border border-zinc-300 bg-white/95 px-[0.55cqw] py-[0.3cqw] text-[0.95cqw] font-medium leading-none text-zinc-800 shadow-sm dark:border-white/45 dark:bg-[#1b1e35]/95 dark:text-white"
               style={{ left: `${(l.x / SCENE_W) * 100}%`, top: `${(l.y / SCENE_H) * 100}%` }}
             >
               <span>{h.icon}</span>
@@ -167,9 +159,31 @@ export function StudioScene({
         </div>
       </ParallaxStage>
       <figcaption className="text-center text-xs text-zinc-500 dark:text-zinc-400">
-        {caption}
-        <span className="md:hidden"> Sahneyi parmağınla yana kaydırabilirsin.</span>
+        <span className="hidden md:inline">{caption}</span>
+        <span className="md:hidden">Bir odaya dokun, içeri gir.</span>
       </figcaption>
+      <ul aria-label="Stüdyo odaları" className="reveal-group grid grid-cols-2 gap-2.5 md:hidden">
+        {hotspots.map((h, i) => (
+          <li key={h.id} className={i === hotspots.length - 1 && hotspots.length % 2 ? "col-span-2" : undefined} style={{ "--i": i } as React.CSSProperties}>
+            <a
+              href={h.href}
+              data-room={h.id}
+              className="room-card group flex h-full items-center gap-3 rounded-xl border border-zinc-200/80 bg-white/85 p-3 shadow-[0_12px_30px_-22px_rgba(20,20,40,0.7)] backdrop-blur-md active:scale-[0.97] dark:border-white/10 dark:bg-zinc-950/75"
+            >
+              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-lime-300/25 text-xl ring-1 ring-lime-500/30 dark:bg-lime-300/10 dark:ring-lime-300/25">
+                {h.icon}
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-semibold leading-tight text-zinc-900 dark:text-white">
+                  {h.short}
+                  {h.requiresLogin && <span className="sr-only"> (giriş gerekir)</span>}
+                </span>
+                <span className="truncate text-xs text-zinc-600 dark:text-zinc-400">{h.blurb}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }

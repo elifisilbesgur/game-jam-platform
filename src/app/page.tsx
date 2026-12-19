@@ -4,8 +4,9 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { applyHref, calendarHref, type FeaturedRef } from "@/components/site-links";
-import { StudioScene, type StudioHotspot } from "@/components/studio/studio-scene";
+import { CampusBackdrop } from "@/components/studio/campus-scene";
+import { applyHref, calendarHref, studioZones, type FeaturedRef } from "@/components/site-links";
+import { StudioScene } from "@/components/studio/studio-scene";
 import { countdownTarget, phaseStatusText } from "@/modules/events/featured";
 import { currentPhase } from "@/modules/events/phases";
 import { getFeaturedEvent, getHomeStats, listPublicEvents } from "@/modules/events/queries";
@@ -30,11 +31,21 @@ interface StatsView {
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-4 pb-16 pt-10 sm:px-6">
-      <Suspense fallback={<HomeView featured={null} stats={null} />}>
+    <>
+    <CampusBackdrop />
+    <main className="studio-main mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-4 pb-16 pt-10 sm:px-6">
+      {/* İskelet sahne: veriler gelene kadar görünür ama tıklanamaz; aksi hâlde bölümler henüz
+          etkinlik bilinmediği için yanlış sayfaya (arşive) götürürdü. */}
+      <Suspense
+        fallback={
+          <div className="contents" inert aria-busy="true">
+            <HomeView featured={null} stats={null} />
+          </div>
+        }
+      >
         <HomeData />
       </Suspense>
-      <section aria-labelledby="etkinlikler-baslik" className="flex flex-col gap-4">
+      <section aria-labelledby="etkinlikler-baslik" className="reveal flex flex-col gap-4">
         <h2 id="etkinlikler-baslik" className="font-display text-2xl font-semibold tracking-tight">
           Etkinlikler
         </h2>
@@ -43,6 +54,7 @@ export default function Home() {
         </Suspense>
       </section>
     </main>
+    </>
   );
 }
 
@@ -76,30 +88,9 @@ function clockText(at: Date | undefined, now: Date): string {
   return `${String(days).padStart(2, "0")}:${String(h).padStart(2, "0")}`;
 }
 
-function hotspotsFor(f: FeaturedView | null): StudioHotspot[] {
-  const event = (path = "") => (f ? `/etkinlik/${f.slug}${path}` : "/arsiv");
-  const applying = f?.openPhase === "APPLICATION";
-  return [
-    { id: "archive", href: "/arsiv", label: "Etkinlik Arşivi & Geçmiş Jamler", short: "Arşiv", icon: "📚" },
-    { id: "gallery", href: f ? event("/galeri") : "/arsiv", label: "Galeri & Canlı Duvar", short: "Galeri", icon: "📸" },
-    { id: "jury", href: f ? event("/sonuclar") : "/arsiv", label: "Jüri, Ödüller & Sertifikalar", short: "Ödül & Jüri", icon: "🏆" },
-    { id: "arcade", href: "/oyunlar", label: "Oyun Vitrini & HTML5 Oyunlar", short: "Oyun Vitrini", icon: "🕹️" },
-    {
-      id: "desks",
-      href: applying ? applyHref(f) : "/panel",
-      label: "Başvuru & Katılımcı Paneli",
-      short: applying ? "Başvuru Formu" : "Katılımcı Paneli",
-      icon: "💻",
-      requiresLogin: !applying,
-    },
-    { id: "program", href: calendarHref(f), label: "Program & Takvim", short: "Takvim & Program", icon: "📅" },
-    { id: "stage", href: event(), label: f ? "Sahne & Etkinlik Sayfası" : "Etkinlikler", short: "Etkinlik Sayfası", icon: "🎤" },
-  ];
-}
-
 function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: StatsView | null }) {
   const applying = featured?.openPhase === "APPLICATION";
-  const hotspots = hotspotsFor(featured);
+  const hotspots = studioZones(featured);
   const yearSuffix = featured ? ` '${String(featured.year).slice(-2)}` : "";
   // Hızlı erişim çubuğu: örnek tasarımdaki gibi kısa ve en çok kullanılan beş yer.
   const quick = (["desks", "program", "arcade", "jury", "archive"] as const).map((id) => hotspots.find((h) => h.id === id)!);
@@ -117,7 +108,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           <Link
             href={applyHref(featured)}
-            className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_-6px_rgba(124,108,240,0.9)] transition-colors hover:bg-violet-500"
+            className="rounded-lg bg-lime-300 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-[0_0_26px_-6px_rgba(198,241,53,0.85)] transition-colors hover:bg-lime-200"
           >
             {applying ? `Hemen Başvur${featured?.quota ? ` (Kontenjan: ${featured.quota})` : ""}` : featured ? "Etkinliğe Git" : "Paneline Git"}
           </Link>
@@ -143,7 +134,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
       <div className="-mt-4 flex flex-col items-center gap-3">
         <nav
           aria-label="Hızlı erişim"
-          className="flex max-w-full flex-wrap items-center justify-center gap-x-1 gap-y-1 rounded-xl border border-zinc-200 bg-white/70 px-3 py-1.5 text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+          className="hidden max-w-full flex-wrap items-center justify-center gap-x-1 gap-y-1 rounded-xl border border-zinc-200 bg-white/80 px-3 py-1.5 text-sm shadow-sm backdrop-blur-md md:flex dark:border-white/10 dark:bg-zinc-950/70"
         >
           <span className="px-1 text-zinc-500 dark:text-zinc-400">Hızlı Erişim:</span>
           {quick.map((h, i) => (
@@ -163,7 +154,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
           ))}
         </nav>
         {featured && stats && (
-          <dl className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+          <dl className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-white/75 px-4 py-1.5 text-xs text-zinc-600 backdrop-blur-md dark:bg-zinc-950/70 dark:text-zinc-400">
             <Fact term="Aktif etkinlik" value={featured.name} first />
             <Fact term="Onaylı katılımcı" value={stats.participants.toLocaleString("tr-TR")} />
             <Fact term="Jüri ve eğitmen" value={stats.staff.toLocaleString("tr-TR")} />
@@ -201,15 +192,15 @@ async function EventList() {
     );
   }
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="reveal-group grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((e) => (
         <li key={e.slug}>
           <Link
             href={e.status === "ARCHIVED" ? `/arsiv/${e.slug}` : `/etkinlik/${e.slug}`}
-            className="flex h-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white/60 p-4 transition-colors hover:border-violet-400/60 dark:border-white/10 dark:bg-white/5 dark:hover:border-violet-400/50"
+            className="flex h-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white/90 p-4 shadow-[0_18px_40px_-28px_rgba(20,20,40,0.6)] backdrop-blur-md transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-lime-500/70 dark:border-white/10 dark:bg-zinc-950/85 dark:hover:border-lime-300/50"
           >
             <span className="flex items-center justify-between gap-3">
-              <span className="font-pixel text-xs text-zinc-500 dark:text-zinc-400">{e.year}</span>
+              <span className="text-xs font-semibold tabular-nums text-zinc-500 dark:text-zinc-400">{e.year}</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                   e.status === "ARCHIVED"

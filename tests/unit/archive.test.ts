@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { forbiddenFieldsIn, resolveEventTheme } from "@/modules/archive/rules";
-import { ARCHIVE_DETAIL_SELECT, ARCHIVE_LIST_SELECT } from "@/modules/archive/selects";
+import { ARCHIVE_DETAIL_SELECT, ARCHIVE_LIST_SELECT, ARCHIVE_WINNERS_SELECT } from "@/modules/archive/selects";
 
 describe("arşivde kişisel veri yok", () => {
   it("arşiv sorguları yasak alan seçmez", () => {
     expect(forbiddenFieldsIn(ARCHIVE_LIST_SELECT)).toEqual([]);
     expect(forbiddenFieldsIn(ARCHIVE_DETAIL_SELECT)).toEqual([]);
+    expect(forbiddenFieldsIn(ARCHIVE_WINNERS_SELECT)).toEqual([]);
   });
 
   it("denetim iç içe seçimleri de yakalar", () => {

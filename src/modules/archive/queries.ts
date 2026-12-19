@@ -2,7 +2,7 @@
 // transkript, not ortalaması, ücretler) hiçbir zaman okunmaz. Seçim nesneleri birim testte denetlenir.
 
 import { prisma } from "@/lib/db";
-import { ARCHIVE_DETAIL_SELECT, ARCHIVE_LIST_SELECT } from "./selects";
+import { ARCHIVE_DETAIL_SELECT, ARCHIVE_LIST_SELECT, ARCHIVE_WINNERS_SELECT } from "./selects";
 
 export function listArchivedEvents(filter: { year?: number; q?: string }) {
   return prisma.event.findMany({
@@ -19,6 +19,27 @@ export function listArchivedEvents(filter: { year?: number; q?: string }) {
 export async function archiveYears(): Promise<number[]> {
   const rows = await prisma.event.groupBy({ by: ["year"], where: { status: "ARCHIVED" }, orderBy: { year: "desc" } });
   return rows.map((r) => r.year);
+}
+
+/** Arşiv rafının toplamları: bütün arşivlenmiş etkinlikler üzerinden sayım. */
+export async function archiveShelfTotals() {
+  const archived = { event: { status: "ARCHIVED" as const } };
+  const [events, games, awards, photos] = await Promise.all([
+    prisma.event.count({ where: { status: "ARCHIVED" } }),
+    prisma.game.count({ where: { ...archived, status: "PUBLISHED" } }),
+    prisma.awardCategory.count({ where: { ...archived, gameId: { not: null } } }),
+    prisma.mediaPost.count({ where: { ...archived, status: "VISIBLE", visibility: "PUBLIC" } }),
+  ]);
+  return { events, games, awards, photos };
+}
+
+/** En son arşivlenen ve ödülü dağıtılmış etkinlik; yoksa null. */
+export function latestWinners() {
+  return prisma.event.findFirst({
+    where: { status: "ARCHIVED", awardCategories: { some: { gameId: { not: null } } } },
+    orderBy: [{ archivedAt: "desc" }, { year: "desc" }],
+    select: ARCHIVE_WINNERS_SELECT,
+  });
 }
 
 export function archiveDetail(slug: string) {

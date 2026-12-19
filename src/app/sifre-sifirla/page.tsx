@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ResetPasswordForm } from "./reset-password-form";
+import { AuthShell } from "@/components/auth-shell";
 
 export const metadata: Metadata = {
   title: "Yeni şifre belirle",
@@ -11,14 +12,14 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage({ searchParams }: PageProps<"/sifre-sifirla">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
+    <AuthShell>
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Yeni şifre belirle</h1>
       </div>
       <Suspense fallback={<p className="text-zinc-500">Yükleniyor…</p>}>
         <ResetPasswordContent searchParams={searchParams} />
       </Suspense>
-    </main>
+    </AuthShell>
   );
 }
 

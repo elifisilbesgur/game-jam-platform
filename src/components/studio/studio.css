@@ -467,8 +467,8 @@ html:not(.dark) .studio .sn,
 .studio:has(.zone[data-zone="desks"]:is(:hover, :focus-visible)) [data-chip="desks"],
 .studio:has(.zone[data-zone="program"]:is(:hover, :focus-visible)) [data-chip="program"],
 .studio:has(.zone[data-zone="stage"]:is(:hover, :focus-visible)) [data-chip="stage"] {
-  border-color: #f6c453;
-  box-shadow: 0 0 0 1px #f6c453;
+  border-color: #bef264;
+  box-shadow: 0 0 0 1px #bef264, 0 0 14px -2px rgb(190 242 100 / 0.7);
   transform: translateY(-2px);
 }
 

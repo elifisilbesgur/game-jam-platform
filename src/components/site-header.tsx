@@ -1,6 +1,6 @@
 // Üst menü. Öne çıkan etkinliğin bağlantıları ve geri sayımı veritabanından gelir;
 // giriş yapan kullanıcı okunmamış bildirim sayısını görür.
-// Dar ekranlarda menü, JavaScript gerektirmeyen bir <details> açılır listesine dönüşür.
+// Dar ekranlarda menü, odaları ve sayfaları içeren tam boy bir panele dönüşür (mobile-menu.tsx).
 
 import Link from "next/link";
 import { connection } from "next/server";
@@ -10,9 +10,10 @@ import { countdownTarget } from "@/modules/events/featured";
 import { currentPhase } from "@/modules/events/phases";
 import { getFeaturedEvent } from "@/modules/events/queries";
 import { unreadCount } from "@/modules/notify/service";
-import { BrandMark } from "./brand-mark";
+import { BrandLockup } from "./brand-lockup";
 import { CountdownPill } from "./countdown-pill";
-import { mainNav, type NavLink } from "./site-links";
+import { MobileMenu } from "./mobile-menu";
+import { mainNav, studioZones, type FeaturedRef, type NavLink } from "./site-links";
 import { ThemeToggle } from "./theme-toggle";
 
 const navLink =
@@ -25,11 +26,11 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[color-mix(in_oklab,var(--background)_82%,transparent)] backdrop-blur-md dark:border-white/10">
       <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md" aria-label="BAÜN Game Jam ana sayfa">
-          <BrandMark className="h-8 w-10" />
+          <BrandLockup />
           <span className="hidden flex-col leading-none min-[420px]:flex">
             <span className="font-display text-xl font-semibold uppercase leading-none tracking-wide text-zinc-900 dark:text-white">BAÜN Game Jam</span>
             <span className="mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500 sm:block dark:text-zinc-400">
-              Balıkesir Üniversitesi<span className="hidden 2xl:inline"> · Oyun Geliştirme Kampı ve Yönetim Platformu</span>
+              Balıkesir Üniversitesi
             </span>
           </span>
         </Link>
@@ -46,7 +47,7 @@ export function SiteHeader() {
           <Suspense fallback={<SignInLink />}>
             <UserLinks />
           </Suspense>
-          <Suspense fallback={<MobileNav links={STATIC_NAV} />}>
+          <Suspense fallback={<MenuPlaceholder />}>
             <FeaturedMobileNav />
           </Suspense>
         </div>
@@ -55,23 +56,20 @@ export function SiteHeader() {
   );
 }
 
-async function featuredLinks(): Promise<NavLink[]> {
+async function featuredRef(): Promise<FeaturedRef | null> {
   await connection();
   const featured = await getFeaturedEvent();
-  if (!featured) return STATIC_NAV;
-  return mainNav({
-    slug: featured.slug,
-    openPhase: currentPhase(featured.phases, new Date()),
-    timelineVisible: featured.timelineVisible,
-  });
+  if (!featured) return null;
+  return { slug: featured.slug, openPhase: currentPhase(featured.phases, new Date()), timelineVisible: featured.timelineVisible };
 }
 
 async function FeaturedNav() {
-  return <DesktopNav links={await featuredLinks()} />;
+  return <DesktopNav links={mainNav(await featuredRef())} />;
 }
 
 async function FeaturedMobileNav() {
-  return <MobileNav links={await featuredLinks()} />;
+  const ref = await featuredRef();
+  return <MobileMenu links={mainNav(ref)} zones={studioZones(ref)} />;
 }
 
 function DesktopNav({ links }: { links: NavLink[] }) {
@@ -86,30 +84,16 @@ function DesktopNav({ links }: { links: NavLink[] }) {
   );
 }
 
-function MobileNav({ links }: { links: NavLink[] }) {
+/** Menü verisi gelene kadar aynı yerde duran (henüz açılmayan) düğme; düzen kaymaz. */
+function MenuPlaceholder() {
   return (
-    <details className="group relative xl:hidden">
-      <summary
-        className="flex size-9 cursor-pointer list-none items-center justify-center rounded-md border border-zinc-300 text-zinc-700 dark:border-white/10 dark:text-zinc-200 [&::-webkit-details-marker]:hidden"
-        aria-label="Menüyü aç"
-      >
-        <svg viewBox="0 0 16 16" className="size-4" aria-hidden fill="currentColor">
-          <rect x="2" y="3" width="12" height="2" />
-          <rect x="2" y="7" width="12" height="2" />
-          <rect x="2" y="11" width="12" height="2" />
-        </svg>
-      </summary>
-      <nav
-        aria-label="Ana menü"
-        className="absolute right-0 top-11 flex w-60 flex-col gap-0.5 rounded-lg border border-zinc-200 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-zinc-900"
-      >
-        {links.map((l) => (
-          <Link key={l.href} href={l.href} className={navLink}>
-            {l.label}
-          </Link>
-        ))}
-      </nav>
-    </details>
+    <span aria-hidden className="flex size-10 items-center justify-center rounded-lg border border-zinc-300 text-zinc-400 xl:hidden dark:border-white/10">
+      <span className="burger-lines">
+        <i />
+        <i />
+        <i />
+      </span>
+    </span>
   );
 }
 
@@ -135,7 +119,7 @@ function SignInLink() {
   return (
     <Link
       href="/giris"
-      className="whitespace-nowrap rounded-md border border-violet-400/60 bg-violet-500/15 px-3 py-1.5 text-sm font-semibold text-violet-700 shadow-[0_0_18px_-6px_rgba(124,108,240,0.8)] transition-colors hover:bg-violet-500/25 dark:text-violet-100"
+      className="whitespace-nowrap rounded-md bg-lime-300 px-3 py-1.5 text-sm font-semibold text-zinc-950 shadow-[0_0_18px_-6px_rgba(198,241,53,0.9)] transition-colors hover:bg-lime-200"
     >
       Giriş Yap<span className="hidden sm:inline"> / Kaydol</span>
     </Link>
