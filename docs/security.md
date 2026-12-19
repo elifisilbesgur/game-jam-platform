@@ -83,7 +83,8 @@ HTML5 oyun dosyaları bu başlıkları almaz; ayrı kökenden, `sandbox` içeren
   değerleri ("change-me" gibi) `.gitleaks.toml` ile izinlidir; canlı ortam değerleri depoya girmez.
 
 `.github/dependabot.yml`, npm paketleri için haftalık, GitHub Actions için aylık güncelleme PR'ı açar.
-Küçük güncellemeler tek PR'da toplanır. Prisma'nın büyük sürüm güncellemesi (8.x) bilinçli olarak dışarıda bırakılmıştır.
+Küçük güncellemeler tek PR'da toplanır. Büyük sürüm atlamaları (Prisma 8 dâhil) otomatik önerilmez;
+ayrıca denenip elle yapılır. Güvenlik açığı düzeltmeleri bu kuraldan bağımsız olarak PR açar.
 
 ## Bilinen sınırlar
 

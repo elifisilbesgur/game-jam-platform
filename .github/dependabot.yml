@@ -12,10 +12,10 @@ updates:
       kucuk-guncellemeler:
         update-types: [minor, patch]
     ignore:
-      # Prisma 7.x'te kalınır (8'e geçiş ayrı bir karar; şema ve sürücü değişiklikleri gerektirir).
-      - dependency-name: "prisma"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@prisma/*"
+      # Büyük sürüm atlamaları (ör. TypeScript, Vitest, Prisma 8) otomatik önerilmez; projeyi bozabilecekleri
+      # için ayrıca denenip elle yapılır. Güvenlik düzeltmeleri bundan etkilenmez: Dependabot güvenlik
+      # uyarıları için ayrı PR açar.
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
