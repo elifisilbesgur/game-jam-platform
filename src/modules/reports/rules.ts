@@ -102,3 +102,72 @@ export function formatChange(value: number | null): string {
   if (pct === 0) return "%0";
   return `${pct > 0 ? "+" : "−"}%${Math.abs(pct)}`;
 }
+
+/* ---------- Tekrar başvuru raporu ---------- */
+
+export type RepeatClass = "first" | "prevParticipated" | "prevRejected" | "prevOther";
+
+export const REPEAT_CLASS_LABELS: Record<RepeatClass, string> = {
+  first: "İlk kez başvuran",
+  prevParticipated: "Daha önce katılmış",
+  prevRejected: "Daha önce reddedilmiş",
+  prevOther: "Daha önce başvurmuş (diğer)",
+};
+
+const REPEAT_ORDER: RepeatClass[] = ["first", "prevParticipated", "prevRejected", "prevOther"];
+
+/** Kabul sayılan durumlar: applicationFunnel ile aynı tanım (sonradan vazgeçen ya da süresi dolan da kabul edilmişti). */
+const ACCEPTED_STATUSES = new Set(["ACCEPTED", "CONFIRMED", "DECLINED", "EXPIRED"]);
+
+interface HistoryRow {
+  studentNumber: string;
+  year: number;
+  status: string;
+}
+
+/**
+ * Öğrencinin bu etkinlikten ÖNCEKİ yıllardaki başvurularına göre sınıfı. Öncelik sırası:
+ * daha önce katılmış (onaylamış) > daha önce reddedilmiş > başka bir sonuçla başvurmuş.
+ */
+export function classifyRepeat(studentNumber: string, year: number, history: readonly HistoryRow[]): RepeatClass {
+  const prior = history.filter((h) => h.studentNumber === studentNumber && h.year < year);
+  if (prior.length === 0) return "first";
+  if (prior.some((h) => h.status === "CONFIRMED")) return "prevParticipated";
+  if (prior.some((h) => h.status === "REJECTED")) return "prevRejected";
+  return "prevOther";
+}
+
+export interface RepeatRow {
+  key: RepeatClass;
+  label: string;
+  count: number;
+  /** Bütün başvurular içindeki payı, yüzde (bir ondalık). */
+  percent: number;
+  accepted: number;
+  /** Bu gruptaki başvuruların kabul oranı (0–1); grup boşsa null. */
+  acceptanceRate: number | null;
+}
+
+/** Bu etkinliğin başvurularını önceki yıllara göre gruplar; her grubun büyüklüğü ve kabul oranı. */
+export function repeatReport(applications: readonly { studentNumber: string; status: string }[], year: number, history: readonly HistoryRow[]) {
+  const counts = new Map<RepeatClass, { count: number; accepted: number }>(REPEAT_ORDER.map((k) => [k, { count: 0, accepted: 0 }]));
+  for (const a of applications) {
+    const c = counts.get(classifyRepeat(a.studentNumber, year, history))!;
+    c.count += 1;
+    if (ACCEPTED_STATUSES.has(a.status)) c.accepted += 1;
+  }
+  const total = applications.length;
+  const rows: RepeatRow[] = REPEAT_ORDER.map((key) => {
+    const c = counts.get(key)!;
+    return {
+      key,
+      label: REPEAT_CLASS_LABELS[key],
+      count: c.count,
+      percent: total ? Math.round((c.count / total) * 1000) / 10 : 0,
+      accepted: c.accepted,
+      acceptanceRate: ratio(c.accepted, c.count),
+    };
+  });
+  const repeat = total - counts.get("first")!.count;
+  return { rows, total, repeat, repeatRate: ratio(repeat, total) };
+}

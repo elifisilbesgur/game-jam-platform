@@ -1,6 +1,7 @@
 // İstatistik paneli verisi. Dağılımlar veritabanında gruplanır (groupBy); kişisel veri seçilmez,
 // yalnızca sayılar döner. Çağıranın etkinlikte reports.view izni olmalıdır.
 
+import type { ApplicationCategory } from "@/generated/prisma/client";
 import type { EventActor } from "@/lib/authz/permissions";
 import { prisma } from "@/lib/db";
 import { APPLICATION_STATUS_LABELS } from "@/modules/applications/eligibility";
@@ -9,19 +10,25 @@ import { loadCostReport } from "@/modules/budget/service";
 import { GAME_STATUS_LABELS } from "@/modules/games/rules";
 import { listPayouts } from "@/modules/payouts/service";
 import { attendanceOverview } from "@/modules/trainings/service";
-import { applicationFunnel, hoursFromMinutes, ratio, toDistribution, withChange, type YearRow } from "./rules";
+import { applicationFunnel, hoursFromMinutes, ratio, repeatReport, toDistribution, withChange, type YearRow } from "./rules";
 
 const STATUS_ORDER = ["SUBMITTED", "ACCEPTED", "CONFIRMED", "RESERVE", "REJECTED", "DECLINED", "EXPIRED", "WITHDRAWN"];
 
-export async function loadEventStats(actor: EventActor, now: Date = new Date()) {
+export interface StatsFilter {
+  /** Başvuru bölümünü yalnızca bir alana (programcı/tasarımcı) daraltır. */
+  category?: ApplicationCategory;
+}
+
+export async function loadEventStats(actor: EventActor, now: Date = new Date(), filter: StatsFilter = {}) {
   const eventId = actor.eventId;
-  const [byStatus, byCategory, byFaculty, byGrade, gpa, faculties, attendance, sessions, teams, games, assignments, evaluations, payouts, budget] =
+  const appWhere = { eventId, ...(filter.category ? { category: filter.category } : {}) };
+  const [byStatus, byCategory, byFaculty, byGrade, gpa, faculties, attendance, sessions, teams, games, assignments, evaluations, payouts, budget, repeat] =
     await Promise.all([
-      prisma.application.groupBy({ by: ["status"], where: { eventId }, _count: { _all: true } }),
-      prisma.application.groupBy({ by: ["category"], where: { eventId }, _count: { _all: true } }),
-      prisma.application.groupBy({ by: ["facultyId"], where: { eventId }, _count: { _all: true } }),
-      prisma.application.groupBy({ by: ["grade"], where: { eventId }, _count: { _all: true } }),
-      prisma.application.aggregate({ where: { eventId }, _avg: { gpa: true } }),
+      prisma.application.groupBy({ by: ["status"], where: appWhere, _count: { _all: true } }),
+      prisma.application.groupBy({ by: ["category"], where: appWhere, _count: { _all: true } }),
+      prisma.application.groupBy({ by: ["facultyId"], where: appWhere, _count: { _all: true } }),
+      prisma.application.groupBy({ by: ["grade"], where: appWhere, _count: { _all: true } }),
+      prisma.application.aggregate({ where: appWhere, _avg: { gpa: true } }),
       prisma.faculty.findMany({ select: { id: true, name: true } }),
       attendanceOverview(eventId, now),
       prisma.trainingSession.findMany({ where: { eventId }, select: { plannedMinutes: true, actualMinutes: true, endsAt: true } }),
@@ -31,6 +38,7 @@ export async function loadEventStats(actor: EventActor, now: Date = new Date()) 
       prisma.juryEvaluation.count({ where: { game: { eventId }, status: "SUBMITTED" } }),
       listPayouts(actor),
       loadCostReport(actor),
+      loadRepeatReport(eventId, filter),
     ]);
 
   const facultyName = new Map(faculties.map((f) => [f.id, f.name]));
@@ -80,7 +88,9 @@ export async function loadEventStats(actor: EventActor, now: Date = new Date()) 
         (k) => (k === "0" ? "Hazırlık" : `${k}. sınıf`),
         { keepOrder: ["0", "1", "2", "3", "4", "5", "6"] },
       ),
+      repeat,
     },
+    filter,
     attendance: {
       participants: attendance.rows.length,
       threshold: attendance.threshold,
@@ -114,6 +124,30 @@ export async function loadEventStats(actor: EventActor, now: Date = new Date()) 
 }
 
 export type EventStats = Awaited<ReturnType<typeof loadEventStats>>;
+
+/**
+ * Tekrar başvuru raporu: bu etkinliğin başvuranları, aynı öğrenci numarasıyla önceki yıllarda yapılmış
+ * başvurulara göre gruplanır. Yalnızca sayılar döner; öğrenci numaraları sorgu içinde kalır.
+ */
+export async function loadRepeatReport(eventId: string, filter: StatsFilter) {
+  const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { year: true } });
+  const apps = await prisma.application.findMany({
+    where: { eventId, ...(filter.category ? { category: filter.category } : {}) },
+    select: { studentNumber: true, status: true },
+  });
+  const numbers = [...new Set(apps.map((a) => a.studentNumber))];
+  const history = numbers.length
+    ? await prisma.application.findMany({
+        where: { studentNumber: { in: numbers }, eventId: { not: eventId }, event: { year: { lt: event.year } } },
+        select: { studentNumber: true, status: true, event: { select: { year: true } } },
+      })
+    : [];
+  return repeatReport(
+    apps,
+    event.year,
+    history.map((h) => ({ studentNumber: h.studentNumber, status: h.status, year: h.event.year })),
+  );
+}
 
 /**
  * Yıllar arası karşılaştırma: kullanıcının rapor görebildiği bütün etkinlikler

@@ -83,3 +83,16 @@ Raporun gelir ve gider satırları iki kaynaktan gelir:
 - `tests/unit/reports.test.ts`:
   - dağılımlar, oranlar, başvuru akışı,
   - yıllar arası değişim.
+
+## Tekrar başvurular ve alan filtresi
+
+- **Alan filtresi:** İstatistik sekmesinde "Tümü / Programcı / Tasarımcı" seçimi (`?alan=programci|tasarimci`)
+  başvuru grafiklerini ve tekrar başvuru tablosunu o alana daraltır. Tanınmayan değer filtresiz sayılır.
+- **Tekrar başvuru raporu** (`repeatReport`, `modules/reports/rules.ts`): bu etkinliğin her başvurusu, aynı
+  öğrenci numarasıyla **önceki yıllardaki** etkinliklere yapılmış başvurulara göre gruplanır:
+  ilk kez başvuran, daha önce katılmış (onaylamış), daha önce reddedilmiş, daha önce başka bir sonuçla
+  başvurmuş. Öncelik bu sıradadır (hem katılmış hem reddedilmiş olan "katılmış" sayılır). Her grubun
+  büyüklüğü, payı ve grup içi kabul oranı gösterilir. Kabul tanımı başvuru akışıyla aynıdır (sonradan
+  vazgeçen ya da onay süresini kaçıran da kabul edilmişti). Bu tablo, örneğin daha önce reddedilenlere
+  verilen ek puanın etkisini izlemeye yarar. Yalnızca sayılar gösterilir; öğrenci numaraları sorgu içinde kalır.
+  Tablo CSV ve PDF çıktısında da yer alır.

@@ -53,6 +53,11 @@ export function statsSections({ stats, years }: Loaded) {
     { heading: "Başvurular: sınıfa göre", columns: ["Sınıf", "Sayı", "Pay"], rows: dist(a.byGrade) },
     { heading: "Başvurular: alana göre", columns: ["Alan", "Sayı", "Pay"], rows: dist(a.byCategory) },
     {
+      heading: "Tekrar başvurular",
+      columns: ["Grup", "Başvuru", "Pay", "Kabul", "Kabul oranı"],
+      rows: a.repeat.rows.map((r) => [r.label, r.count, `%${r.percent.toLocaleString("tr-TR")}`, r.accepted, formatPercent(r.acceptanceRate)]),
+    },
+    {
       heading: "Oturumlara göre devam",
       columns: ["Oturum", "Katılan", "Sayılan", "Oran"],
       rows: at.perSession.map((s) => [s.label, s.attended, s.counted, formatPercent(s.rate)]),
