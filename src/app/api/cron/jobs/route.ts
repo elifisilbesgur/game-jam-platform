@@ -1,5 +1,6 @@
 // Zamanlanmış işler. Canlı ortamda bir zamanlayıcı (ör. her 5 dakikada) bu adrese istek atar:
 //   Authorization: Bearer <CRON_SECRET>
+// - Süresi geçmiş hız sınırı sayaçlarını temizler.
 // - E-posta kuyruğundaki bekleyen ve başarısız e-postaları gönderir.
 // - Onay süresi dolan davetleri EXPIRED yapar ve yerine sıradaki yedeği çağırır.
 // - Açıklanma zamanı gelen jam temalarını katılımcılara e-postayla bildirir.
@@ -8,6 +9,7 @@
 import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/app-url";
 import { sendQueuedEmails } from "@/lib/mail/queue";
+import { pruneRateLimitHits } from "@/lib/rate-limit";
 import { smtpMailer } from "@/lib/mail/smtp";
 import { expireInvitations } from "@/modules/applications/selection-service";
 import { processCertificateQueue } from "@/modules/certificates/service";
@@ -31,5 +33,6 @@ export async function POST(request: Request) {
   const certificates = await processCertificateQueue(appUrl());
   const thumbnails = await processThumbnails();
   const emails = await sendQueuedEmails(smtpMailer, { limit: 100 });
-  return NextResponse.json({ invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails });
+  const rateLimitPruned = await pruneRateLimitHits();
+  return NextResponse.json({ rateLimitPruned, invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails });
 }

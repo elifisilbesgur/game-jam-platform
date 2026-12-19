@@ -1,0 +1,23 @@
+# Bağımlılık güncellemeleri: haftalık kontrol, küçük güncellemeler tek PR'da toplanır.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Istanbul
+    open-pull-requests-limit: 5
+    groups:
+      kucuk-guncellemeler:
+        update-types: [minor, patch]
+    ignore:
+      # Prisma 7.x'te kalınır (8'e geçiş ayrı bir karar; şema ve sürücü değişiklikleri gerektirir).
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
