@@ -11,7 +11,7 @@ import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { storeUpload } from "@/lib/storage/files";
 import { verifyQrToken } from "./qr-token";
-import { isCheckInOpen, summarizeAttendance, type SessionInput } from "./rules";
+import { attendanceRisk, attendanceRiskMessage, isCheckInOpen, summarizeAttendance, type SessionInput } from "./rules";
 
 type Tx = Prisma.TransactionClient;
 const isUniqueViolation = (err: unknown) => (err as { code?: string } | null)?.code === "P2002";
@@ -311,14 +311,47 @@ export async function attendanceOverview(eventId: string, now: Date = new Date()
     prisma.attendanceRecord.findMany({ where: { session: { eventId } }, select: { sessionId: true, userId: true, status: true } }),
   ]);
   const threshold = settings ? Number(settings.attendanceThreshold) : 0.7;
-  const rows = participants.map((p) => ({
-    user: p.user,
-    summary: summarizeAttendance(
+  const upcoming = sessions.filter((x) => x.endsAt > now).length;
+  const rows = participants.map((p) => {
+    const summary = summarizeAttendance(
       sessions,
       records.filter((r) => r.userId === p.user.id),
       threshold,
       now,
-    ),
-  }));
-  return { threshold, sessions, rows, records };
+    );
+    return { user: p.user, summary, risk: attendanceRisk(summary, upcoming, threshold) };
+  });
+  return { threshold, sessions, rows, records, upcoming };
+}
+
+/** Kullanıcının katılımcı olduğu etkinliklerdeki kendi devam durumu (panelde gösterilir). */
+export async function myAttendance(userId: string, now: Date = new Date()) {
+  const roles = await prisma.eventRoleAssignment.findMany({
+    // Yalnızca yayındaki etkinlikler: arşivlenmiş etkinliğin devam durumu artık değiştirilemez.
+    where: { userId, role: "PARTICIPANT", event: { status: "PUBLISHED", trainings: { some: {} } } },
+    select: {
+      event: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          settings: { select: { attendanceThreshold: true } },
+          trainings: { select: { id: true, endsAt: true } },
+        },
+      },
+    },
+  });
+  if (roles.length === 0) return [];
+  const records = await prisma.attendanceRecord.findMany({
+    where: { userId, session: { eventId: { in: roles.map((r) => r.event.id) } } },
+    select: { sessionId: true, status: true },
+  });
+  return roles.map(({ event }) => {
+    const threshold = event.settings ? Number(event.settings.attendanceThreshold) : 0.7;
+    const ids = new Set(event.trainings.map((x) => x.id));
+    const summary = summarizeAttendance(event.trainings, records.filter((r) => ids.has(r.sessionId)), threshold, now);
+    const upcoming = event.trainings.filter((x) => x.endsAt > now).length;
+    const risk = attendanceRisk(summary, upcoming, threshold);
+    return { event: { slug: event.slug, name: event.name }, threshold, summary, risk, message: attendanceRiskMessage(risk, summary, threshold) };
+  });
 }

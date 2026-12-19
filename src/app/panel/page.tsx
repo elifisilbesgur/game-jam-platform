@@ -6,6 +6,8 @@ import { requireUser } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
 import { APPLICATION_STATUS_LABELS } from "@/modules/applications/eligibility";
 import { listMyApplications } from "@/modules/applications/service";
+import { ATTENDANCE_RISK_LABELS } from "@/modules/trainings/rules";
+import { myAttendance } from "@/modules/trainings/service";
 import { logoutAction, resendVerificationAction } from "./actions";
 
 export const metadata: Metadata = { title: "Panel" };
@@ -42,9 +44,10 @@ async function PanelContent() {
     include: { event: { select: { name: true, status: true, year: true, slug: true } } },
     orderBy: [{ event: { year: "desc" } }, { role: "asc" }],
   });
-  const [account, applications] = await Promise.all([
+  const [account, applications, attendance] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { emailVerifiedAt: true } }),
     listMyApplications(user.id),
+    myAttendance(user.id),
   ]);
 
   return (
@@ -93,6 +96,56 @@ async function PanelContent() {
             </SubmitButton>
           </ActionForm>
         </div>
+      )}
+
+      {attendance.length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="devam-baslik">
+          <h2 id="devam-baslik" className="text-lg font-medium">
+            Devam durumum
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {attendance.map((a) => {
+              const warn = a.risk.level === "below" || a.risk.level === "lost";
+              const pct = Math.round(a.summary.rate * 100);
+              const limit = Math.round(a.threshold * 100);
+              return (
+                <li
+                  key={a.event.slug}
+                  className={`flex flex-col gap-2 rounded-xl border p-4 ${
+                    warn
+                      ? "border-red-300 bg-red-50 dark:border-red-400/40 dark:bg-red-500/10"
+                      : a.risk.level === "near"
+                        ? "border-amber-300 bg-amber-50 dark:border-amber-400/40 dark:bg-amber-500/10"
+                        : "border-zinc-200 bg-white/70 dark:border-white/10 dark:bg-white/5"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Link href={`/etkinlik/${a.event.slug}/program`} className="font-medium hover:underline">
+                      {a.event.name}
+                    </Link>
+                    <span className="text-xs font-semibold">{ATTENDANCE_RISK_LABELS[a.risk.level]}</span>
+                  </div>
+                  {/* İlerleme çubuğu: dolu kısım devam oranı, dikey çizgi eşik. */}
+                  <div
+                    className="relative h-2.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10"
+                    role="img"
+                    aria-label={`Devam oranı yüzde ${pct}, eşik yüzde ${limit}`}
+                  >
+                    <div
+                      className={`h-full rounded-full ${warn ? "bg-red-500" : a.risk.level === "near" ? "bg-amber-500" : "bg-lime-500"}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                    <span aria-hidden className="absolute inset-y-0 w-0.5 bg-zinc-900 dark:bg-white" style={{ left: `${limit}%` }} />
+                  </div>
+                  <p className="text-sm text-zinc-700 dark:text-zinc-300">{a.message}</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Katıldığı {a.summary.attended} / biten {a.summary.held} oturum · mazeretli {a.summary.excused} · kalan {a.risk.upcoming}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {applications.length > 0 && (

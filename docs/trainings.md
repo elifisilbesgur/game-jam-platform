@@ -39,3 +39,23 @@ Her yoklama kaydı ve değişikliği `AttendanceChangeLog` tablosuna eski değer
 - Eşik etkinlik ayarlarından okunur (varsayılan %70).
 - Katılımcı kendi oranını program sayfasında görür; eşiğin altındaysa ya da eşiğe 10 puandan az kaldıysa uyarı gösterilir.
 - Organizatörün **Devam** sekmesinde herkesin oranı ve "koşulu karşılamayanlar" listesi vardır; bu liste sertifika kararında kullanılır.
+
+## Devamsızlık uyarısı
+
+Devam oranı kalan oturumlarla birlikte değerlendirilir (`attendanceRisk`, `modules/trainings/rules.ts`).
+Kalan oturumların hepsi mazeretsiz sayılır (en kötü durum):
+
+| Seviye | Anlamı | Gösterim |
+| --- | --- | --- |
+| Yeterli | Oran eşiğin en az 10 puan üstünde ve kalan oturumlarda pay var | Yeşil |
+| Sınırda | Eşikte ama 10 puandan yakın ya da kalan oturumların hepsine katılması gerekiyor | Sarı |
+| Eşiğin altında | Şu an eşiğin altında; kalan oturumların en az *k* tanesine katılırsa yetişir | Kırmızı |
+| Eşiğe ulaşamaz | Kalan oturumların hepsine katılsa da eşiğe ulaşamaz (ya da eğitimler bitti) | Koyu kırmızı |
+
+- **Katılımcı paneli** (`/panel`, "Devam durumum"): yayındaki her etkinlik için oran çubuğu, eşik çizgisi ve
+  ne yapması gerektiğini söyleyen açıklama (ör. "kalan 7 oturumun en az 6 tanesine katılmalısınız").
+- **Organizatör** (Devam sekmesi): her katılımcının seviyesi ve "Gerekli" sütunu (kalan oturumlardan kaç tanesi gerekli).
+- **Otomatik uyarı** (zamanlanmış iş, `sendAbsenceWarnings`): son 30 günde oturumu biten yayındaki etkinliklerde
+  "eşiğin altında" ya da "eşiğe ulaşamaz" seviyesindeki aktif katılımcılara uygulama içi bildirim ve e-posta
+  (`reminder.absence_warning` şablonu, E-postalar sekmesinden düzenlenebilir). Her seviye kişi başına bir kez
+  gönderilir (`ReminderLog`); durum "eşiğin altında"dan "ulaşamaz"a kötüleşirse ikinci uyarı gider.

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { loadManagedEvent } from "@/modules/events/guard";
+import { ATTENDANCE_RISK_LABELS, type AttendanceRiskLevel } from "@/modules/trainings/rules";
 import { attendanceOverview } from "@/modules/trainings/service";
 import { Loading, NoAccess, Section } from "../../ui";
 
@@ -15,7 +16,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { event, allowed } = await loadManagedEvent(slug);
   if (!allowed) return <NoAccess />;
-  const { threshold, rows, sessions } = await attendanceOverview(event.id);
+  const { threshold, rows, sessions, upcoming } = await attendanceOverview(event.id);
   const below = rows.filter((r) => !r.summary.meetsThreshold);
   const held = sessions.filter((s) => s.endsAt <= new Date()).length;
 
@@ -23,7 +24,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     <div className="flex flex-col gap-6">
       <Section
         title="Devam durumu"
-        description={`Eşik %${Math.round(threshold * 100)} (Ayarlar sekmesinden değiştirilir). Biten oturum: ${held}/${sessions.length}. "Var" ve "geç" katılım sayılır, mazeretli oturumlar hesaba katılmaz.`}
+        description={`Eşik %${Math.round(threshold * 100)} (Ayarlar sekmesinden değiştirilir). Biten oturum: ${held}/${sessions.length}. "Var" ve "geç" katılım sayılır, mazeretli oturumlar hesaba katılmaz. "Gerekli": eşiğe ulaşmak için kalan ${upcoming} oturumdan en az kaçına katılması gerektiği. Eşiğin altına düşen ya da artık ulaşamayacak katılımcıya otomatik uyarı gider.`}
       >
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-zinc-500">
@@ -32,6 +33,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
               <th className="py-1 pr-3">Katıldığı</th>
               <th className="py-1 pr-3">Mazeretli</th>
               <th className="py-1 pr-3">Oran</th>
+              <th className="py-1 pr-3">Gerekli</th>
               <th className="py-1 pr-3">Durum</th>
             </tr>
           </thead>
@@ -42,14 +44,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 <td className="py-1 pr-3">{r.summary.attended}/{r.summary.held}</td>
                 <td className="py-1 pr-3">{r.summary.excused}</td>
                 <td className="py-1 pr-3 tabular-nums">%{Math.round(r.summary.rate * 100)}</td>
+                <td className="py-1 pr-3 tabular-nums">{r.risk.minNeeded === null || r.risk.upcoming === 0 ? "—" : `${r.risk.minNeeded}/${r.risk.upcoming}`}</td>
                 <td className="py-1 pr-3">
-                  {!r.summary.meetsThreshold ? (
-                    <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Eşiğin altında</span>
-                  ) : r.summary.nearThreshold ? (
-                    <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Eşiğe yakın</span>
-                  ) : (
-                    <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs text-emerald-900">Yeterli</span>
-                  )}
+                  <RiskBadge level={r.risk.level} />
                 </td>
               </tr>
             ))}
@@ -73,4 +70,15 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       </Section>
     </div>
   );
+}
+
+const RISK_TONES: Record<AttendanceRiskLevel, string> = {
+  ok: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200",
+  near: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200",
+  below: "bg-red-100 text-red-800 dark:bg-red-400/15 dark:text-red-200",
+  lost: "bg-red-700 text-white dark:bg-red-500/80",
+};
+
+function RiskBadge({ level }: { level: AttendanceRiskLevel }) {
+  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${RISK_TONES[level]}`}>{ATTENDANCE_RISK_LABELS[level]}</span>;
 }
