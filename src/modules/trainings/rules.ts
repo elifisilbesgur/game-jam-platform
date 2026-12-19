@@ -65,6 +65,63 @@ export function summarizeAttendance(
   };
 }
 
+/** Devamsızlık riski: bugünkü oran ve kalan oturumlar birlikte değerlendirilir. */
+export type AttendanceRiskLevel = "ok" | "near" | "below" | "lost";
+
+export interface AttendanceRisk {
+  level: AttendanceRiskLevel;
+  /** Henüz bitmemiş oturum sayısı. */
+  upcoming: number;
+  /** Eşiğe ulaşmak için kalan oturumlardan en az kaçına katılmalı; ulaşılamıyorsa null. */
+  minNeeded: number | null;
+}
+
+/**
+ * Kalan oturumların hepsi mazeretsiz sayılır (en kötü durum). Seviyeler:
+ * - lost: kalan oturumların hepsine katılsa bile eşiğe ulaşamaz.
+ * - below: şu an eşiğin altında ama kalan oturumlarla yetişebilir.
+ * - near: eşikte ya da üstünde ama payı yok (eşiğe 10 puandan yakın ya da kalan oturumların hepsine katılması gerekiyor).
+ * - ok: rahat.
+ */
+export function attendanceRisk(summary: AttendanceSummary, upcoming: number, threshold: number): AttendanceRisk {
+  const counted = summary.held - summary.excused;
+  const total = counted + upcoming;
+  if (total === 0) return { level: "ok", upcoming, minNeeded: 0 };
+  // Kayan nokta hatasına karşı küçük pay: 0.7 × 10 = 7.000000000000001 gibi.
+  const needed = Math.max(0, Math.ceil(threshold * total - summary.attended - 1e-9));
+  if (needed > upcoming) return { level: "lost", upcoming, minNeeded: null };
+  if (!summary.meetsThreshold) return { level: "below", upcoming, minNeeded: needed };
+  if (summary.nearThreshold || (upcoming > 0 && needed === upcoming)) return { level: "near", upcoming, minNeeded: needed };
+  return { level: "ok", upcoming, minNeeded: needed };
+}
+
+export const ATTENDANCE_RISK_LABELS: Record<AttendanceRiskLevel, string> = {
+  ok: "Yeterli",
+  near: "Sınırda",
+  below: "Eşiğin altında",
+  lost: "Eşiğe ulaşamaz",
+};
+
+/** Katılımcıya gösterilen ve uyarı e-postasına yazılan açıklama. */
+export function attendanceRiskMessage(risk: AttendanceRisk, summary: AttendanceSummary, threshold: number): string {
+  const rate = `%${Math.round(summary.rate * 100)}`;
+  const limit = `%${Math.round(threshold * 100)}`;
+  switch (risk.level) {
+    case "lost":
+      return risk.upcoming === 0
+        ? `Eğitimler tamamlandı. Devam oranınız ${rate}; gereken ${limit}. Katılım belgesi için devam koşulu sağlanamadı. Mazeretiniz varsa organizasyon ekibine bildirin.`
+        : `Devam oranınız ${rate}; gereken ${limit}. Kalan ${risk.upcoming} oturumun hepsine katılsanız da eşiğe ulaşılamıyor, bu yüzden katılım belgesi koşulu sağlanamayacak. Mazeretiniz varsa organizasyon ekibine bildirin.`;
+    case "below":
+      return `Devam oranınız ${rate}; gereken ${limit}. Belge alabilmek için kalan ${risk.upcoming} oturumun en az ${risk.minNeeded} tanesine katılmalısınız.`;
+    case "near":
+      return risk.upcoming > 0 && risk.minNeeded === risk.upcoming
+        ? `Devam oranınız ${rate}; gereken ${limit}. Kalan ${risk.upcoming} oturumun hepsine katılmanız gerekiyor.`
+        : `Devam oranınız ${rate}; gereken ${limit}. Eşiğe yakınsınız, bir devamsızlık daha oranı düşürebilir.`;
+    case "ok":
+      return `Devam oranınız ${rate}; gereken ${limit}.`;
+  }
+}
+
 export const sessionSchema = z
   .object({
     title: z.string().trim().min(3, "Başlık en az 3 karakter olmalı.").max(150, "En fazla 150 karakter olabilir."),

@@ -4,6 +4,8 @@
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import { effectiveDeadline } from "@/modules/jam/rules";
+import { attendanceRiskMessage } from "@/modules/trainings/rules";
+import { attendanceOverview } from "@/modules/trainings/service";
 import { notify, queueTemplatedEmail } from "./service";
 import type { TemplateKey } from "./template";
 
@@ -26,16 +28,18 @@ async function remind(
   user: { id: string; email: string; name: string },
   event: { id: string; name: string },
   template: TemplateKey,
-  values: { baslik?: string; tarih?: string; link: string },
+  values: { baslik?: string; tarih?: string; mesaj?: string; link: string },
   appUrl: string,
 ) {
   if (!(await claim(key))) return 0;
   await prisma.$transaction(async (tx) => {
-    await notify(tx, [user.id], { eventId: event.id, title: values.baslik ?? event.name, body: values.tarih ? `Son tarih / zaman: ${values.tarih}` : "", link: values.link });
+    const body = values.mesaj ?? (values.tarih ? `Son tarih / zaman: ${values.tarih}` : "");
+    await notify(tx, [user.id], { eventId: event.id, title: values.baslik ?? event.name, body, link: values.link });
     await queueTemplatedEmail(tx, event.id, template, user, {
       etkinlik: event.name,
       baslik: values.baslik ?? "",
       tarih: values.tarih ?? "",
+      mesaj: values.mesaj ?? "",
       baglanti: `${appUrl}${values.link}`,
     });
   });
@@ -129,5 +133,40 @@ export async function sendReminders(appUrl: string, now: Date = new Date()): Pro
     }
   }
 
+  // 6) Devamsızlık uyarısı: son 30 günde oturumu biten yayındaki etkinliklerde, eşiğin altına düşen
+  //    ya da artık eşiğe ulaşamayacak katılımcılara. Her seviye kişi başına bir kez gönderilir;
+  //    durum "eşiğin altında"dan "ulaşamaz"a kötüleşirse ikinci bir uyarı gider.
+  sent += await sendAbsenceWarnings(appUrl, now);
+
+  return sent;
+}
+
+export async function sendAbsenceWarnings(appUrl: string, now: Date = new Date()): Promise<number> {
+  let sent = 0;
+  const events = await prisma.event.findMany({
+    where: { status: "PUBLISHED", trainings: { some: { endsAt: { lte: now, gt: new Date(now.getTime() - 30 * DAY) } } } },
+    select: { id: true, name: true },
+  });
+  for (const event of events) {
+    const { threshold, rows } = await attendanceOverview(event.id, now);
+    const userIds = rows.filter((r) => r.risk.level === "below" || r.risk.level === "lost").map((r) => r.user.id);
+    if (userIds.length === 0) continue;
+    const active = new Set((await prisma.user.findMany({ where: { id: { in: userIds }, isActive: true }, select: { id: true } })).map((u) => u.id));
+    for (const r of rows) {
+      if ((r.risk.level !== "below" && r.risk.level !== "lost") || !active.has(r.user.id)) continue;
+      sent += await remind(
+        `absence:${event.id}:${r.user.id}:${r.risk.level}`,
+        r.user,
+        event,
+        "reminder.absence_warning",
+        {
+          baslik: r.risk.level === "lost" ? "Devam koşulu sağlanamayacak" : "Devam oranınız eşiğin altında",
+          mesaj: attendanceRiskMessage(r.risk, r.summary, threshold),
+          link: "/panel",
+        },
+        appUrl,
+      );
+    }
+  }
   return sent;
 }

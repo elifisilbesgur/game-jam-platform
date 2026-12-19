@@ -50,6 +50,11 @@ export const TEMPLATE_DEFAULTS = {
     subject: "{{etkinlik}}: değerlendirmeniz bekleniyor",
     body: "Merhaba {{ad}},\n\nSize atanan oyunlardan onaylamadığınız değerlendirmeler var: {{baglanti}}",
   },
+  "reminder.absence_warning": {
+    label: "Uyarı: devamsızlık",
+    subject: "{{etkinlik}}: devam durumunuz",
+    body: "Merhaba {{ad}},\n\n{{mesaj}}\n\nDevam durumunuzu panelinizden takip edebilirsiniz: {{baglanti}}",
+  },
   "certificate.issued": {
     label: "Belge düzenlendi",
     subject: "{{etkinlik}}: belgeniz hazır",
