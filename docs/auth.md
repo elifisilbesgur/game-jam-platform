@@ -107,3 +107,16 @@ Organizasyon ekibinin geçici şifreyle oluşturduğu hesaplarda `mustChangePass
 | E-postadaki ad HTML olarak kaçışlanır | Kullanıcı adına yazılan kod e-postada çalışmaz. |
 
 Yerelde e-postalar gerçekten gönderilmez; Mailpit yakalar ve http://localhost:8025 adresinde gösterir.
+
+## Profil ve hesap durumu
+
+- **Profilim** (`/panel/profil`): kullanıcı ad soyad, telefon ve öğrenci numarasını düzenler. Telefon
+  boşluk ve tirelerden arındırılıp 10–15 rakam olarak saklanır; öğrenci numarası benzersizdir. E-posta
+  burada değişmez (doğrulama gerektirdiği için organizatör aracılığıyla). Her değişiklik işlem kaydına yazılır.
+- **Kullanıcılar** (`/yonetim/kullanicilar`, yalnızca sistem yöneticisi, `system.users.manage`): ad, e-posta
+  ya da öğrenci numarasıyla arama, aktif/pasif filtresi ve sayfa başına 20 kayıtla sunucu tarafında sayfalama.
+- **Pasifleştirme:** hesap giriş yapamaz, açık oturumları hemen kapanır, şifre sıfırlama e-postası almaz.
+  Başvuru, oyun, puan ve sertifika gibi veriler silinmez; hesap yeniden etkinleştirilebilir.
+  Kurallar (`modules/accounts/profile-rules.ts`): yönetici kendi hesabını pasifleştiremez ve sistemdeki son
+  aktif yönetici pasifleştirilemez. İki yöneticinin aynı anda birbirini kapatmaması için işlem, aktif
+  yönetici satırlarını kilitleyerek (`SELECT … FOR UPDATE`) yapılır.

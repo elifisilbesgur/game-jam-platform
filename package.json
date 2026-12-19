@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:unit": "vitest run tests/unit",
+    "test:unit": "vitest run --project unit",
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "prisma migrate dev",
     "postdb:migrate": "prisma generate",
@@ -18,7 +18,8 @@
     "docs:permissions": "tsx scripts/permission-matrix.ts",
     "postinstall": "prisma generate",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:integration": "vitest run --project integration"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",
