@@ -48,6 +48,8 @@ jobs:
     env:
       APP_URL: http://localhost:3000
       DATABASE_URL: postgresql://gamejam:gamejam_dev@localhost:5432/gamejam_test
+      # Entegrasyon testleri bu veritabanında çalışır (migrate deploy ile şema kurulur).
+      TEST_DATABASE_URL: postgresql://gamejam:gamejam_dev@localhost:5432/gamejam_test
       S3_ENDPOINT: http://localhost:9000
       S3_REGION: us-east-1
       S3_ACCESS_KEY: ci

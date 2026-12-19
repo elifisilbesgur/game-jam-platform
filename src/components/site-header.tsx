@@ -105,7 +105,8 @@ async function HeaderCountdown() {
   const target = countdownTarget(featured.phases, now);
   if (!target) return null;
   return (
-    <div className="hidden xl:block">
+    // Menüyle birlikte sığmadığı için yalnızca çok geniş ekranda; geri sayım ana sayfada ve etkinlik sayfasında da var.
+    <div className="hidden 2xl:block">
       <CountdownPill
         target={target.at.toISOString()}
         label={`${featured.name} · ${target.label}`}
@@ -149,11 +150,16 @@ async function UserLinks() {
       <Link href="/belgelerim" className={`${navLink} hidden sm:block`}>
         Belgelerim
       </Link>
+      {/* Dar ekranda yalnızca baş harf (yer kazanmak için); geniş ekranda ad. */}
       <Link
         href="/panel"
-        className="max-w-40 truncate rounded-md border border-violet-400/60 bg-violet-500/15 px-3 py-1.5 text-sm font-semibold text-violet-700 hover:bg-violet-500/25 dark:text-violet-100"
+        aria-label={`Panel: ${session.user.name}`}
+        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-400/60 bg-violet-500/15 text-sm font-semibold uppercase text-violet-700 hover:bg-violet-500/25 sm:size-auto sm:max-w-40 sm:rounded-md sm:px-3 sm:py-1.5 sm:normal-case dark:text-violet-100"
       >
-        {session.user.name}
+        <span aria-hidden className="sm:hidden">
+          {session.user.name.trim().charAt(0) || "?"}
+        </span>
+        <span className="hidden truncate sm:block">{session.user.name}</span>
       </Link>
     </>
   );

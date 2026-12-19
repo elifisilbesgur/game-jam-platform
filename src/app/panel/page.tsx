@@ -59,7 +59,13 @@ async function PanelContent() {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/panel/profil"
+            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          >
+            Profilim
+          </Link>
           <Link
             href="/sifre-degistir"
             className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
@@ -114,9 +120,14 @@ async function PanelContent() {
         </Link>
       )}
       {user.isSystemAdmin && (
-        <Link href="/yonetim/fakulteler" className="self-start text-sm font-medium hover:underline">
-          Fakülte ve bölüm listesi →
-        </Link>
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
+          <Link href="/yonetim/kullanicilar" className="text-sm font-medium hover:underline">
+            Kullanıcılar ve hesap durumu →
+          </Link>
+          <Link href="/yonetim/fakulteler" className="text-sm font-medium hover:underline">
+            Fakülte ve bölüm listesi →
+          </Link>
+        </div>
       )}
 
       <section className="flex flex-col gap-3">
