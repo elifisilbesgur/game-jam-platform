@@ -7,20 +7,34 @@ import { formatChange, formatPercent, type DistributionRow } from "@/modules/rep
 import { loadEventStats, loadYearComparison } from "@/modules/reports/service";
 import { Loading, NoAccess, Section } from "../../ui";
 
-export default function StatsPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/istatistik">) {
+export default function StatsPage({ params, searchParams }: PageProps<"/yonetim/etkinlikler/[slug]/istatistik">) {
   return (
     <Suspense fallback={<Loading />}>
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Content({ params }: { params: Promise<{ slug: string }> }) {
+/** Adres çubuğundaki ?alan= değeri; tanınmayan değer filtresiz sayılır. */
+const CATEGORY_FILTERS = { programci: "PROGRAMMER", tasarimci: "DESIGNER" } as const;
+
+async function Content({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { slug } = await params;
   const { event, actor, canDo } = await loadManagedEvent(slug);
   if (!canDo("reports.view")) return <NoAccess />;
+  const rawFilter = (await searchParams).alan;
+  const filterKey = typeof rawFilter === "string" && rawFilter in CATEGORY_FILTERS ? (rawFilter as keyof typeof CATEGORY_FILTERS) : null;
 
-  const [stats, years] = await Promise.all([loadEventStats(actor), loadYearComparison(actor)]);
+  const [stats, years] = await Promise.all([
+    loadEventStats(actor, new Date(), { category: filterKey ? CATEGORY_FILTERS[filterKey] : undefined }),
+    loadYearComparison(actor),
+  ]);
   const { applications: a, attendance: at, jam, payouts, budget } = stats;
   const base = `/yonetim/etkinlikler/${slug}`;
 
@@ -54,7 +68,29 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         />
       </dl>
 
-      <Section title="Başvurular" description={a.averageGpa === null ? undefined : `Başvuranların not ortalaması ortalaması: ${a.averageGpa.toFixed(2)}`}>
+      <Section
+        title={filterKey ? `Başvurular · ${filterKey === "programci" ? "Programcı" : "Tasarımcı"}` : "Başvurular"}
+        description={a.averageGpa === null ? undefined : `Başvuranların not ortalaması ortalaması: ${a.averageGpa.toFixed(2)}`}
+      >
+        <nav aria-label="Alana göre süz" className="-mt-1 mb-4 flex flex-wrap gap-2">
+          {(
+            [
+              [null, "Tümü"],
+              ["programci", "Programcı"],
+              ["tasarimci", "Tasarımcı"],
+            ] as const
+          ).map(([key, label]) => (
+            <Link
+              key={label}
+              href={key ? `${base}/istatistik?alan=${key}` : `${base}/istatistik`}
+              aria-current={filterKey === key ? "page" : undefined}
+              scroll={false}
+              className="rounded-full border border-zinc-300 px-3 py-1 text-sm transition-colors hover:bg-zinc-100 aria-[current=page]:border-lime-500 aria-[current=page]:bg-lime-300 aria-[current=page]:font-semibold aria-[current=page]:text-zinc-950 dark:border-zinc-700 dark:hover:bg-white/5"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
         <div className="grid gap-6 lg:grid-cols-2">
           <Chart title="Duruma göre" rows={a.byStatus}>
             <HBarChart data={a.byStatus.map((r) => ({ label: r.label, value: r.count }))} />
@@ -69,6 +105,29 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
             <VBarChart data={a.byCategory.map((r) => ({ label: r.label, value: r.count }))} />
           </Chart>
         </div>
+      </Section>
+
+      <Section
+        title="Tekrar başvurular"
+        description={`Başvuranlar, aynı öğrenci numarasıyla önceki yıllarda yaptıkları başvurulara göre gruplanır. ${
+          a.repeat.total ? `Başvuruların ${formatPercent(a.repeat.repeatRate)} kadarı (${a.repeat.repeat} kişi) daha önce de başvurmuş.` : ""
+        } Kabul oranı her grubun kendi içinde hesaplanır.`}
+      >
+        {a.repeat.total === 0 ? (
+          <Empty>Henüz başvuru yok.</Empty>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <h3 className="text-sm font-medium">Gruplara göre başvuru</h3>
+              <HBarChart data={a.repeat.rows.map((r) => ({ label: r.label, value: r.count }))} />
+            </div>
+            <DataTable
+              caption="Tekrar başvurular"
+              head={["Grup", "Başvuru", "Pay", "Kabul", "Kabul oranı"]}
+              rows={a.repeat.rows.map((r) => [r.label, r.count, `%${r.percent.toLocaleString("tr-TR")}`, r.accepted, formatPercent(r.acceptanceRate)])}
+            />
+          </div>
+        )}
       </Section>
 
       <Section
