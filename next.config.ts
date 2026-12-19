@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Sunucu yazılımını yanıt başlığında ilan etme.
+  poweredByHeader: false,
   partialPrefetching: true,
   agentRules: false,
   experimental: {
