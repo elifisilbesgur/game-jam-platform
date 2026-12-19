@@ -1022,7 +1022,12 @@ async function demoPhoto(title: string, color: string): Promise<Buffer> {
 async function seedGallery(users: Record<DemoKey, string>) {
   const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
   if ((await prisma.mediaPost.count({ where: { eventId: jam.id } })) > 0) return;
-  const album = await prisma.mediaAlbum.create({ data: { eventId: jam.id, name: "Jam 1. gün" } });
+  // Depolama çalışmıyorsa fotoğraflar eklenemez ama albüm kalır; tekrar çalıştırmada yeniden oluşturulmaz.
+  const album = await prisma.mediaAlbum.upsert({
+    where: { eventId_name: { eventId: jam.id, name: "Jam 1. gün" } },
+    update: {},
+    create: { eventId: jam.id, name: "Jam 1. gün" },
+  });
 
   const items = [
     { eventId: jam.id, title: "Açılış konuşması", color: "#0F766E", visibility: "PUBLIC" as const, author: users.organizer },
@@ -1148,6 +1153,28 @@ async function seedBudget(users: Record<DemoKey, string>) {
   }
 }
 
+/** Çalışma alanları: iki laboratuvar; takımlar dengeli dağıtılır, sonuncusu atanmamış bırakılır (demo için). */
+async function seedWorkspaces() {
+  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const labs = [
+    { name: "Bilgisayar Lab 1", location: "Mühendislik Fakültesi B blok, zemin kat", capacity: 8, notes: "Projeksiyon ve uzatma kabloları var." },
+    { name: "Bilgisayar Lab 2", location: "Mühendislik Fakültesi B blok, 1. kat", capacity: 6, notes: "" },
+  ];
+  const ids: string[] = [];
+  for (const lab of labs) {
+    const ws = await prisma.workspace.upsert({
+      where: { eventId_name: { eventId: jam.id, name: lab.name } },
+      update: {},
+      create: { eventId: jam.id, ...lab },
+    });
+    ids.push(ws.id);
+  }
+  const teams = await prisma.team.findMany({ where: { eventId: jam.id }, orderBy: { name: "asc" }, select: { id: true } });
+  for (const [i, t] of teams.slice(0, -1).entries()) {
+    await prisma.team.update({ where: { id: t.id }, data: { workspaceId: ids[i % ids.length] } });
+  }
+}
+
 async function main() {
   await seedFaculties();
   const users = await seedUsers();
@@ -1161,6 +1188,7 @@ async function main() {
   await seedNoticesArchiveCertificates(users);
   await seedGallery(users);
   await seedBudget(users);
+  await seedWorkspaces();
 
   console.log("Seed tamam:", {
     faculties: await prisma.faculty.count(),

@@ -13,6 +13,7 @@ import { CATEGORY_SHORT } from "@/modules/teams/rules";
 import { loadTeamWorkspace } from "@/modules/teams/service";
 import { loadEventMember } from "@/modules/trainings/guard";
 import { addDevlogAction, addTaskAction, assignTaskAction, openTicketAction, taskStatusAction, updateTeamAction } from "./actions";
+import { teamWorkspace } from "@/modules/workspaces/service";
 
 export const metadata: Metadata = { title: "Takım çalışma alanı" };
 
@@ -48,7 +49,7 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
   });
   const { team, isMember, canEdit } = workspace;
   // Yaratıcı girdiler yalnızca takım arkadaşlarına görünür; organizatör ve eğitmen göremez.
-  const inputs = isMember ? await teamCreativeInputs(event.id, actor.userId) : [];
+  const [inputs, room] = await Promise.all([isMember ? teamCreativeInputs(event.id, actor.userId) : Promise.resolve([]), teamWorkspace(team.id)]);
   const memberOptions = [{ value: "", label: "Atanmamış" }, ...team.members.map((m) => ({ value: m.userId, label: m.user.name }))];
 
   return (
@@ -74,6 +75,26 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
             <a href={team.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm underline">
               GitHub deposu
             </a>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-start gap-3 rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <span aria-hidden className="text-xl">
+          📍
+        </span>
+        <div className="text-sm">
+          <p className="font-medium">Çalışma alanı</p>
+          {room ? (
+            <>
+              <p>
+                {room.name}
+                {room.location && <span className="text-zinc-600 dark:text-zinc-400"> · {room.location}</span>}
+              </p>
+              {room.notes && <p className="text-zinc-600 dark:text-zinc-400">{room.notes}</p>}
+            </>
+          ) : (
+            <p className="text-zinc-600 dark:text-zinc-400">Henüz salon atanmadı; organizasyon ekibi jam öncesinde duyuracak.</p>
           )}
         </div>
       </div>

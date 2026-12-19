@@ -175,7 +175,7 @@ erDiagram
 | 3 | Sponsor, FaqItem |
 | 4 | ApplicationFormField, Application, ApplicationAnswer, ApplicationReview, Invitation, EmailMessage |
 | 5 | TrainingSession, TrainingStaff, Material, RateCard, Payout, PayoutAdjustment, AttendanceRecord, AttendanceQrToken, CreativeInput |
-| 6 | Team, TeamMember, TeamGenerationRun, JamTheme, Game, GameVersion, JudgingCriterion, JudgeScore, Award, PublicVote |
+| 6 | Team, TeamMember, TeamGenerationRun, Workspace, JamTheme, Game, GameVersion, JudgingCriterion, JudgeScore, Award, PublicVote |
 | 7 | Announcement, Notification, MediaPost, Certificate, BudgetItem, Expense, Equipment |
 
 ## Başvurular ve e-posta kuyruğu (Faz 4)
@@ -357,6 +357,8 @@ erDiagram
     TeamGenerationRun ||--o{ Team : "kurulan takımlar"
     Event ||--o{ Team : "takımlar"
     Team ||--o{ TeamMember : "üyeler"
+    Event ||--o{ Workspace : "çalışma alanları"
+    Workspace |o--o{ Team : "çalıştığı salon"
     User ||--o{ TeamMember : "üyelik"
     Event ||--o{ TeamChangeLog : "elle değişiklikler"
     Event ||--o| JamTheme : "tema"

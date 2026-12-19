@@ -20,6 +20,7 @@ const TABS = [
   { path: "/hakedis", label: "Hakediş" },
   { path: "/yaratici-girdiler", label: "Yaratıcı girdiler" },
   { path: "/takimlar", label: "Takımlar" },
+  { path: "/calisma-alanlari", label: "Çalışma alanları" },
   { path: "/jam", label: "Game Jam" },
   { path: "/teslimler", label: "Teslimler" },
   { path: "/juri", label: "Jüri ve sonuçlar" },
