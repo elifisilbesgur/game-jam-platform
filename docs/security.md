@@ -52,13 +52,15 @@ Next.js'in kendi dosyaları (`/_next/…`) ve herkese açık statik dosyalar dı
 
 ```
 default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';
-img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self';
+img-src 'self' data: blob: <S3 kökeni>; font-src 'self'; media-src 'self' blob: <S3 kökeni>; connect-src 'self';
 frame-src <GAMES_ORIGIN> https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self';
 object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 ```
 
-- Betik, stil, görsel, yazı tipi ve bağlantılar yalnızca uygulamanın kendi adresinden yüklenir. Yazı tipleri
-  ve görseller yerel sunulur; dış CDN yoktur.
+- Betik, stil, yazı tipi ve bağlantılar yalnızca uygulamanın kendi adresinden yüklenir; dış CDN yoktur.
+- Yüklenen görseller (galeri, kapak, fotoğraf) tarayıcıya 5 dakikalık imzalı adreslerle doğrudan dosya
+  deposundan gelir. Bu yüzden `S3_ENDPOINT` adresinin yalnızca kökeni (şema, alan adı, port) img-src ve
+  media-src'ye eklenir. Betik ve bağlantı izni verilmez.
 - Çerçeve olarak yalnızca ayrı oyun kökeni (HTML5 oyunlar) ve tanıtım videoları açılabilir.
 - `script-src 'unsafe-inline'`: Next.js sayfa başlatma verisini ve tema betiğini satır içi yazar. Nonce
   kullanmak her sayfayı istek başına çizmeyi gerektirir ve önbelleğe alınmış sayfaları devre dışı bırakır.
