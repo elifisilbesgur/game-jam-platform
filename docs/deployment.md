@@ -82,6 +82,14 @@ Hepsi başlangıçta doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 Rastgele gizli değer üretmek için: `openssl rand -base64 48`. Gizli değerler barındırma servisinin
 "environment / secrets" ayarına girilir. Depoya, imaja ya da istemci koduna girmez.
 
+## Önerilen kurulum: Render + Neon + Cloudflare R2
+
+Depodaki `render.yaml` iki servisi birlikte kurar: uygulama ve aynı imajdan oyun adresi. İkisi aynı
+ortam değişkeni grubunu kullanır; `QR_SECRET`, `GAME_TOKEN_SECRET` ve `CRON_SECRET` Render tarafından
+rastgele üretilir. Veritabanı Neon'da (PostgreSQL 17), dosyalar Cloudflare R2'de durur. Ücretsiz planda
+servis 15 dakika istek almazsa uyur; sonraki ilk açılış yaklaşık bir dakika sürer. Sunumdan önce adresi
+bir kez açmak yeterlidir.
+
 ## Canlıya alma adımları
 
 1. **Veritabanını** oluşturun ve bağlantı adresini alın.
