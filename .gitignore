@@ -43,3 +43,8 @@ next-env.d.ts
 /src/generated
 
 /src/generated/prisma
+
+# Test çıktıları (rapor docs/test-report.md olarak üretilir)
+/reports/
+/test-results/
+/playwright-report/
