@@ -1,6 +1,7 @@
 // Zamanlanmış işler. Canlı ortamda bir zamanlayıcı (ör. her 5 dakikada) bu adrese istek atar:
 //   Authorization: Bearer <CRON_SECRET>
 // - Süresi geçmiş hız sınırı sayaçlarını temizler.
+// - Saklama süresi dolan kişisel veriyi siler (transkript, iletişim, eski e-postalar; docs/data-retention.md).
 // - E-posta kuyruğundaki bekleyen ve başarısız e-postaları gönderir.
 // - Onay süresi dolan davetleri EXPIRED yapar ve yerine sıradaki yedeği çağırır.
 // - Açıklanma zamanı gelen jam temalarını katılımcılara e-postayla bildirir.
@@ -17,6 +18,7 @@ import { processThumbnails } from "@/modules/gallery/jobs";
 import { notifyRevealedThemes } from "@/modules/jam/service";
 import { sendReminders } from "@/modules/notify/reminders";
 import { publishDueAnnouncements } from "@/modules/notify/service";
+import { purgeExpiredData } from "@/modules/retention/service";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -34,5 +36,6 @@ export async function POST(request: Request) {
   const thumbnails = await processThumbnails();
   const emails = await sendQueuedEmails(smtpMailer, { limit: 100 });
   const rateLimitPruned = await pruneRateLimitHits();
-  return NextResponse.json({ rateLimitPruned, invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails });
+  const retention = await purgeExpiredData();
+  return NextResponse.json({ rateLimitPruned, retention, invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails });
 }

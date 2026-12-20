@@ -2,6 +2,7 @@
 
 import {
   CreateBucketCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
@@ -54,6 +55,11 @@ export async function putObject(bucket: FileBucket, key: string, body: Uint8Arra
   await s3().send(
     new PutObjectCommand({ Bucket: bucketName(bucket), Key: key, Body: body, ContentType: contentType }),
   );
+}
+
+/** Kovadan dosya siler. Dosya zaten yoksa hata vermez (S3 silmesi idempotenttir). */
+export async function deleteObject(bucket: FileBucket, key: string): Promise<void> {
+  await s3().send(new DeleteObjectCommand({ Bucket: bucketName(bucket), Key: key }));
 }
 
 /** Kovadan dosya okur (ör. sertifika arka planı); yoksa null. */

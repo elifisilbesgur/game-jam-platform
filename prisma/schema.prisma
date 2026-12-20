@@ -365,6 +365,8 @@ model FileObject {
 
   createdAt DateTime  @default(now())
   deletedAt DateTime?
+  /// Saklama işi dosyanın kendisini depodan sildiyse dolu; kayıt (ad, boyut, özet) denetim için kalır.
+  purgedAt  DateTime?
 
   themeLogos       EventTheme[] @relation("ThemeLogo")
   themeCovers      EventTheme[] @relation("ThemeCover")
@@ -384,6 +386,7 @@ model FileObject {
   sponsorLogos EventSponsor[] @relation("SponsorLogo")
   @@index([eventId])
   @@index([uploadedById])
+  @@index([deletedAt, purgedAt])
 }
 
 /// Kritik işlemlerin kaydı: kim, neyi, ne zaman, eski ve yeni değer.
@@ -531,6 +534,8 @@ model Application {
   transcriptFile   FileObject @relation("Transcript", fields: [transcriptFileId], references: [id], onDelete: Restrict)
   /// Organizatör transkripti inceleyip öğrenciliği onayladıysa dolu.
   studentVerifiedAt DateTime?
+  /// Saklama süresi dolunca transkript ve iletişim bilgisi silindiyse dolu (bkz. docs/data-retention.md).
+  personalDataPurgedAt DateTime?
 
   answers ApplicationAnswer[]
   reviews ApplicationReview[]

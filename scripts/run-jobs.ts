@@ -9,6 +9,7 @@ import { processThumbnails } from "../src/modules/gallery/jobs";
 import { notifyRevealedThemes } from "../src/modules/jam/service";
 import { sendReminders } from "../src/modules/notify/reminders";
 import { publishDueAnnouncements } from "../src/modules/notify/service";
+import { purgeExpiredData } from "../src/modules/retention/service";
 
 async function main() {
   console.log("Süresi dolan davetler:", await expireInvitations(appUrl()));
@@ -18,6 +19,7 @@ async function main() {
   console.log("Sertifika kuyruğu:", await processCertificateQueue(appUrl()));
   console.log("Küçük görsel üretildi:", await processThumbnails());
   console.log("E-posta kuyruğu:", await sendQueuedEmails(smtpMailer, { limit: 100 }));
+  console.log("Veri saklama:", await purgeExpiredData());
 }
 
 main()
