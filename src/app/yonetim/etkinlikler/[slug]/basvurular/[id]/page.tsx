@@ -58,7 +58,7 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
       <Section title={a.fullName} description={`${CATEGORY_LABELS[a.category]} · ${APPLICATION_STATUS_LABELS[a.status]}`}>
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <Item label="Öğrenci no" value={a.studentNumber} />
-          <Item label="Telefon" value={a.phone} />
+          <Item label="Telefon" value={a.personalDataPurgedAt ? "Silindi (saklama süresi doldu)" : a.phone} />
           <Item label="Fakülte / bölüm" value={`${a.faculty.name} — ${a.department.name}`} />
           <Item label="Sınıf / ortalama" value={`${a.grade}. sınıf · ${Number(a.gpa).toFixed(2)}`} />
           <Item label="Başvuru" value={formatDateTime(a.submittedAt)} />
@@ -90,10 +90,16 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
           ))}
 
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <a href={fileUrl(a.transcriptFileId)} target="_blank" rel="noopener noreferrer" className="font-medium underline">
-            Transkripti aç ({transcript?.originalName})
-          </a>
-          {canReview && (
+          {a.personalDataPurgedAt ? (
+            <p className="text-zinc-600 dark:text-zinc-400">
+              Saklama süresi dolduğu için transkript ve iletişim bilgisi {a.personalDataPurgedAt.toLocaleDateString("tr-TR")} tarihinde silindi.
+            </p>
+          ) : (
+            <a href={fileUrl(a.transcriptFileId)} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+              Transkripti aç ({transcript?.originalName})
+            </a>
+          )}
+          {canReview && !a.personalDataPurgedAt && (
             <ActionForm action={verifyStudentAction.bind(null, event.id, a.id, !a.studentVerifiedAt)} className="flex">
               <SubmitButton variant="secondary" pendingText="…">
                 {a.studentVerifiedAt ? "Öğrenci onayını kaldır" : "Transkripti inceledim, öğrenciliği onayla"}
