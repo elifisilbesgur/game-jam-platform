@@ -6,6 +6,7 @@ import { RoomBackdrop } from "@/components/rooms/room-backdrop";
 import { RoomExit } from "@/components/rooms/room-exit";
 import { fileUrl } from "@/lib/storage/files";
 import { archiveShelfTotals, archiveYears, latestWinners, listArchivedEvents } from "@/modules/archive/queries";
+import { readableTextOn } from "@/modules/events/theme";
 
 export const metadata: Metadata = { title: "Etkinlik arşivi" };
 
@@ -75,7 +76,8 @@ async function ShelfTotals() {
 }
 
 // Raftaki kitap sırtlarının renkleri ve boyları (süs kitaplar dâhil); sabit, her çizimde aynı.
-const SPINES = ["#7c6cf0", "#e0645c", "#3fa7a0", "#e8b04a", "#5b8def", "#c46fd6", "#5fb36b", "#d9825b"];
+// Her renk beyaz ya da koyu yazıyla en az 4,5:1 kontrast verir (yazı rengi readableTextOn ile seçilir).
+const SPINES = ["#5b4bd1", "#c2413a", "#1f7a74", "#e8b04a", "#3a6fd8", "#9b48b3", "#2f7a3c", "#ad532c"];
 const HEIGHTS = [88, 76, 94, 70, 84, 90, 74, 80, 92, 72, 86, 78];
 
 function shelfHref(year: number | undefined, q: string) {
@@ -105,10 +107,11 @@ function YearShelf({ years, current, q }: { years: number[]; current?: number; q
             href={shelfHref(y, q)}
             aria-current={current === y ? "true" : undefined}
             aria-label={`${y} yılı`}
-            className="shelf-book relative flex w-10 shrink-0 items-center justify-center rounded-t-sm border-x border-t border-black/20 text-white"
+            className="shelf-book relative flex w-10 shrink-0 items-center justify-center rounded-t-sm border-x border-t border-black/20"
             style={{
               height: HEIGHTS[i % HEIGHTS.length],
               backgroundColor: SPINES[i % SPINES.length],
+              color: readableTextOn(SPINES[i % SPINES.length]!),
             }}
           >
             <span aria-hidden className="absolute inset-x-0 top-2 h-0.5 bg-white/40" />

@@ -16,6 +16,7 @@ import {
   fontStack,
   layoutFromOrder,
   parseHomeLayout,
+  readableTextOn,
   themeContrastWarnings,
 } from "@/modules/events/theme";
 
@@ -145,8 +146,18 @@ describe("tema", () => {
 
   it("okunmayacak renklerde uyarı verir", () => {
     expect(themeContrastWarnings("#6D28D9", "#F59E0B")).toEqual([]);
-    expect(themeContrastWarnings("#FDE68A", "#F59E0B")).toHaveLength(1);
-    expect(themeContrastWarnings("#FDE68A", "#1F2937")).toHaveLength(2);
+    // Yazı rengi renge göre seçildiği için açık ya da koyu renkler okunur kalır.
+    expect(themeContrastWarnings("#FDE68A", "#1F2937")).toEqual([]);
+    // Orta tonlarda (ne beyaz ne koyu yazı 4,5:1 vermez) uyarı çıkar.
+    expect(themeContrastWarnings("#808080", "#F59E0B")).toHaveLength(1);
+    expect(themeContrastWarnings("#7F7F7F", "#7A7A7A")).toHaveLength(2);
+    expect(readableTextOn("#E11D48")).toBe("#FFFFFF");
+    expect(readableTextOn("#FACC15")).toBe("#111827");
+    expect(readableTextOn("geçersiz")).toBe("#111827");
+    // Arşiv rafındaki kitap sırtı renkleri (src/app/arsiv/page.tsx) seçilen yazı rengiyle AA kontrastı verir.
+    for (const c of ["#5b4bd1", "#c2413a", "#1f7a74", "#e8b04a", "#3a6fd8", "#9b48b3", "#2f7a3c", "#ad532c"]) {
+      expect(contrastRatio(c, readableTextOn(c))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("ana sayfa düzenini sıra numaralarından üretir; 0 gizler", () => {

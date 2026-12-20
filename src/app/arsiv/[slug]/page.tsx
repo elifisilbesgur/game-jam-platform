@@ -12,7 +12,7 @@ import { resolveEventTheme } from "@/modules/archive/rules";
 import { archiveDetail, archiveStats } from "@/modules/archive/queries";
 import { ROLE_LABELS } from "@/modules/events/labels";
 import { PHASE_LABELS, PHASE_ORDER } from "@/modules/events/phases";
-import { fontStack, TEXT_ON_PRIMARY } from "@/modules/events/theme";
+import { fontStack, readableTextOn } from "@/modules/events/theme";
 import { publicPhotos } from "@/modules/gallery/jobs";
 import { areResultsVisible } from "@/modules/jury/rules";
 import { computeResults, resultsAt } from "@/modules/jury/service";
@@ -51,7 +51,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const theme = resolveEventTheme(event, event.activeTheme ? [event.activeTheme] : []);
   const style = {
     "--primary": theme?.primaryColor ?? "#18181B",
-    "--on-primary": TEXT_ON_PRIMARY,
+    "--on-primary": readableTextOn(theme?.primaryColor ?? "#18181B"),
     "--font-heading": fontStack(theme?.fontFamily ?? "Inter"),
   } as CSSProperties;
   const people = (role: string) => event.roleAssignments.filter((r) => r.role === role).map((r) => r.user.name);

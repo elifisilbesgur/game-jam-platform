@@ -14,8 +14,7 @@ import { getEventBySlug, getEventPageData } from "@/modules/events/queries";
 import {
   fontStack,
   parseHomeLayout,
-  TEXT_ON_PRIMARY,
-  TEXT_ON_SECONDARY,
+  readableTextOn,
   type HomeBlock,
 } from "@/modules/events/theme";
 import { fileUrl } from "@/lib/storage/files";
@@ -70,8 +69,8 @@ async function EventHome({
   const style = {
     "--primary": primary,
     "--secondary": secondary,
-    "--on-primary": TEXT_ON_PRIMARY,
-    "--on-secondary": TEXT_ON_SECONDARY,
+    "--on-primary": readableTextOn(primary),
+    "--on-secondary": readableTextOn(secondary),
     "--font-heading": fontStack(theme?.fontFamily ?? "Inter"),
   } as CSSProperties;
 

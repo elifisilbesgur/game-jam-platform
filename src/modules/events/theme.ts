@@ -71,23 +71,40 @@ export function contrastRatio(a: string, b: string): number {
 
 /** Normal metin için WCAG AA en düşük oranı. */
 export const MIN_CONTRAST = 4.5;
-export const TEXT_ON_PRIMARY = "#FFFFFF";
-export const TEXT_ON_SECONDARY = "#111827";
+export const LIGHT_TEXT = "#FFFFFF";
+export const DARK_TEXT = "#111827";
 
-/** Tema renkleri okunabilir değilse uyarı mesajları döner. */
+/**
+ * Renk üzerinde en okunaklı yazı rengi: beyaz ya da koyu, kontrastı yüksek olan.
+ * Organizatör hangi rengi seçerse seçsin tema rengi üzerindeki metin okunur kalır (WCAG AA).
+ */
+export function readableTextOn(background: string): string {
+  if (!HEX_COLOR.test(background)) return DARK_TEXT;
+  return contrastRatio(background, LIGHT_TEXT) >= contrastRatio(background, DARK_TEXT) ? LIGHT_TEXT : DARK_TEXT;
+}
+
+/** Eski adlar (yazı rengi artık renge göre seçilir; bkz. readableTextOn). */
+export const TEXT_ON_PRIMARY = LIGHT_TEXT;
+export const TEXT_ON_SECONDARY = DARK_TEXT;
+
+/**
+ * Tema renkleri okunabilir değilse uyarı mesajları döner. Yazı rengi otomatik seçildiği için uyarı yalnızca
+ * renk ne beyaz ne koyu yazıyla yeterli kontrast veremiyorsa (orta tonlar) çıkar.
+ */
 export function themeContrastWarnings(primary: string, secondary: string): string[] {
   const warnings: string[] = [];
   if (!HEX_COLOR.test(primary) || !HEX_COLOR.test(secondary)) return warnings;
-  const p = contrastRatio(primary, TEXT_ON_PRIMARY);
+  const best = (c: string) => contrastRatio(c, readableTextOn(c));
+  const p = best(primary);
   if (p < MIN_CONTRAST) {
     warnings.push(
-      `Ana renk üzerindeki beyaz yazı zor okunur (oran ${p.toFixed(1)}:1, en az ${MIN_CONTRAST}:1 olmalı). Daha koyu bir ana renk seçin.`,
+      `Ana renk üzerindeki yazı zor okunur (en iyi oran ${p.toFixed(1)}:1, en az ${MIN_CONTRAST}:1 olmalı). Daha koyu ya da daha açık bir ana renk seçin.`,
     );
   }
-  const s = contrastRatio(secondary, TEXT_ON_SECONDARY);
+  const s = best(secondary);
   if (s < MIN_CONTRAST) {
     warnings.push(
-      `İkincil renk üzerindeki koyu yazı zor okunur (oran ${s.toFixed(1)}:1, en az ${MIN_CONTRAST}:1 olmalı). Daha açık bir ikincil renk seçin.`,
+      `İkincil renk üzerindeki yazı zor okunur (en iyi oran ${s.toFixed(1)}:1, en az ${MIN_CONTRAST}:1 olmalı). Daha koyu ya da daha açık bir ikincil renk seçin.`,
     );
   }
   return warnings;
