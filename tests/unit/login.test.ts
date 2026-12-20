@@ -202,9 +202,17 @@ describe("giriş formu doğrulaması", () => {
 });
 
 describe("istemci IP adresi", () => {
-  it("X-Forwarded-For başlığındaki ilk adresi alır", () => {
-    const h = new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" });
+  it("vekil sunucunun eklediği en sağdaki adresi alır; istemcinin uydurduğu adresler yok sayılır", () => {
+    // İstemci "1.2.3.4" yazdı, vekil sunucu gerçek adresi (203.0.113.7) sona ekledi.
+    const h = new Headers({ "x-forwarded-for": "1.2.3.4, 203.0.113.7" });
     expect(getClientIp(h)).toBe("203.0.113.7");
+    // Her denemede farklı sahte adres yazmak sonucu değiştirmez (IP başına giriş sınırı atlatılamaz).
+    expect(getClientIp(new Headers({ "x-forwarded-for": "9.9.9.9, 203.0.113.7" }))).toBe("203.0.113.7");
+  });
+
+  it("başlık tek adresse onu, yoksa X-Real-IP'yi alır", () => {
+    expect(getClientIp(new Headers({ "x-forwarded-for": "203.0.113.7" }))).toBe("203.0.113.7");
+    expect(getClientIp(new Headers({ "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
   });
 
   it("başlık yoksa null döner", () => {
