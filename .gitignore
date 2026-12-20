@@ -48,3 +48,6 @@ next-env.d.ts
 /reports/
 /test-results/
 /playwright-report/
+
+# Yedekler kişisel veri içerir; depoya eklenmez.
+/backups/

@@ -144,6 +144,12 @@ jobs:
           npm run start -- -p 3000 > /tmp/server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 2; done
           npm run test:perf
+      - name: Yedekleme ve geri yükleme denemesi
+        run: |
+          npm run backup -- --out /tmp/yedek
+          npm run restore -- /tmp/yedek --verify-only
+          PGPASSWORD=gamejam_dev psql -h localhost -U gamejam -d gamejam -c "CREATE DATABASE gamejam_restore"
+          DATABASE_URL=postgresql://gamejam:gamejam_dev@localhost:5432/gamejam_restore npm run restore -- /tmp/yedek --confirm
       - name: Test raporu
         if: always()
         run: |
