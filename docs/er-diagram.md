@@ -1,6 +1,6 @@
 # Veri modeli (ER diyagramı)
 
-Bu belge veritabanının çekirdeğini gösterir. Diğer modüllerin tabloları (başvuru, eğitim, takım, oyun, jüri, sertifika, bütçe) kendi fazlarında bu çekirdeğe eklenir ve diyagram her fazda güncellenir.
+Bu belge veritabanının bütün tablolarını modül modül gösterir: önce çekirdek (kimlik, etkinlik, ayarlar), sonra başvuru, eğitim, hakediş, takım ve jam, oyun, jüri, bildirim, galeri ve bütçe. Şemanın kendisi `prisma/schema.prisma`, değiştirilemezlik tetikleyicileri `prisma/sql/` altındadır.
 
 ## Çekirdek: kimlik, etkinlik, ayarlar
 
@@ -168,15 +168,14 @@ erDiagram
 | `AuditLog` genel tablo, eski ve yeni değer JSON | Kabul, ödeme onayı, puan ve yoklama değişikliği gibi tüm kritik işlemler tek yerde izlenir. |
 | Silme yerine durum alanları (`status`, `isActive`, `usedAt`) | Geçmiş etkinliklerin verisi bozulmaz. |
 
-## Sonraki fazlarda eklenecek tablolar
+## Veri saklama alanları
 
-| Faz | Tablolar |
-| --- | --- |
-| 3 | Sponsor, FaqItem |
-| 4 | ApplicationFormField, Application, ApplicationAnswer, ApplicationReview, Invitation, EmailMessage |
-| 5 | TrainingSession, TrainingStaff, Material, RateCard, Payout, PayoutAdjustment, AttendanceRecord, AttendanceQrToken, CreativeInput |
-| 6 | Team, TeamMember, TeamGenerationRun, Workspace, JamTheme, Game, GameVersion, JudgingCriterion, JudgeScore, Award, PublicVote |
-| 7 | Announcement, Notification, MediaPost, Certificate, BudgetItem, Expense, Equipment |
+Saklama süresi dolan kişisel veri silinirken kayıtlar silinmez, işaretlenir ([data-retention.md](data-retention.md)):
+
+| Tablo | Alan | Anlamı |
+| --- | --- | --- |
+| `FileObject` | `purgedAt` | Dosyanın kendisi depodan silindi; ad, boyut ve özet denetim için kaldı. `(deletedAt, purgedAt)` indeksli. |
+| `Application` | `personalDataPurgedAt` | Transkript ve telefon silindi; ad, öğrenci numarası ve karar kaldı (önceki ret kuralı, KT-03). |
 
 ## Başvurular ve e-posta kuyruğu (Faz 4)
 

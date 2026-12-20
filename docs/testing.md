@@ -29,6 +29,10 @@ aynı anda beşer sürüm yükler. Hiçbir kaydın kaybolmadığı ya da mükerr
 sürüm yüklemede kilit tutan işlemin ikinci bir veritabanı bağlantısı beklediği bir hatayı ortaya çıkardı.
 Yük altında bağlantı havuzu tükeniyordu; düzeltildi (`getJamTiming` artık işlemin kendi bağlantısını kullanır).
 
+**Veri saklama ve yedek** testleri: `tests/integration/retention.test.ts` saklama süresi dolan verinin
+silindiğini, korunması gerekenin kaldığını ve depo kesintisinde işin yarım bırakmadığını sınar. Yedekleme
+ve geri yükleme CI'da her gönderimde tatbik edilir ([backup.md](backup.md)).
+
 **Uçtan uca testler** örnek veriyle kurulmuş uygulamada gerçek tarayıcıda çalışır. Kapsadıkları:
 - giriş ve çıkış, geçici şifreyle zorunlu şifre değişikliği (KT-05);
 - başkasının transkriptine ve yetkisiz etkinliğe erişim (KT-06, KT-07), başkasının ücreti (KT-18);
