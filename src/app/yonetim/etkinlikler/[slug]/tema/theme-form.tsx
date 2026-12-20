@@ -12,8 +12,7 @@ import {
   HEX_COLOR,
   HOME_BLOCK_IDS,
   HOME_BLOCKS,
-  TEXT_ON_PRIMARY,
-  TEXT_ON_SECONDARY,
+  readableTextOn,
   themeContrastWarnings,
   type HomeBlock,
 } from "@/modules/events/theme";
@@ -63,11 +62,11 @@ export function ThemeForm({
           <div className="flex flex-wrap items-center gap-3">
             <span
               className="rounded-md px-4 py-2 text-lg font-semibold"
-              style={{ backgroundColor: primary, color: TEXT_ON_PRIMARY, fontFamily: fontStack(font) }}
+              style={{ backgroundColor: primary, color: readableTextOn(primary), fontFamily: fontStack(font) }}
             >
               Oyun Geliştirme Kampı
             </span>
-            <span className="rounded-md px-3 py-1 text-sm font-medium" style={{ backgroundColor: secondary, color: TEXT_ON_SECONDARY }}>
+            <span className="rounded-md px-3 py-1 text-sm font-medium" style={{ backgroundColor: secondary, color: readableTextOn(secondary) }}>
               Başvurular açık
             </span>
           </div>

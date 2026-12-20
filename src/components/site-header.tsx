@@ -25,7 +25,9 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[color-mix(in_oklab,var(--background)_82%,transparent)] backdrop-blur-md dark:border-white/10">
       <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md" aria-label="BAÜN Game Jam ana sayfa">
+        {/* Bağlantının adı görünen yazıdan oluşur (sesli komutla "BAÜN Game Jam" denince bulunur); yazı gizliyken ekran okuyucuya ayrı ad. */}
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md">
+          <span className="sr-only min-[420px]:hidden">BAÜN Game Jam ana sayfa</span>
           <BrandLockup />
           <span className="hidden flex-col leading-none min-[420px]:flex">
             <span className="font-display text-xl font-semibold uppercase leading-none tracking-wide text-zinc-900 dark:text-white">BAÜN Game Jam</span>
