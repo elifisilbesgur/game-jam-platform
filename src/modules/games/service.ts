@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { audit, auditData } from "@/lib/audit";
 import { can, type EventActor } from "@/lib/authz/permissions";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { isFilled, storeUpload } from "@/lib/storage/files";
@@ -16,8 +17,8 @@ import { effectiveFinalVersion, isLocked, submissionWindow } from "./rules";
 
 const MAX_SCREENSHOTS = 6;
 
-export async function submissionState(eventId: string, now: Date = new Date()) {
-  const timing = await getJamTiming(eventId);
+export async function submissionState(eventId: string, now: Date = new Date(), db: Prisma.TransactionClient = prisma) {
+  const timing = await getJamTiming(eventId, db);
   return { timing, window: submissionWindow(timing.startsAt, timing.deadline, now) };
 }
 
@@ -160,7 +161,8 @@ async function createVersion(
     await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`;
     const game = await tx.game.findUniqueOrThrow({ where: { id: gameId } });
     if (isLocked(game.status)) throw new ConflictError("Jüriye gidecek sürüm kesinleşti; yeni sürüm eklenemez.");
-    const { window } = await submissionState(actor.eventId);
+    // Süre, kilidi tutan işlemin kendi bağlantısıyla yeniden okunur.
+    const { window } = await submissionState(actor.eventId, new Date(), tx);
     if (!window.open) throw new ConflictError(window.message);
     const last = await tx.gameVersion.findFirst({ where: { gameId }, orderBy: { number: "desc" }, select: { number: true } });
     const version = await tx.gameVersion.create({

@@ -4,16 +4,19 @@ import { audit } from "@/lib/audit";
 import { can, type EventActor } from "@/lib/authz/permissions";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { effectiveDeadline, themeForViewer } from "./rules";
 
-export async function getJamTiming(eventId: string) {
-  const [competition, settings] = await Promise.all([
-    prisma.eventPhase.findUnique({ where: { eventId_type: { eventId, type: "COMPETITION" } } }),
-    prisma.eventSettings.findUnique({ where: { eventId }, select: { extendedDeadline: true } }),
-  ]);
+/**
+ * Jam başlangıcı ve geçerli son tarih. İşlem (transaction) içinden çağrılırken işlemin kendi istemcisi verilir;
+ * kilit tutan bir işlem havuzdan ikinci bir bağlantı beklemesin (yük altında havuz tükenir).
+ */
+export async function getJamTiming(eventId: string, db: Prisma.TransactionClient = prisma) {
+  const competition = await db.eventPhase.findUnique({ where: { eventId_type: { eventId, type: "COMPETITION" } } });
+  const settings = await db.eventSettings.findUnique({ where: { eventId }, select: { extendedDeadline: true } });
   const extended = settings?.extendedDeadline ?? null;
   return {
     startsAt: competition?.startsAt ?? null,
