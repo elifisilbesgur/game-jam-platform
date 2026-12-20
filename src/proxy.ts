@@ -8,7 +8,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth/constants";
 import { clientIp, createRequestLimiter, REQUEST_LIMITS, requestKind } from "@/lib/request-limit";
-import { securityHeaders } from "@/lib/security-headers";
+import { securityHeaders, storageOriginFrom } from "@/lib/security-headers";
 import { appUrl } from "@/lib/app-url";
 import { gamesOrigin } from "@/modules/games/origin";
 
@@ -18,6 +18,7 @@ const limiter = createRequestLimiter();
 function headersFor(): Record<string, string> {
   return securityHeaders({
     gamesOrigin: gamesOrigin(),
+    storageOrigin: storageOriginFrom(process.env.S3_ENDPOINT),
     https: appUrl().startsWith("https://"),
     dev: process.env.NODE_ENV === "development",
   });

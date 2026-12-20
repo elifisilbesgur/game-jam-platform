@@ -9,6 +9,11 @@
 export interface SecurityHeaderOptions {
   /** Oyunların sunulduğu ayrı köken (iframe kaynağı). */
   gamesOrigin: string;
+  /**
+   * Dosya deposunun (S3) kökeni. Fotoğraf, kapak ve galeri görselleri tarayıcıya kısa ömürlü imzalı
+   * adreslerle doğrudan depodan gelir; bu köken img-src ve media-src'ye eklenir. Yoksa yalnızca 'self'.
+   */
+  storageOrigin?: string | null;
   /** Uygulama https üzerinden mi yayında? (HSTS ve upgrade-insecure-requests yalnızca o zaman.) */
   https: boolean;
   /** Geliştirme sunucusu: React'in hata ayıklama betikleri için eval ve canlı yenileme bağlantısı gerekir. */
@@ -23,9 +28,9 @@ export function contentSecurityPolicy(o: SecurityHeaderOptions): string {
     ["default-src", ["'self'"]],
     ["script-src", ["'self'", "'unsafe-inline'", ...(o.dev ? ["'unsafe-eval'"] : [])]],
     ["style-src", ["'self'", "'unsafe-inline'"]],
-    ["img-src", ["'self'", "data:", "blob:"]],
+    ["img-src", ["'self'", "data:", "blob:", ...(o.storageOrigin ? [o.storageOrigin] : [])]],
     ["font-src", ["'self'"]],
-    ["media-src", ["'self'", "blob:"]],
+    ["media-src", ["'self'", "blob:", ...(o.storageOrigin ? [o.storageOrigin] : [])]],
     ["connect-src", ["'self'", ...(o.dev ? ["ws:", "wss:"] : [])]],
     ["frame-src", [o.gamesOrigin, VIDEO_EMBED_ORIGIN]],
     ["worker-src", ["'self'", "blob:"]],
@@ -38,6 +43,17 @@ export function contentSecurityPolicy(o: SecurityHeaderOptions): string {
   const parts = directives.map(([name, values]) => `${name} ${[...new Set(values)].join(" ")}`);
   if (o.https) parts.push("upgrade-insecure-requests");
   return parts.join("; ");
+}
+
+/** S3_ENDPOINT adresinden yalnızca köken (şema + alan adı + port); geçersizse null. */
+export function storageOriginFrom(endpoint: string | undefined): string | null {
+  if (!endpoint) return null;
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
+  } catch {
+    return null;
+  }
 }
 
 export function securityHeaders(o: SecurityHeaderOptions): Record<string, string> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clientIp, createRequestLimiter, requestKind } from "@/lib/request-limit";
-import { contentSecurityPolicy, securityHeaders } from "@/lib/security-headers";
+import { contentSecurityPolicy, securityHeaders, storageOriginFrom } from "@/lib/security-headers";
 
 const base = { gamesOrigin: "https://oyun.example.org", https: true, dev: false };
 
@@ -79,5 +79,23 @@ describe("genel istek sınırı", () => {
     expect(clientIp(new Headers({ "x-forwarded-for": "203.0.113.9" }))).toBe("203.0.113.9");
     expect(clientIp(new Headers({ "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
     expect(clientIp(new Headers())).toBe("unknown");
+  });
+});
+
+describe("dosya deposu kökeni", () => {
+  it("imzalı görsel adresleri için depo kökenine izin verilir, yol ve sorgu atılır", () => {
+    expect(storageOriginFrom("http://localhost:9000")).toBe("http://localhost:9000");
+    expect(storageOriginFrom("https://abc.r2.cloudflarestorage.com/kova?x=1")).toBe("https://abc.r2.cloudflarestorage.com");
+    expect(storageOriginFrom("ftp://depo.local")).toBeNull();
+    expect(storageOriginFrom("gecersiz")).toBeNull();
+    expect(storageOriginFrom(undefined)).toBeNull();
+  });
+
+  it("depo kökeni yalnızca img-src ve media-src'ye eklenir", () => {
+    const csp = contentSecurityPolicy({ gamesOrigin: "https://oyun.example.org", https: true, dev: false, storageOrigin: "https://depo.example.org" });
+    expect(csp).toContain("img-src 'self' data: blob: https://depo.example.org");
+    expect(csp).toContain("media-src 'self' blob: https://depo.example.org");
+    expect(csp).toMatch(/script-src 'self' 'unsafe-inline'(;|$)/);
+    expect(csp).toContain("connect-src 'self';");
   });
 });
