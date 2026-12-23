@@ -52,7 +52,7 @@ E-posta gönderimi iş kaydından ayrıdır:
 
 1. İşlem (ör. başvuru) ve e-posta aynı transaction içinde kaydedilir; e-posta `EmailMessage` tablosuna `PENDING` olarak yazılır.
 2. Cevap kullanıcıya döndükten hemen sonra kuyruk işlenir (`after()`).
-3. SMTP hata verirse başvuru kaydı etkilenmez. E-posta `FAILED` olur, hata mesajı saklanır ve 1, 4, 16, 64 dakika gibi artan aralıklarla yeniden denenir (en fazla 5 deneme).
+3. SMTP hata verirse başvuru kaydı etkilenmez. E-posta `FAILED` olur, hata mesajı saklanır ve 1, 4, 16, 64 dakika gibi artan aralıklarla yeniden denenir (en fazla 5 deneme). Sunucu gönderim sırasında kapanırsa e-posta `SENDING` durumunda kalır; 15 dakika sonra yarım kalmış sayılır ve yeniden denenir.
 4. Bir e-posta önce koşullu güncellemeyle `SENDING` durumuna alınır; iki işlem aynı anda çalışsa bile aynı e-posta iki kez gönderilmez.
 5. Zamanlanmış iş: canlı ortamda bir zamanlayıcı `POST /api/cron/jobs` adresine `Authorization: Bearer <CRON_SECRET>` başlığıyla istek atar. Yerelde `npm run jobs:run` ile elle çalıştırılır.
 

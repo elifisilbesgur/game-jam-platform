@@ -3,6 +3,7 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import { Pager } from "@/components/pager";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
+import { canResendEmail } from "@/lib/mail/queue";
 import { PAGE_PARAM, pageHref, pageWindow, parsePage } from "@/lib/pagination";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { Loading, NoAccess, Section } from "../../ui";
@@ -53,7 +54,7 @@ async function Content({
   return (
     <Section
       title="E-posta gönderim durumu"
-      description={`Başarısız e-postalar otomatik olarak yeniden denenir (en fazla 5 kez). ${failed} başarısız e-posta var.`}
+      description={`Başarısız ve gönderimi yarım kalan e-postalar otomatik olarak yeniden denenir (en fazla 5 kez). ${failed} başarısız e-posta var.`}
     >
       <table className="w-full text-left text-sm">
         <thead className="text-xs text-zinc-500">
@@ -79,7 +80,7 @@ async function Content({
               </td>
               <td className="py-2 pr-3">{e.attempts}</td>
               <td className="py-2 pr-3">
-                {canResend && (e.status === "FAILED" || e.status === "SENT") && (
+                {canResend && canResendEmail(e) && (
                   <ActionForm action={resendEmailAction.bind(null, event.id, e.id)} className="flex">
                     <SubmitButton variant="secondary" pendingText="…">
                       Yeniden gönder

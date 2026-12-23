@@ -3,6 +3,7 @@ import { ActionForm, Field, SubmitButton } from "@/components/form";
 import { prisma } from "@/lib/db";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { DEFAULT_EMAIL_DOMAIN } from "@/modules/events/service";
+import { DEFAULT_CHECK_IN } from "@/modules/trainings/rules";
 import { Loading, NoAccess, ReadOnlyNotice, Section } from "../../ui";
 import { updateSettingsAction } from "../actions";
 
@@ -33,6 +34,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     disagreementThreshold: s?.disagreementThreshold ?? 20,
     inviteResponseDays: s?.inviteResponseDays ?? 3,
     attendancePercent: s ? Math.round(Number(s.attendanceThreshold) * 100) : 70,
+    lateAfterMinutes: s?.lateAfterMinutes ?? DEFAULT_CHECK_IN.lateAfterMinutes,
+    checkInBeforeMinutes: s?.checkInBeforeMinutes ?? DEFAULT_CHECK_IN.checkInBeforeMinutes,
+    checkInAfterMinutes: s?.checkInAfterMinutes ?? DEFAULT_CHECK_IN.checkInAfterMinutes,
     teamCount: s?.teamCount ?? 8,
     programmersPerTeam: s?.programmersPerTeam ?? 2,
     designersPerTeam: s?.designersPerTeam ?? 1,
@@ -102,6 +106,38 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           hint="Yarışmaya katılmak için eğitimlerin en az bu kadarına katılmak gerekir."
           disabled={disabled}
         />
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field
+            name="lateAfterMinutes"
+            label="Geç sayılma süresi (dakika)"
+            type="number"
+            min={0}
+            max={240}
+            defaultValue={v.lateAfterMinutes}
+            hint="Oturum başladıktan bu kadar dakika sonra QR okutan geç sayılır."
+            disabled={disabled}
+          />
+          <Field
+            name="checkInBeforeMinutes"
+            label="Yoklama kaç dakika önce açılsın?"
+            type="number"
+            min={0}
+            max={240}
+            defaultValue={v.checkInBeforeMinutes}
+            hint="QR yoklama oturum başlamadan bu kadar önce açılır."
+            disabled={disabled}
+          />
+          <Field
+            name="checkInAfterMinutes"
+            label="Yoklama kaç dakika sonra kapansın?"
+            type="number"
+            min={0}
+            max={240}
+            defaultValue={v.checkInAfterMinutes}
+            hint="QR yoklama oturum bittikten bu kadar sonra kapanır."
+            disabled={disabled}
+          />
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field name="teamCount" label="Takım sayısı" type="number" min={0} defaultValue={v.teamCount} disabled={disabled} />
           <Field name="programmersPerTeam" label="Takım başına programcı" type="number" min={0} defaultValue={v.programmersPerTeam} disabled={disabled} />

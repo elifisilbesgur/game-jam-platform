@@ -89,7 +89,7 @@ export async function purgeExpiredData(now: Date = new Date()): Promise<Retentio
   // 3) Kayıtlar: e-posta geçmişi, tek kullanımlık bağlantılar, oturumlar, okunmuş bildirimler.
   result.emailMessages = (
     await prisma.emailMessage.deleteMany({
-      where: { status: { in: ["SENT", "FAILED"] }, createdAt: { lt: cutoff(now, RETENTION_DAYS.emailMessages) } },
+      where: { status: { in: ["SENT", "FAILED", "SENDING"] }, createdAt: { lt: cutoff(now, RETENTION_DAYS.emailMessages) } },
     })
   ).count;
   const tokenCutoff = cutoff(now, RETENTION_DAYS.authTokens);

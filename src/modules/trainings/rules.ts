@@ -11,15 +11,29 @@ export const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
   ABSENT: "Mazeretsiz yok",
 };
 
-/** QR ile yoklamanın açık olduğu aralık: oturumdan 15 dk önce başlar, bitişten 15 dk sonra kapanır. */
-export const QR_OPEN_BEFORE_MS = 15 * 60 * 1000;
-export const QR_OPEN_AFTER_MS = 15 * 60 * 1000;
+/** Yoklama süreleri (dakika). Etkinlik ayarlarından okunur; organizatör panelden değiştirir. */
+export interface CheckInSettings {
+  lateAfterMinutes: number;
+  checkInBeforeMinutes: number;
+  checkInAfterMinutes: number;
+}
 
-export function isCheckInOpen(session: { startsAt: Date; endsAt: Date }, now: Date): boolean {
+/** Etkinliğin ayar kaydı yoksa kullanılır; şemadaki varsayılanlarla aynıdır. */
+export const DEFAULT_CHECK_IN: CheckInSettings = { lateAfterMinutes: 10, checkInBeforeMinutes: 15, checkInAfterMinutes: 15 };
+
+const MINUTE_MS = 60 * 1000;
+
+/** QR ile yoklama açık mı? Oturumdan biraz önce açılır, bittikten biraz sonra kapanır. */
+export function isCheckInOpen(session: { startsAt: Date; endsAt: Date }, settings: CheckInSettings, now: Date): boolean {
   return (
-    now.getTime() >= session.startsAt.getTime() - QR_OPEN_BEFORE_MS &&
-    now.getTime() <= session.endsAt.getTime() + QR_OPEN_AFTER_MS
+    now.getTime() >= session.startsAt.getTime() - settings.checkInBeforeMinutes * MINUTE_MS &&
+    now.getTime() <= session.endsAt.getTime() + settings.checkInAfterMinutes * MINUTE_MS
   );
+}
+
+/** Oturum başladıktan sonra izin verilen süreyi aşan kişi "geç" sayılır. */
+export function isLate(session: { startsAt: Date }, settings: CheckInSettings, now: Date): boolean {
+  return now.getTime() > session.startsAt.getTime() + settings.lateAfterMinutes * MINUTE_MS;
 }
 
 export interface AttendanceSummary {

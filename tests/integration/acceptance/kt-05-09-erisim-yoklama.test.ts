@@ -138,9 +138,9 @@ describeDb("KT-07 Yetkisiz etkinliğe erişim engellenir", () => {
   });
 });
 
-async function liveSession() {
+async function liveSession(settings: Record<string, unknown> = {}) {
   const prisma = await db();
-  const e = await event();
+  const e = await event({ settings });
   const session = await prisma.trainingSession.create({
     data: { eventId: e.id, title: "QR oturumu", startsAt: hoursFromNow(-0.25), endsAt: hoursFromNow(1.5), plannedMinutes: 105 },
   });
@@ -172,6 +172,30 @@ describeDb("KT-08 Süresi dolmuş QR reddedilir", () => {
     const outsider = await user();
     signIn(outsider);
     await expect(checkInWithQr(outsider, createQrToken("s", session.id), "s")).rejects.toThrow(/katılımcı olarak kayıtlı değilsiniz/);
+  });
+});
+
+describeDb("Yoklama süreleri etkinlik ayarlarından okunur (madde 20)", () => {
+  it("geç sayılma süresi 30 dakikaya çıkarılınca 15. dakikada okutan zamanında sayılır", async () => {
+    const { checkInWithQr } = await import("@/modules/trainings/service");
+    const { createQrToken } = await import("@/modules/trainings/qr-token");
+    const { prisma, session, participant } = await liveSession({ lateAfterMinutes: 30 });
+    signIn(participant);
+    await expect(checkInWithQr(participant, createQrToken("s", session.id), "s")).resolves.toMatchObject({ late: false });
+    expect(await prisma.attendanceRecord.findFirstOrThrow({ where: { sessionId: session.id } })).toMatchObject({ status: "PRESENT" });
+  });
+
+  it("bitişten sonraki süre 0 yapılınca biten oturumda yoklama kapanır; varsayılan ayarda açıktır", async () => {
+    const { checkInWithQr } = await import("@/modules/trainings/service");
+    const { createQrToken } = await import("@/modules/trainings/qr-token");
+    for (const [settings, open] of [[{ checkInAfterMinutes: 0 }, false], [{}, true]] as const) {
+      const { prisma, session, participant } = await liveSession(settings);
+      await prisma.trainingSession.update({ where: { id: session.id }, data: { startsAt: hoursFromNow(-2), endsAt: hoursFromNow(-0.1) } });
+      signIn(participant);
+      const attempt = checkInWithQr(participant, createQrToken("s", session.id), "s");
+      if (open) await expect(attempt).resolves.toMatchObject({ late: true });
+      else await expect(attempt).rejects.toThrow(/yoklamaya açık değil/);
+    }
   });
 });
 

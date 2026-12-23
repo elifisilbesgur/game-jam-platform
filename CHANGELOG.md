@@ -2,6 +2,15 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.0.2 — 2026-12-23
+
+### Eklenenler
+- Yoklama süreleri etkinlik ayarlarından değiştirilir: kaç dakika sonra "geç" sayılacağı, QR yoklamanın ne zaman açılıp kapanacağı. Önceden kodda sabitti; varsayılanlar aynı kaldı.
+
+### Düzeltilenler
+- Sunucu gönderim sırasında kapanırsa "Gönderiliyor" durumunda kalan e-posta 15 dakika sonra yeniden denenir; panelden de yeniden gönderilebilir.
+- Belgelerdeki, bitmiş özellikler için "eklenecek" diyen cümleler güncellendi.
+
 ## 1.0.1 — 2026-12-23
 
 ### Eklenenler

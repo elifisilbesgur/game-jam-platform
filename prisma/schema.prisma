@@ -260,6 +260,11 @@ model EventSettings {
 
   /// 0–1 arası; ör. 0.70 = derslerin %70'ine katılım.
   attendanceThreshold Decimal @default(0.70) @db.Decimal(3, 2)
+  /// Oturum başladıktan kaç dakika sonra QR okutan "geç" sayılır.
+  lateAfterMinutes     Int @default(10)
+  /// QR yoklama oturum başlamadan kaç dakika önce açılır, bittikten kaç dakika sonra kapanır.
+  checkInBeforeMinutes Int @default(15)
+  checkInAfterMinutes  Int @default(15)
 
   teamCount          Int @default(8)
   programmersPerTeam Int @default(2)
@@ -624,7 +629,8 @@ model EmailMessage {
   status    EmailStatus @default(PENDING)
   attempts  Int         @default(0)
   lastError String?
-  /// Bu zamandan önce gönderilmez (yeniden deneme bekleme süresi).
+  /// Bu zamandan önce gönderilmez (yeniden deneme bekleme süresi). SENDING durumundayken
+  /// gönderimin yarım kalmış sayılacağı zamandır.
   sendAfter DateTime    @default(now())
   sentAt    DateTime?
   createdAt DateTime    @default(now())

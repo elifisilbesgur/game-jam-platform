@@ -150,5 +150,33 @@ describeDb("KT-04 E-posta hatasında kabul kaydı korunur ve tekrar gönderilir"
     const other = await event();
     expect(await resendEmail(mail.id, other.id)).toBe(false);
   });
-});
+  it("sunucu gönderim sırasında kapanırsa e-posta süre dolunca yeniden denenir; gönderilirken ikinci kez alınmaz", async () => {
+    const { enqueueEmail, prismaQueueStore, resendEmail, sendQueuedEmails } = await import("@/lib/mail/queue");
+    const { SENDING_TIMEOUT_MS } = await import("@/lib/mail/queue-core");
+    const prisma = await db();
+    const e = await event();
+    const to = `yarim-${e.id}@int.gamejam.local`;
+    await enqueueEmail({ kind: "test", eventId: e.id, to, subject: "s", text: "t" });
+    const mail = await prisma.emailMessage.findFirstOrThrow({ where: { eventId: e.id } });
 
+    // Sahiplenildi, sonra sunucu kapandı: sonuç hiç yazılmadı.
+    expect(await prismaQueueStore.claim(mail, new Date(Date.now() + SENDING_TIMEOUT_MS))).toBe(true);
+    const sentTo: string[] = [];
+    const mailer = { send: async (m: { to: string }) => void sentTo.push(m.to) };
+    await sendQueuedEmails(mailer, { limit: 500 });
+    expect(sentTo).not.toContain(to);
+    expect(await resendEmail(mail.id, e.id)).toBe(false);
+
+    // Süre doldu: aynı anda çalışan iki işten yalnızca biri devralır.
+    await prisma.emailMessage.update({ where: { id: mail.id }, data: { sendAfter: new Date(Date.now() - 1000) } });
+    await Promise.all([sendQueuedEmails(mailer, { limit: 500 }), sendQueuedEmails(mailer, { limit: 500 })]);
+    expect(sentTo.filter((x) => x === to)).toHaveLength(1);
+    expect(await prisma.emailMessage.findUniqueOrThrow({ where: { id: mail.id } })).toMatchObject({ status: "SENT", attempts: 2 });
+
+    // Deneme hakkı bitmişken yarım kaldıysa otomatik denenmez, organizatör elle gönderebilir.
+    await prisma.emailMessage.update({ where: { id: mail.id }, data: { status: "SENDING", attempts: 5, sendAfter: new Date(Date.now() - 1000) } });
+    await sendQueuedEmails(mailer, { limit: 500 });
+    expect(sentTo.filter((x) => x === to)).toHaveLength(1);
+    expect(await resendEmail(mail.id, e.id)).toBe(true);
+  });
+});

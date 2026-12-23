@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateUpload } from "@/lib/storage/validate";
 import { createQrToken, nextRefreshAt, QR_WINDOW_MS, verifyQrToken } from "@/modules/trainings/qr-token";
-import { isCheckInOpen, sessionSchema, summarizeAttendance } from "@/modules/trainings/rules";
+import { DEFAULT_CHECK_IN, isCheckInOpen, isLate, sessionSchema, summarizeAttendance } from "@/modules/trainings/rules";
 
 const SECRET = "test-secret";
 const t0 = new Date("2027-03-20T10:00:05Z");
@@ -43,10 +43,20 @@ describe("QR yoklama token'ı (kabul testi 08)", () => {
 describe("yoklama aralığı", () => {
   const session = { startsAt: new Date("2027-03-20T10:00:00Z"), endsAt: new Date("2027-03-20T13:00:00Z") };
   it("oturumdan 15 dk önce açılır, bitişten 15 dk sonra kapanır", () => {
-    expect(isCheckInOpen(session, new Date("2027-03-20T09:44:00Z"))).toBe(false);
-    expect(isCheckInOpen(session, new Date("2027-03-20T09:46:00Z"))).toBe(true);
-    expect(isCheckInOpen(session, new Date("2027-03-20T13:14:00Z"))).toBe(true);
-    expect(isCheckInOpen(session, new Date("2027-03-20T13:16:00Z"))).toBe(false);
+    expect(isCheckInOpen(session, DEFAULT_CHECK_IN, new Date("2027-03-20T09:44:00Z"))).toBe(false);
+    expect(isCheckInOpen(session, DEFAULT_CHECK_IN, new Date("2027-03-20T09:46:00Z"))).toBe(true);
+    expect(isCheckInOpen(session, DEFAULT_CHECK_IN, new Date("2027-03-20T13:14:00Z"))).toBe(true);
+    expect(isCheckInOpen(session, DEFAULT_CHECK_IN, new Date("2027-03-20T13:16:00Z"))).toBe(false);
+  });
+  it("açılma ve kapanma süresi etkinlik ayarından gelir", () => {
+    const settings = { ...DEFAULT_CHECK_IN, checkInBeforeMinutes: 30, checkInAfterMinutes: 0 };
+    expect(isCheckInOpen(session, settings, new Date("2027-03-20T09:31:00Z"))).toBe(true);
+    expect(isCheckInOpen(session, settings, new Date("2027-03-20T13:01:00Z"))).toBe(false);
+  });
+  it("izin verilen süre dolana kadar okutan zamanında, sonra okutan geç sayılır", () => {
+    expect(isLate(session, DEFAULT_CHECK_IN, new Date("2027-03-20T10:10:00Z"))).toBe(false);
+    expect(isLate(session, DEFAULT_CHECK_IN, new Date("2027-03-20T10:10:01Z"))).toBe(true);
+    expect(isLate(session, { ...DEFAULT_CHECK_IN, lateAfterMinutes: 20 }, new Date("2027-03-20T10:15:00Z"))).toBe(false);
   });
 });
 

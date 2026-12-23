@@ -30,12 +30,12 @@ stateDiagram-v2
 
 | Kopyalanır | Kopyalanmaz |
 | --- | --- |
-| Ayarlar (kontenjan, öncelik kuralları, takım kuralları, devam eşiği, puan ağırlıkları) | Başvurular |
+| Ayarlar (kontenjan, öncelik kuralları, takım kuralları, devam eşiği, yoklama süreleri, puan ağırlıkları) | Başvurular |
 | Takvim; tarihler yıl farkı kadar kaydırılır | Kullanıcılar ve rol atamaları |
 | Aktif tema (yeni etkinlikte sürüm 1 olur) | Puanlar, teslimler, jüri değerlendirmeleri |
 | Sponsorlar ve SSS | İşlem kayıtları |
 
-Sonraki fazlarda eklenecek ayarlar (başvuru formu alanları, jüri kriterleri, ücret tarifeleri) da kopyalamaya eklenecek.
+Başvuru formuna eklenen özel alanlar da kopyalanır. Jüri kriterleri ve ücret tarifeleri kopyalanmaz; her etkinlikte yeniden girilir.
 
 ## Takvim ve `isPhaseOpen`
 
@@ -49,7 +49,7 @@ Başvuru, teslim, oylama gibi işlemler `isPhaseOpen(eventId, "APPLICATION")` ko
 
 ## Dinamik ayarlar (madde 20)
 
-Kodda iş kuralı sayısı yoktur; hepsi `EventSettings` tablosundan okunur ve **Ayarlar** sekmesinden değiştirilir. Kaydederken tutarlılık kontrol edilir: örneğin 8 takım × 2 programcı = 16 programcı gerekirken kontenjan 15 ise kayıt reddedilir.
+Kontenjan, puan, eşik ve yoklama süresi gibi iş kuralı sayıları kodda sabit değildir; `EventSettings` tablosundan okunur ve **Ayarlar** sekmesinden değiştirilir. Yoklamanın ne zaman açılıp kapanacağı ve kaç dakika sonra "geç" sayılacağı da buradadır. Kaydederken tutarlılık kontrol edilir: örneğin 8 takım × 2 programcı = 16 programcı gerekirken kontenjan 15 ise kayıt reddedilir.
 
 ## Görsel tema
 
@@ -59,7 +59,7 @@ Kodda iş kuralı sayısı yoktur; hepsi `EventSettings` tablosundan okunur ve *
 - **Taslak ve ön izleme:** "Taslak olarak kaydet" ziyaretçiye görünmez. Taslak, yalnızca tema düzenleme yetkisi olanların açabildiği `?onizleme=1` bağlantısında gösterilir.
 - **Kontrast kontrolü:** renk seçilirken WCAG kontrast oranı hesaplanır. Ana renk üzerindeki beyaz yazının ve ikincil renk üzerindeki koyu yazının oranı 4.5:1'in altındaysa uyarı gösterilir.
 - Ana sayfa blokları: giriş, geri sayım, etkinlik hakkında ve kurallar, takvim, organizatörler, eğitmenler, sponsorlar, SSS. Sıra numarası 0 olan blok ziyaretçiye gösterilmez.
-- Logo, kapak ve arka plan görselleri dosya yükleme modülüyle birlikte eklenecek. Tablo alanları hazırdır ve yeni sürüm kaydedilirken önceki sürümün görselleri aynen taşınır.
+- Logo, kapak ve arka plan görselleri **Tema** sekmesinden yüklenir. Yükleme yeni bir taslak sürüm oluşturur; renk ya da düzen değişince önceki sürümün görselleri aynen taşınır.
 
 ## Herkese açık sayfada gizlilik
 

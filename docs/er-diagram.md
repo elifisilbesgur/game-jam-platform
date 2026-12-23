@@ -102,6 +102,9 @@ erDiagram
         int[] priorityGrades
         int gradeBonus
         decimal attendanceThreshold
+        int lateAfterMinutes
+        int checkInBeforeMinutes
+        int checkInAfterMinutes
         int teamCount
         int programmersPerTeam
         int designersPerTeam
