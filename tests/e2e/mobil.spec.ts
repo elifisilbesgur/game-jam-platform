@@ -32,3 +32,14 @@ test("giriş yapmış kullanıcıda başlık taşmaz; form sayfaları erişilebi
   await page.goto("/panel/profil");
   await expectAccessible(page);
 });
+
+test("telefonda imleç efekti yüklenmez; karakter bölümü ekrana sığar", async ({ page }) => {
+  await page.goto("/");
+  const slider = page.getByRole("slider", { name: /karakterini döndür/ });
+  await slider.scrollIntoViewIfNeeded();
+  await expect(slider).toBeVisible();
+  await expect(page.locator("html")).not.toHaveClass(/pixel-cursor/);
+  await noHorizontalOverflow(page);
+  await page.goto("/giris");
+  await expect(page.locator("canvas[data-buddy]")).toBeHidden();
+});

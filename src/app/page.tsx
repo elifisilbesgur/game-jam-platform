@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { CampusBackdrop } from "@/components/studio/campus-scene";
 import { applyHref, calendarHref, studioZones, type FeaturedRef } from "@/components/site-links";
 import { StudioScene } from "@/components/studio/studio-scene";
+import { CharacterPicker } from "@/components/voxel/character-picker";
 import { countdownTarget, phaseStatusText } from "@/modules/events/featured";
 import { currentPhase } from "@/modules/events/phases";
 import { getFeaturedEvent, getHomeStats, listPublicEvents } from "@/modules/events/queries";
@@ -16,7 +17,7 @@ interface FeaturedView extends FeaturedRef {
   name: string;
   year: number;
   status: string;
-  quota: number | null;
+  quotas: { PROGRAMMER: number; DESIGNER: number } | null;
   /** Sahnedeki panoda gösterilen geri sayım (gün:saat). */
   clock: string;
 }
@@ -72,7 +73,7 @@ async function HomeData() {
         openPhase: currentPhase(featured.phases, now),
         timelineVisible: featured.timelineVisible,
         status: phaseStatusText(featured.phases, now),
-        quota: featured.settings ? featured.settings.programmerQuota + featured.settings.designerQuota : null,
+        quotas: featured.settings ? { PROGRAMMER: featured.settings.programmerQuota, DESIGNER: featured.settings.designerQuota } : null,
         clock: clockText(countdownTarget(featured.phases, now)?.at, now),
       }
     : null;
@@ -91,6 +92,7 @@ function clockText(at: Date | undefined, now: Date): string {
 function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: StatsView | null }) {
   const applying = featured?.openPhase === "APPLICATION";
   const hotspots = studioZones(featured);
+  const quota = featured?.quotas ? featured.quotas.PROGRAMMER + featured.quotas.DESIGNER : 0;
   const yearSuffix = featured ? ` '${String(featured.year).slice(-2)}` : "";
   // Hızlı erişim çubuğu: örnek tasarımdaki gibi kısa ve en çok kullanılan beş yer.
   const quick = (["desks", "program", "arcade", "jury", "archive"] as const).map((id) => hotspots.find((h) => h.id === id)!);
@@ -110,7 +112,7 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
             href={applyHref(featured)}
             className="rounded-lg bg-lime-300 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-[0_0_26px_-6px_rgba(198,241,53,0.85)] transition-colors hover:bg-lime-200"
           >
-            {applying ? `Hemen Başvur${featured?.quota ? ` (Kontenjan: ${featured.quota})` : ""}` : featured ? "Etkinliğe Git" : "Paneline Git"}
+            {applying ? `Hemen Başvur${quota ? ` (Kontenjan: ${quota})` : ""}` : featured ? "Etkinliğe Git" : "Paneline Git"}
           </Link>
           <Link
             href={calendarHref(featured)}
@@ -163,6 +165,8 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
           </dl>
         )}
       </div>
+
+      {featured && <CharacterPicker href={applyHref(featured)} applying={applying} quotas={featured.quotas} />}
     </>
   );
 }

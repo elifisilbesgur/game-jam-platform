@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { getCurrentSession } from "@/lib/auth/server";
 import { can } from "@/lib/authz/permissions";
 import { getEventActor } from "@/lib/authz/server";
+import { SpinningTrophy } from "@/components/voxel/spinning-trophy";
 import { formatDateTime } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/queries";
 import { areResultsVisible } from "@/modules/jury/rules";
@@ -95,10 +96,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           <h2 className="text-lg font-medium">Ödüller</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {winners.map(({ award, winner }) => (
-              <li key={award.id} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-                <p className="text-xs uppercase tracking-wide text-zinc-500">{award.name}</p>
-                <p className="mt-1 text-lg font-semibold">{winner ? gameLink(winner.gameId, winner.title) : "—"}</p>
-                {winner && <p className="text-sm text-zinc-600 dark:text-zinc-400">{winner.teamName}</p>}
+              <li key={award.id} className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+                <div className="min-w-0">
+                  <p className="text-xs uppercase tracking-wide text-zinc-500">{award.name}</p>
+                  <p className="mt-1 text-lg font-semibold">{winner ? gameLink(winner.gameId, winner.title) : "—"}</p>
+                  {winner && <p className="text-sm text-zinc-600 dark:text-zinc-400">{winner.teamName}</p>}
+                </div>
+                {winner && <SpinningTrophy className="-my-2" />}
               </li>
             ))}
           </ul>

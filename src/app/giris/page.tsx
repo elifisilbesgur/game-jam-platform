@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
 import { AuthShell } from "@/components/auth-shell";
+import { FormBuddy } from "@/components/voxel/form-buddy";
 
 export const metadata: Metadata = { title: "Giriş yap" };
 
 export default function LoginPage() {
   return (
     <AuthShell>
+      <FormBuddy />
       <div className="flex flex-col gap-1">
         <Link href="/" className="text-sm text-zinc-500 hover:underline">
           ← Ana sayfa

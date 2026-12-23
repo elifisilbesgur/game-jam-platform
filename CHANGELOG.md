@@ -2,6 +2,14 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.3.0 — 2026-12-23
+
+### Eklenenler
+- Piksel fare imleci: bulunduğu odaya göre şekil değiştirir, hareket edince arkasında sönen kareler bırakır, tıklayınca kareler saçılır.
+- Ana sayfada "Karakterini seç" bölümü: Programcı ya da Tasarımcı karakteri fareyle, parmakla ya da ok tuşlarıyla döndürülür; seçilen kategori başvuru formuna işlenir.
+- Giriş kartında oturan karakter başıyla fareyi izler, şifre yazılırken gözlerini kapatır.
+- Sonuçlar sayfasındaki ödül kartlarında dönen kupa.
+
 ## 1.2.0 — 2026-12-23
 
 ### Değişenler
