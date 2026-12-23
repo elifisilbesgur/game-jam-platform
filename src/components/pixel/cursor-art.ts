@@ -4,15 +4,16 @@
 export type CursorName = "arrow" | "hand" | "joystick" | "camera" | "trophy" | "book";
 
 export const CURSOR_COLORS: Record<string, string> = {
-  "#": "#1b1630",
-  o: "#ffffff",
-  g: "#bef264",
-  p: "#ff5f8a",
-  y: "#f6c453",
-  v: "#7c6cf0",
-  c: "#5ee7f5",
-  b: "#8a5a2b",
-  l: "#a99bff",
+  // Tonlar bilerek soluktur: imleç sayfanın önüne geçmez.
+  "#": "#2a2546",
+  o: "#d3cfe6",
+  g: "#a9c97a",
+  p: "#cf7f96",
+  y: "#d1b16c",
+  v: "#7d74bd",
+  c: "#86bfca",
+  b: "#7d6047",
+  l: "#a49cc9",
 };
 
 /** `hot`: tıklama noktası (piksel ızgarasında). */

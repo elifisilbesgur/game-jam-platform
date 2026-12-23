@@ -16,14 +16,21 @@ interface Spark {
   vy: number;
   size: number;
   color: number;
+  trail: boolean;
   /** Kalan ömür ve toplam ömür (saniye). */
   left: number;
   life: number;
 }
 
 const GRID = 3;
-const GAP = 14;
-const MAX_SPARKS = 90;
+const GAP = 13;
+/** İzdeki en fazla kare; iz ne kadar hızlı gidilirse gidilsin kısa kalır. */
+const TRAIL = 6;
+const CLICK_SPARKS = 6;
+/** Karelerin en belirgin hâli; altındaki yazı her zaman okunur. */
+const OPACITY = 0.4;
+/** Sırası dolan kare bu sürede söner (saniye). */
+const FADE_OUT = 0.05;
 // Koyu ve açık zemin için ayrı tonlar; yeşil daha sık gelir.
 const DARK = ["#bef264", "#bef264", "#a99bff", "#bef264", "#5ee7f5", "#bef264", "#ff7fe0"];
 const LIGHT = ["#65a30d", "#84cc16", "#7c6cf0", "#65a30d", "#0891b2", "#84cc16", "#db2777"];
@@ -56,10 +63,13 @@ function startTrail(): () => void {
   let frame = 0;
   let last = 0;
 
-  const spawn = (x: number, y: number, vx: number, vy: number, life: number) => {
+  const spawn = (x: number, y: number, vx: number, vy: number, life: number, trail: boolean) => {
     count += 1;
-    if (sparks.length >= MAX_SPARKS) sparks.shift();
-    sparks.push({ x, y, vx, vy, size: 7 + Math.random() * 7, color: count, left: life, life });
+    sparks.push({ x, y, vx, vy, size: 5 + Math.random() * 4, color: count, trail, left: life, life });
+    if (trail) {
+      const line = sparks.filter((s) => s.trail);
+      for (const old of line.slice(0, -TRAIL)) old.left = Math.min(old.left, FADE_OUT);
+    }
     if (!frame) {
       if (!canvas.isConnected) document.body.append(canvas);
       last = performance.now();
@@ -84,7 +94,7 @@ function startTrail(): () => void {
       s.vy += 60 * dt;
       const t = s.left / s.life;
       const size = Math.max(GRID, snap(s.size * (0.35 + 0.65 * t)));
-      g.globalAlpha = Math.min(1, t * 1.4);
+      g.globalAlpha = OPACITY * Math.min(1, t * 1.4);
       g.fillStyle = colors[s.color % colors.length];
       g.fillRect(snap(s.x - size / 2), snap(s.y - size / 2), size, size);
     }
@@ -100,21 +110,20 @@ function startTrail(): () => void {
     if (!from) return void (from = to);
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
     if (distance < GAP) return;
-    // Hızlı harekette aradaki boşluk doldurulur; çok uzun sıçramada kare sayısı sınırlanır.
-    const steps = Math.min(12, Math.floor(distance / GAP));
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
+    // Hızlı harekette yalnızca imlece en yakın kareler eklenir.
+    for (let i = Math.min(TRAIL, Math.floor(distance / GAP)) - 1; i >= 0; i--) {
+      const t = 1 - (i * GAP) / distance;
       // İz okun ucunun biraz altından çıkar; imlecin gösterdiği yeri kapatmaz.
-      spawn(from.x + (to.x - from.x) * t + 10 + (Math.random() - 0.5) * 10, from.y + (to.y - from.y) * t + 20 + (Math.random() - 0.5) * 6, 0, 8, 0.4 + Math.random() * 0.25);
+      spawn(from.x + (to.x - from.x) * t + 10 + (Math.random() - 0.5) * 10, from.y + (to.y - from.y) * t + 20 + (Math.random() - 0.5) * 6, 0, 8, 0.2 + Math.random() * 0.1, true);
     }
     from = to;
   };
   const onDown = (e: PointerEvent) => {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
-      const speed = 70 + Math.random() * 80;
-      spawn(e.clientX, e.clientY, Math.cos(angle) * speed, Math.sin(angle) * speed - 20, 0.45);
+    for (let i = 0; i < CLICK_SPARKS; i++) {
+      const angle = (i / CLICK_SPARKS) * Math.PI * 2;
+      const speed = 45 + Math.random() * 40;
+      spawn(e.clientX, e.clientY, Math.cos(angle) * speed, Math.sin(angle) * speed - 20, 0.3, false);
     }
   };
   const onLeave = () => (from = null);
