@@ -629,7 +629,8 @@ model EmailMessage {
   status    EmailStatus @default(PENDING)
   attempts  Int         @default(0)
   lastError String?
-  /// Bu zamandan önce gönderilmez (yeniden deneme bekleme süresi).
+  /// Bu zamandan önce gönderilmez (yeniden deneme bekleme süresi). SENDING durumundayken
+  /// gönderimin yarım kalmış sayılacağı zamandır.
   sendAfter DateTime    @default(now())
   sentAt    DateTime?
   createdAt DateTime    @default(now())

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EventActor } from "@/lib/authz/permissions";
 import { ValidationError } from "@/lib/errors";
-import { MAX_EMAIL_ATTEMPTS, processEmailQueue, retryDelayMs, type QueueRow, type QueueStore } from "@/lib/mail/queue-core";
+import { MAX_EMAIL_ATTEMPTS, SENDING_TIMEOUT_MS, processEmailQueue, retryDelayMs, type QueueRow, type QueueStore } from "@/lib/mail/queue-core";
 import { canAccessFile, type FileAccessContext } from "@/lib/storage/access";
 import { safeFileName, storageKey, validateUpload } from "@/lib/storage/validate";
 import { isAllowedStudentEmail } from "@/modules/accounts/email-domain";
@@ -208,13 +208,13 @@ describe("e-posta kuyruğu (kabul testi 04)", () => {
       async findDue(now) {
         // Veritabanı gibi kopya döner; aynı nesne paylaşılmaz.
         return [...state.values()]
-          .filter((r) => (r.status === "PENDING" || r.status === "FAILED") && r.attempts < MAX_EMAIL_ATTEMPTS && r.sendAfter <= now)
+          .filter((r) => r.status !== "SENT" && r.attempts < MAX_EMAIL_ATTEMPTS && r.sendAfter <= now)
           .map((r) => ({ ...r }));
       },
-      async claim(row) {
+      async claim(row, staleAt) {
         const current = state.get(row.id)!;
         if (current.status !== row.status || current.attempts !== row.attempts) return false;
-        current.status = "SENDING";
+        Object.assign(current, { status: "SENDING", attempts: row.attempts + 1, sendAfter: staleAt });
         return true;
       },
       async markSent(id, attempts) {
@@ -260,6 +260,19 @@ describe("e-posta kuyruğu (kabul testi 04)", () => {
     };
     await Promise.all([processEmailQueue(mailer, store), processEmailQueue(mailer, store)]);
     expect(sent).toEqual(["a@x.com"]);
+  });
+
+  it("gönderim yarım kalırsa süre dolana kadar beklenir, sonra yeniden denenir", async () => {
+    const { store, state } = memoryQueue([row("a")]);
+    const now = new Date("2027-03-01T10:00:00Z");
+    // Sunucu e-postayı aldıktan sonra kapandı: durum SENDING olarak kaldı.
+    await store.claim(row("a"), new Date(now.getTime() + SENDING_TIMEOUT_MS));
+    const mailer = { async send() {} };
+
+    expect(await processEmailQueue(mailer, store, { now })).toEqual({ sent: 0, failed: 0 });
+    const later = new Date(now.getTime() + SENDING_TIMEOUT_MS);
+    expect(await processEmailQueue(mailer, store, { now: later })).toEqual({ sent: 1, failed: 0 });
+    expect(state.get("a")).toMatchObject({ status: "SENT", attempts: 2 });
   });
 
   it("bekleme süresi her denemede artar ve bir günü geçmez", () => {
