@@ -6,9 +6,10 @@
 // alan hatalarını içindeki <Field>, <TextArea>, <Select> bileşenlerine iletir.
 // Böylece sunucu bileşeni olan sayfalar ayrı bir istemci dosyası yazmadan form kurabilir.
 
-import { createContext, useActionState, useContext, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormAction, FormState } from "@/lib/form-state";
+import { useKeepValues } from "./use-keep-values";
 
 export type { FormState } from "@/lib/form-state";
 
@@ -43,8 +44,9 @@ export function ActionForm({
   resetOnSuccess?: boolean;
 }) {
   const [state, formAction] = useActionState(action, {});
+  const keep = useKeepValues(formAction, state);
   return (
-    <form action={formAction} className={className} noValidate>
+    <form {...keep} action={formAction} className={className} noValidate>
       <FormAlert message={state.message} tone={state.done ? "success" : "error"} />
       <FieldErrorsContext.Provider value={state.fieldErrors}>
         {/* Başarıdan sonra key değişince form yeniden çizilir ve alanlar temizlenir. */}
@@ -239,6 +241,8 @@ export function FileField({
   required?: boolean;
 }) {
   const fieldErrors = useFieldErrors(name);
+  const { pending } = useFormStatus();
+  const [bytes, setBytes] = useState(0);
   return (
     <FieldShell name={name} label={label} hint={hint} errors={fieldErrors}>
       <input
@@ -247,10 +251,17 @@ export function FileField({
         type="file"
         accept={accept}
         required={required}
+        onChange={(e) => setBytes([...(e.target.files ?? [])].reduce((sum, f) => sum + f.size, 0))}
         aria-invalid={Boolean(fieldErrors?.length)}
         aria-describedby={describedBy(name, hint, fieldErrors)}
         className="text-sm file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm dark:file:border-zinc-700 dark:file:bg-zinc-900"
       />
+      {pending && bytes > 0 && (
+        <div role="status" className="flex flex-col gap-1 text-xs text-zinc-600 dark:text-zinc-400">
+          <progress aria-label="Dosya yükleniyor" className="h-2 w-full" />
+          Dosya yükleniyor ({(bytes / (1024 * 1024)).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB). Sayfayı kapatmayın.
+        </div>
+      )}
     </FieldShell>
   );
 }

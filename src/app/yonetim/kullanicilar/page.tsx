@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ActionForm, SubmitButton } from "@/components/form";
+import { ActionForm, Field, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth/server";
 import { canSystem } from "@/lib/authz/permissions";
 import { formatDate } from "@/lib/datetime";
 import { listUsers } from "@/modules/accounts/profile";
 import { parseUserListQuery, USER_STATUS_FILTERS, userListHref, type UserListQuery } from "@/modules/accounts/profile-rules";
 import { Loading, NoAccess } from "../etkinlikler/ui";
-import { setUserActiveAction } from "./actions";
+import { createUserAction, resendActivationAction, setUserActiveAction } from "./actions";
 
 export const metadata: Metadata = { title: "Kullanıcılar" };
 
@@ -38,6 +38,23 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
         Pasifleştirilen hesap giriş yapamaz ve açık oturumları kapanır. Başvuru, oyun ve sertifika gibi verileri silinmez;
         hesap istendiğinde yeniden etkinleştirilebilir.
       </p>
+      <section aria-labelledby="yeni-hesap" className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-white/10">
+        <h2 id="yeni-hesap" className="font-medium">
+          Yeni hesap aç
+        </h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Jüri, eğitmen ve organizatörler için. Kişiye şifresini belirleyeceği tek kullanımlık bir bağlantı gider; ardından
+          etkinliğin Roller sayfasından rolünü atayın. Öğrenciler hesabını kayıt sayfasından kendisi açar.
+        </p>
+        <ActionForm action={createUserAction} resetOnSuccess>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field name="name" label="Ad soyad" />
+            <Field name="email" label="E-posta" type="email" />
+          </div>
+          <SubmitButton pendingText="Açılıyor…">Hesabı aç ve bağlantı gönder</SubmitButton>
+        </ActionForm>
+      </section>
+
       <form method="get" role="search" className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-56 flex-1 flex-col gap-1">
           <label htmlFor="q" className="text-sm font-medium">
@@ -90,7 +107,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
                   {u.name}
                   {u.isSystemAdmin && <Badge tone="violet">Yönetici</Badge>}
                   {!u.isActive && <Badge tone="red">Pasif</Badge>}
-                  {!u.emailVerifiedAt && <Badge tone="amber">E-posta doğrulanmadı</Badge>}
+                  {u.awaitingActivation ? (
+                    <Badge tone="amber">Etkinleştirme bekliyor</Badge>
+                  ) : (
+                    !u.emailVerifiedAt && <Badge tone="amber">E-posta doğrulanmadı</Badge>
+                  )}
                 </span>
                 <span className="break-all text-sm text-zinc-600 dark:text-zinc-400">
                   {u.email}
@@ -101,11 +122,20 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
                 </span>
               </div>
               {u.id !== user.id && (
+                <div className="flex flex-wrap items-start justify-end gap-2">
+                {u.awaitingActivation && u.isActive && (
+                  <ActionForm action={resendActivationAction.bind(null, u.id)} className="flex flex-col items-end gap-1">
+                    <SubmitButton variant="secondary" pendingText="…">
+                      Bağlantıyı yeniden gönder
+                    </SubmitButton>
+                  </ActionForm>
+                )}
                 <ActionForm action={setUserActiveAction.bind(null, u.id, !u.isActive)} className="flex flex-col items-end gap-1">
                   <SubmitButton variant={u.isActive ? "danger" : "secondary"} pendingText="…">
                     {u.isActive ? "Pasifleştir" : "Yeniden etkinleştir"}
                   </SubmitButton>
                 </ActionForm>
+                </div>
               )}
             </li>
           ))}
