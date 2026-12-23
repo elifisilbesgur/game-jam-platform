@@ -66,6 +66,12 @@ export function refreshGithubAfterResponse(usernames: string[], eventId: string)
   });
 }
 
+/** Kayıtlı ek kriter puanları; geçersiz değerler yok sayılır. */
+export function storedExtraScores(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter((e): e is [string, number] => Number.isInteger(e[1]) && e[1] >= 1 && e[1] <= 5));
+}
+
 /** Bir etkinliğin bütün başvurularını puanlarıyla birlikte yükler. */
 export async function loadEvaluation(eventId: string) {
   const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, include: { settings: true } });
@@ -116,6 +122,7 @@ export async function loadEvaluation(eventId: string) {
       reviews: a.reviews.map((r) => ({
         reviewerId: r.reviewerId,
         rubric: { portfolio: r.portfolio, experience: r.experience, tech: r.tech, motivation: r.motivation },
+        extra: storedExtraScores(r.extraScores),
         githubOverride: r.githubOverride,
       })),
     };
@@ -135,13 +142,14 @@ async function findOwnedApplication(actor: EventActor, applicationId: string) {
 }
 
 /** Organizatör yalnızca kendi puanını oluşturur ya da değiştirir. */
-export async function saveReview(actor: EventActor, applicationId: string, input: ReviewInput): Promise<void> {
+export async function saveReview(actor: EventActor, applicationId: string, input: ReviewInput, extraScores: Record<string, number> = {}): Promise<void> {
   await findOwnedApplication(actor, applicationId);
   const data = {
     portfolio: input.portfolio,
     experience: input.experience,
     tech: input.tech,
     motivation: input.motivation,
+    extraScores,
     githubOverride: input.githubOverride,
     githubOverrideReason: input.githubOverride === null ? null : input.githubOverrideReason,
     privateNote: input.privateNote,

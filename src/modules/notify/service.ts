@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { pageWindow } from "@/lib/pagination";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { emailData } from "@/lib/mail/queue";
-import { renderEmail, TEMPLATE_DEFAULTS, unknownVariables, type TemplateKey, type TemplateValues } from "./template";
+import { missingVariables, renderEmail, TEMPLATE_DEFAULTS, unknownVariables, type TemplateKey, type TemplateValues } from "./template";
 
 type Db = Prisma.TransactionClient;
 
@@ -82,6 +82,11 @@ export async function saveTemplate(actor: EventActor, key: TemplateKey, input: {
   const unknown = [...unknownVariables(input.subject), ...unknownVariables(input.body)];
   if (unknown.length) {
     throw new ValidationError(`Tanınmayan değişken: ${unknown.map((v) => `{{${v}}}`).join(", ")}`, { body: ["Yalnızca listedeki değişkenler kullanılabilir."] });
+  }
+  const missing = missingVariables(key, input.body);
+  if (missing.length) {
+    const names = missing.map((v) => `{{${v}}}`).join(", ");
+    throw new ValidationError(`Bu metinde ${names} bulunmalı.`, { body: [`${names} silinemez; alıcı bağlantı olmadan cevap veremez.`] });
   }
   await prisma.emailTemplate.upsert({
     where: { eventId_key: { eventId: actor.eventId, key } },

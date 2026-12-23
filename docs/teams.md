@@ -35,7 +35,7 @@ Katılımını onaylamış (başvurusu `CONFIRMED`) ve devam koşulunu sağlayan
 
 ## Takımdan çıkarma (kabul testi 12)
 
-- Ayrılan katılımcı takımdan çıkarılınca üyelik kaydı silinir.
+- Ayrılan katılımcı takımdan çıkarılınca üyelik kaydı silinir. Etkinlikten tamamen ayrılırsa bu kendiliğinden olur ([applications.md](applications.md)).
 - Takım alanı her istekte üyeliği veritabanından yeniden okur; önbellek yoktur. Bu yüzden çıkarılan kişi bir sonraki istekte 404 alır. Açık kalan sayfasından gönderdiği form da sunucuda reddedilir.
 - Takım arkadaşlarının yaratıcı girdilerini de artık göremez.
 - Kural `src/modules/teams/access.ts` içinde (`canAccessTeam`, `canEditTeam`) ve birim testlidir.

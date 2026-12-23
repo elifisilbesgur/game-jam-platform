@@ -44,7 +44,7 @@ async function Content() {
             { value: "", label: "Kopyalama, boş başla" },
             ...events.map((e) => ({ value: e.id, label: `${e.name} (${e.year})` })),
           ]}
-          hint="Ayarlar, takvim (yıl farkı kadar kaydırılarak), tema, sponsorlar ve SSS kopyalanır. Başvurular, kullanıcılar ve puanlar kopyalanmaz."
+          hint="Ayarlar, takvim (yıl farkı kadar kaydırılarak), tema, sponsorlar, SSS, başvuru soruları, jüri kriterleri, yaratıcı girdi türleri ve şablonlar kopyalanır. Başvurular, kullanıcılar, puanlar ve sponsor tutarları kopyalanmaz."
         />
         <Field name="name" label="Etkinlik adı" />
         <Field name="year" label="Yıl" type="number" min={2000} max={2100} />

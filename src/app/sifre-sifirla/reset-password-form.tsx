@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Field, FormAlert, SubmitButton, type FormState } from "@/components/form";
+import { useKeepValues } from "@/components/use-keep-values";
 import { PASSWORD_HINT } from "@/modules/auth/password.schema";
 import { resetPasswordAction } from "./actions";
 
@@ -10,6 +11,7 @@ const initialState: FormState = {};
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const [state, formAction] = useActionState(resetPasswordAction, initialState);
+  const keep = useKeepValues(formAction, state);
 
   if (state.done) {
     return (
@@ -23,7 +25,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <form {...keep} action={formAction} className="flex flex-col gap-4" noValidate>
       <FormAlert message={state.message} />
       <input type="hidden" name="token" value={token} />
       <Field

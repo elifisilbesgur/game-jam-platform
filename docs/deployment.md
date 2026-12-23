@@ -108,8 +108,9 @@ bir kez açmak yeterlidir.
 5. **Alan adlarını** bağlayın: `APP_URL` ve `GAMES_ORIGIN` adresleri. Sertifika barındırma servisinden otomatik alınır (HTTPS).
 6. **Zamanlanmış işleri** kurun. İki yol var:
    - Depodaki `Zamanlanmış işler` iş akışı (`.github/workflows/zamanlanmis-isler.yml`): GitHub depo
-     ayarlarında `APP_URL` ve `CRON_SECRET` gizli değerlerini tanımlamanız yeterli;
-   - barındırma servisinin kendi zamanlayıcısı, 10 dakikada bir:
+     ayarlarında `APP_URL` ve `CRON_SECRET` gizli değerlerini tanımlayın. GitHub sık çalışan iş akışlarını geciktirir (bu depoda 3–10 saat arayla çalıştığı
+     görüldü); canlıda tek başına yeterli değildir, yedek olarak kalabilir;
+   - (önerilen) barındırma servisinin kendi zamanlayıcısı, 10 dakikada bir:
      `curl -X POST -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/jobs`.
 7. **Yedeği** planlayın ([backup.md](backup.md)).
 

@@ -71,14 +71,14 @@ Eylem dosyaları sayfalarının yanındadır (`src/app/**/actions.ts`):
 
 | Alan | Dosyalar | Örnek eylemler |
 | --- | --- | --- |
-| Hesap | `kayit`, `giris`, `eposta-dogrula`, `sifremi-unuttum`, `sifre-sifirla`, `sifre-degistir`, `davet`, `panel/profil` | kayıt, giriş, çıkış, şifre sıfırlama, profil güncelleme |
-| Başvuru | `etkinlik/[slug]/basvuru`, `yonetim/…/basvuru-formu`, `yonetim/…/basvurular` | başvuru gönderme, form alanları, puanlama, otomatik seçim, elle karar, davet |
+| Hesap | `kayit`, `giris`, `eposta-dogrula`, `sifremi-unuttum`, `sifre-sifirla`, `sifre-degistir`, `hesap-etkinlestir`, `davet`, `panel/profil` | kayıt, giriş, çıkış, şifre sıfırlama, profil güncelleme |
+| Başvuru | `etkinlik/[slug]/basvuru`, `yonetim/…/basvuru-formu`, `yonetim/…/basvurular` | başvuru gönderme, form alanları, puanlama, otomatik seçim, elle karar, davet, ayrılma |
 | Eğitim | `etkinlik/[slug]/program`, `yoklama`, `yonetim/…/egitimler`, `yonetim/…/hakedis` | QR üretme, yoklama, soru ve puan, hakediş onayı ve düzeltmesi |
 | Takım ve jam | `etkinlik/[slug]/takim/…`, `yonetim/…/takimlar`, `yonetim/…/calisma-alanlari`, `yonetim/…/jam`, `etkinlik/[slug]/yaratici`, `etkinlik/[slug]/destek` | takım üretme, üye değiştirme, tema, yaratıcı girdi, destek talebi |
 | Oyun | `etkinlik/[slug]/takim/[teamId]/oyun`, `yonetim/…/teslimler`, `oyunlar/[slug]` | oyun bilgisi, sürüm yükleme, kesinleştirme, yayınlama, halk oyu |
 | Jüri | `etkinlik/[slug]/juri/[gameId]`, `yonetim/…/juri` | kriterler, atama, puan gönderme, ödüller |
 | Sosyal | `etkinlik/[slug]/galeri`, `yonetim/…/galeri`, `yonetim/…/duyurular`, `bildirimler` | gönderi, beğeni, yorum, şikâyet, moderasyon, duyuru |
 | Belge ve bütçe | `yonetim/…/belgeler`, `yonetim/…/butce` | sertifika şablonu, düzenleme ve iptal; bütçe, envanter, ikram, görevler |
-| Yönetim | `yonetim/etkinlikler/[slug]`, `yonetim/etkinlikler/yeni`, `yonetim/fakulteler`, `yonetim/kullanicilar` | etkinlik ayarları, aşamalar, roller, tema sürümü, arşivleme; kullanıcı pasifleştirme |
+| Yönetim | `yonetim/etkinlikler/[slug]`, `yonetim/etkinlikler/yeni`, `yonetim/fakulteler`, `yonetim/kullanicilar` | etkinlik ayarları, aşamalar, roller, tema sürümü, arşivleme; hesap açma ve pasifleştirme |
 
 Hangi eylemi hangi rolün çalıştırabildiği: [permission-matrix.md](permission-matrix.md).

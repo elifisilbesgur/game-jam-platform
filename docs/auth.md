@@ -81,9 +81,20 @@ Asıl güvenlik kontrolü ikincisidir. Birincisi yalnızca gereksiz sayfa çizim
 - Şifre değişince kullanıcının **diğer cihazlardaki** oturumları kapanır; şifreyi değiştirdiği cihazda oturum açık kalır.
 - İşlem `AuditLog` tablosuna `user.password_changed` olarak yazılır.
 
-## İlk girişte zorunlu şifre değişikliği
+## Yöneticinin hesap açması
 
-Organizasyon ekibinin geçici şifreyle oluşturduğu hesaplarda `mustChangePassword` alanı işaretlidir.
+Öğrenciler hesabını `/kayit` sayfasından üniversite e-postasıyla açar. Jüri, eğitmen ve organizatörün öğrenci
+e-postası olmadığı için hesabı sistem yöneticisi **Kullanıcılar** sayfasından açar (`src/modules/accounts/invite.ts`).
+
+1. Yönetici ad ve e-posta girer. Şifre belirlemez ve görmez; hesabın `passwordHash` alanı boştur, giriş yapılamaz.
+2. Kişiye 72 saat geçerli, tek kullanımlık bir bağlantı gider (`/hesap-etkinlestir?token=...`). Veritabanında token'ın yalnızca özeti durur (`AuthToken`, tür `ACTIVATION`).
+3. Kişi şifresini belirler. Bağlantı e-postasına geldiği için adresi de doğrulanmış sayılır.
+4. Yönetici bağlantıyı yeniden gönderirse önceki bağlantı geçersiz olur.
+
+## Geçici şifre ve zorunlu değişiklik
+
+Geçici şifreli bir hesapta `mustChangePassword` alanı işaretlidir. Panelden açılan hesaplar bağlantı yöntemini
+kullanır; geçici şifreli hesap örnek veride bulunur.
 
 - Bu kullanıcı giriş yapınca doğrudan `/sifre-degistir` sayfasına gönderilir.
 - Şifresini değiştirene kadar başka hiçbir korumalı sayfayı açamaz. Kontrol `requireUser()` içinde yapıldığı için her korumalı sayfada kendiliğinden geçerlidir.

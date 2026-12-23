@@ -1,18 +1,21 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { appUrl } from "@/lib/app-url";
 import type { EventActor, EventPermission } from "@/lib/authz/permissions";
 import { requireEventPermission } from "@/lib/authz/server";
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
 import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
 import { resendEmail } from "@/lib/mail/queue";
 import { githubUsernameOf, refreshGithubProfile, saveReview, verifyStudent } from "@/modules/applications/evaluation";
 import { applyRankingResults, manualDecision } from "@/modules/applications/selection-service";
-import { parseWeightsForm, reviewSchema } from "@/modules/applications/selection";
+import { removeParticipant } from "@/modules/applications/withdraw";
+import { parseExtraCriteriaForm, parseExtraScores, parseWeightsForm, reviewSchema, scoringConfigFromSettings } from "@/modules/applications/selection";
 
 async function run(
   eventId: string,
@@ -32,9 +35,18 @@ async function run(
   return { done: true, message: message ?? "Kaydedildi." };
 }
 
+const readFrom = (formData: FormData) => (name: string) => {
+  const v = formData.get(name);
+  return typeof v === "string" ? v : null;
+};
+
 export async function saveReviewAction(eventId: string, applicationId: string, _p: FormState, formData: FormData) {
   return run(eventId, "applications.review", async (actor) => {
-    await saveReview(actor, applicationId, parseForm(reviewSchema, formData));
+    const { extra = [] } = scoringConfigFromSettings(await prisma.eventSettings.findUniqueOrThrow({ where: { eventId: actor.eventId } }));
+    const input = parseForm(reviewSchema, formData);
+    const { scores, errors } = parseExtraScores(extra, readFrom(formData));
+    if (Object.keys(errors).length > 0) throw new ValidationError("Lütfen işaretli alanları düzeltin.", errors);
+    await saveReview(actor, applicationId, input, scores);
     return "Puanınız kaydedildi.";
   });
 }
@@ -75,6 +87,21 @@ export async function manualDecisionAction(eventId: string, applicationId: strin
   );
 }
 
+const removeSchema = z.object({ reason: z.string().trim().max(500, "En fazla 500 karakter olabilir.").default("") });
+
+export async function removeParticipantAction(eventId: string, applicationId: string, _p: FormState, formData: FormData) {
+  return run(
+    eventId,
+    "applications.review",
+    async (actor) => {
+      const { reason } = parseForm(removeSchema, formData);
+      const { reserveInvited } = await removeParticipant(actor, applicationId, reason, appUrl());
+      return reserveInvited ? "Katılımcı çıkarıldı; sıradaki yedeğe davet gönderiliyor." : "Katılımcı çıkarıldı; yeri boşaldı.";
+    },
+    { emails: true },
+  );
+}
+
 export async function applyResultsAction(eventId: string) {
   return run(
     eventId,
@@ -109,10 +136,14 @@ const splitWords = (v: string) => [...new Set(v.split(",").map((w) => w.trim().t
 
 export async function saveScoringAction(eventId: string, _p: FormState, formData: FormData) {
   return run(eventId, "event.edit", async (actor) => {
-    const { weights, errors } = parseWeightsForm((name) => {
-      const v = formData.get(name);
-      return typeof v === "string" ? v : null;
-    });
+    const read = readFrom(formData);
+    const before = await prisma.eventSettings.findUniqueOrThrow({ where: { eventId: actor.eventId } });
+    const existing = scoringConfigFromSettings(before).extra ?? [];
+    const { criteria, errors: criteriaErrors } = parseExtraCriteriaForm([...existing.map((c) => c.id), "yeni"], read);
+    const { weights, errors: weightErrors } = parseWeightsForm(read, criteria);
+    const errors = { ...criteriaErrors, ...weightErrors };
+    // Yeni satırın kimliği formdan gelmez, burada üretilir.
+    const extraCriteria = criteria.map((c) => (c.id === "yeni" ? { ...c, id: randomUUID() } : c));
     if (Object.keys(errors).length > 0) throw new ValidationError("Ağırlıklar kaydedilmedi: her kategoride toplam 100 olmalı.", errors);
     const dict = parseForm(dictionarySchema, formData);
     const strong = splitWords(dict.strong);
@@ -120,7 +151,7 @@ export async function saveScoringAction(eventId: string, _p: FormState, formData
     if (strong.length === 0) throw new ValidationError("Güçlü kelime listesi boş olamaz.", { strong: ["En az bir kelime girin."] });
     await prisma.eventSettings.update({
       where: { eventId: actor.eventId },
-      data: { scoringWeights: weights, gameKeywords: { strong, weak } },
+      data: { scoringWeights: weights, extraCriteria: extraCriteria as unknown as Prisma.InputJsonValue, gameKeywords: { strong, weak } },
     });
     await prisma.auditLog.create({
       data: {
@@ -129,7 +160,8 @@ export async function saveScoringAction(eventId: string, _p: FormState, formData
         action: "event.scoring_updated",
         entityType: "EventSettings",
         entityId: actor.eventId,
-        after: { weights, strong, weak },
+        before: { weights: before.scoringWeights, extraCriteria: existing.map((c) => ({ label: c.label, weights: c.weights })) },
+        after: { weights, extraCriteria: extraCriteria.map((c) => ({ label: c.label, weights: c.weights })), strong, weak },
       },
     });
     return "Puanlama ayarları kaydedildi.";

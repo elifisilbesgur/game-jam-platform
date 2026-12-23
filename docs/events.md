@@ -30,12 +30,14 @@ stateDiagram-v2
 
 | Kopyalanır | Kopyalanmaz |
 | --- | --- |
-| Ayarlar (kontenjan, öncelik kuralları, takım kuralları, devam eşiği, yoklama süreleri, puan ağırlıkları) | Başvurular |
+| Ayarlar (kontenjan, öncelik kuralları, takım kuralları, devam eşiği, yoklama süreleri, puan ağırlıkları, ek aday kriterleri, zorunlu başvuru alanları, oyun sözlüğü) | Başvurular |
 | Takvim; tarihler yıl farkı kadar kaydırılır | Kullanıcılar ve rol atamaları |
 | Aktif tema (yeni etkinlikte sürüm 1 olur) | Puanlar, teslimler, jüri değerlendirmeleri |
-| Sponsorlar ve SSS | İşlem kayıtları |
+| Sponsorlar (ad, düzey, logo) ve SSS | İşlem kayıtları |
+| Jüri kriterleri ve eşitlik kuralı, yaratıcı girdi türleri | Sponsor tutarları ve bütçe |
+| E-posta ve belge şablonları | Ücret tarifeleri |
 
-Başvuru formuna eklenen özel alanlar da kopyalanır. Jüri kriterleri ve ücret tarifeleri kopyalanmaz; her etkinlikte yeniden girilir.
+Başvuru formuna eklenen özel alanlar da kopyalanır. Tutarlar ve ücret tarifeleri o yıla ait olduğu için her etkinlikte yeniden girilir.
 
 ## Takvim ve `isPhaseOpen`
 

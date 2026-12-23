@@ -98,6 +98,9 @@ async function Content({
           <Chart title="Fakülteye göre" rows={a.byFaculty}>
             <HBarChart data={a.byFaculty.map((r) => ({ label: r.label, value: r.count }))} />
           </Chart>
+          <Chart title="Bölüme göre" rows={a.byDepartment}>
+            <HBarChart data={a.byDepartment.map((r) => ({ label: r.label, value: r.count }))} />
+          </Chart>
           <Chart title="Sınıfa göre" rows={a.byGrade}>
             <VBarChart data={a.byGrade.map((r) => ({ label: r.label, value: r.count }))} />
           </Chart>

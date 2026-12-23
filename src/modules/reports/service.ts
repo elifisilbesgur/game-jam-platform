@@ -22,11 +22,12 @@ export interface StatsFilter {
 export async function loadEventStats(actor: EventActor, now: Date = new Date(), filter: StatsFilter = {}) {
   const eventId = actor.eventId;
   const appWhere = { eventId, ...(filter.category ? { category: filter.category } : {}) };
-  const [byStatus, byCategory, byFaculty, byGrade, gpa, faculties, attendance, sessions, teams, games, assignments, evaluations, payouts, budget, repeat] =
+  const [byStatus, byCategory, byFaculty, byDepartment, byGrade, gpa, faculties, attendance, sessions, teams, games, assignments, evaluations, payouts, budget, repeat] =
     await Promise.all([
       prisma.application.groupBy({ by: ["status"], where: appWhere, _count: { _all: true } }),
       prisma.application.groupBy({ by: ["category"], where: appWhere, _count: { _all: true } }),
       prisma.application.groupBy({ by: ["facultyId"], where: appWhere, _count: { _all: true } }),
+      prisma.application.groupBy({ by: ["departmentId"], where: appWhere, _count: { _all: true } }),
       prisma.application.groupBy({ by: ["grade"], where: appWhere, _count: { _all: true } }),
       prisma.application.aggregate({ where: appWhere, _avg: { gpa: true } }),
       prisma.faculty.findMany({ select: { id: true, name: true } }),
@@ -41,6 +42,8 @@ export async function loadEventStats(actor: EventActor, now: Date = new Date(), 
       loadRepeatReport(eventId, filter),
     ]);
 
+  const departments = await prisma.department.findMany({ where: { id: { in: byDepartment.map((g) => g.departmentId) } }, select: { id: true, name: true } });
+  const departmentName = new Map(departments.map((d) => [d.id, d.name]));
   const facultyName = new Map(faculties.map((f) => [f.id, f.name]));
   const statusCounts = Object.fromEntries(byStatus.map((g) => [g.status, g._count._all]));
   const funnel = applicationFunnel(statusCounts);
@@ -82,6 +85,10 @@ export async function loadEventStats(actor: EventActor, now: Date = new Date(), 
       byFaculty: toDistribution(
         byFaculty.map((g) => ({ key: g.facultyId, count: g._count._all })),
         (k) => facultyName.get(k) ?? "Bilinmeyen fakülte",
+      ),
+      byDepartment: toDistribution(
+        byDepartment.map((g) => ({ key: g.departmentId, count: g._count._all })),
+        (k) => departmentName.get(k) ?? "Bilinmeyen bölüm",
       ),
       byGrade: toDistribution(
         byGrade.map((g) => ({ key: String(g.grade), count: g._count._all })),

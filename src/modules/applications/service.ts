@@ -4,14 +4,14 @@ import { auditData } from "@/lib/audit";
 import type { AuthUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
-import { emailData } from "@/lib/mail/queue";
 import { isFilled, storeUpload } from "@/lib/storage/files";
 import { isAllowedStudentEmail } from "@/modules/accounts/email-domain";
 import { isPhaseOpen } from "@/modules/events/queries";
+import { queueTemplatedEmail } from "@/modules/notify/service";
 import type { ApplicationInput } from "./application.schema";
 import { validateDynamicAnswers } from "./dynamic-fields";
 import { applicationBlocker } from "./eligibility";
+import { missingRequiredFields } from "./optional-fields";
 
 export const DUPLICATE_APPLICATION = "Bu etkinliğe zaten başvurdunuz. Mevcut başvurunuzu başvuru süresi içinde güncelleyebilirsiniz.";
 
@@ -20,7 +20,7 @@ const isUniqueViolation = (err: unknown) => (err as { code?: string } | null)?.c
 /** Başvuru sayfasının ihtiyaç duyduğu her şey. */
 export async function loadApplyContext(eventId: string, user: AuthUser) {
   const [event, account, phaseOpen, existing, fields, departments] = await Promise.all([
-    prisma.event.findUniqueOrThrow({ where: { id: eventId }, include: { settings: true } }),
+    prisma.event.findUniqueOrThrow({ where: { id: eventId }, include: { settings: true, phases: { where: { type: "COMPETITION" } } } }),
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { emailVerifiedAt: true, studentNumber: true } }),
     isPhaseOpen(eventId, "APPLICATION"),
     prisma.application.findUnique({
@@ -49,23 +49,6 @@ export async function loadApplyContext(eventId: string, user: AuthUser) {
   return { event, account, phaseOpen, existing, fields, departments, blocker, editable };
 }
 
-function receivedMail(to: string, name: string, eventName: string, panelUrl: string) {
-  return {
-    kind: "application.received",
-    to,
-    subject: `${eventName}: başvurunuz alındı`,
-    text: [
-      `Merhaba ${name},`,
-      "",
-      `${eventName} için başvurunuz alındı. Başvuru süresi bitene kadar bilgilerinizi güncelleyebilirsiniz.`,
-      `Başvurunuzun durumunu panelinizden takip edebilirsiniz: ${panelUrl}`,
-    ].join("\n"),
-    html: `<p>Merhaba ${escapeHtml(name)},</p>
-<p><strong>${escapeHtml(eventName)}</strong> için başvurunuz alındı. Başvuru süresi bitene kadar bilgilerinizi güncelleyebilirsiniz.</p>
-<p><a href="${escapeHtml(panelUrl)}">Başvurumu görüntüle</a></p>`,
-  };
-}
-
 export async function submitApplication(params: {
   user: AuthUser;
   eventId: string;
@@ -92,7 +75,7 @@ export async function submitApplication(params: {
     return typeof v === "string" ? v : null;
   });
   const transcript = formData.get("transcript");
-  const errors: Record<string, string[]> = { ...dynamic.errors };
+  const errors: Record<string, string[]> = { ...missingRequiredFields(ctx.event.settings?.requiredApplicationFields ?? [], input), ...dynamic.errors };
   if (!ctx.existing && !isFilled(transcript)) errors.transcript = ["Transkriptinizi PDF olarak yükleyin."];
   if (Object.keys(errors).length > 0) throw new ValidationError("Lütfen işaretli alanları düzeltin.", errors);
 
@@ -164,11 +147,9 @@ export async function submitApplication(params: {
         update: {},
         create: { eventId, userId: user.id, role: "APPLICANT" },
       });
-      await tx.emailMessage.create({
-        data: emailData({
-          ...receivedMail(user.email, input.fullName, ctx.event.name, `${params.appUrl}/panel`),
-          eventId,
-        }),
+      await queueTemplatedEmail(tx, eventId, "application.received", { email: user.email, name: input.fullName }, {
+        etkinlik: ctx.event.name,
+        baglanti: `${params.appUrl}/panel`,
       });
       await tx.auditLog.create({
         data: auditData({

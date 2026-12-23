@@ -50,6 +50,7 @@ export function statsSections({ stats, years }: Loaded) {
     },
     { heading: "Başvurular: duruma göre", columns: ["Durum", "Sayı", "Pay"], rows: dist(a.byStatus) },
     { heading: "Başvurular: fakülteye göre", columns: ["Fakülte", "Sayı", "Pay"], rows: dist(a.byFaculty) },
+    { heading: "Başvurular: bölüme göre", columns: ["Bölüm", "Sayı", "Pay"], rows: dist(a.byDepartment) },
     { heading: "Başvurular: sınıfa göre", columns: ["Sınıf", "Sayı", "Pay"], rows: dist(a.byGrade) },
     { heading: "Başvurular: alana göre", columns: ["Alan", "Sayı", "Pay"], rows: dist(a.byCategory) },
     {

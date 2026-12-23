@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireEventPermission } from "@/lib/authz/server";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
-import { addFormField, formFieldSchema, updateFormField } from "@/modules/applications/form-fields";
+import { addFormField, formFieldSchema, saveRequiredFields, updateFormField } from "@/modules/applications/form-fields";
 
 export async function addFormFieldAction(eventId: string, _p: FormState, formData: FormData): Promise<FormState> {
   try {
@@ -29,4 +29,14 @@ export async function updateFormFieldAction(
   }
   revalidatePath("/", "layout");
   return { done: true, message: "Alan güncellendi." };
+}
+
+export async function saveRequiredFieldsAction(eventId: string, _p: FormState, formData: FormData): Promise<FormState> {
+  try {
+    await saveRequiredFields(await requireEventPermission(eventId, "event.edit"), formData);
+  } catch (err) {
+    return errorToFormState(err);
+  }
+  revalidatePath("/", "layout");
+  return { done: true, message: "Zorunlu alanlar kaydedildi." };
 }

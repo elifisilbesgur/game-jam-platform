@@ -13,8 +13,8 @@ import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
-import { emailData } from "@/lib/mail/queue";
+import { notify, queueTemplatedEmail } from "@/modules/notify/service";
+import type { TemplateValues } from "@/modules/notify/template";
 import { loadEvaluation } from "./evaluation";
 import { inviteDeadline, planSelection, requiresReason, type PlannedDecision } from "./selection";
 
@@ -32,31 +32,11 @@ async function lockEventSettings(tx: Tx, eventId: string) {
   return tx.eventSettings.findUniqueOrThrow({ where: { eventId } });
 }
 
-function decisionMail(kind: "accepted" | "reserve" | "rejected", p: { to: string; name: string; eventName: string; link?: string; deadline?: Date }) {
-  const texts = {
-    accepted: {
-      subject: `${p.eventName}: kabul edildiniz`,
-      body: `Tebrikler! ${p.eventName} etkinliğine kabul edildiniz. Katılımınızı ${p.deadline ? formatDateTime(p.deadline) : ""} tarihine kadar onaylamanız gerekiyor; onaylanmayan yer yedek adaya verilir.`,
-    },
-    reserve: {
-      subject: `${p.eventName}: yedek listedesiniz`,
-      body: `${p.eventName} için yedek listedesiniz. Bir yer boşalırsa size e-postayla haber verilecek.`,
-    },
-    rejected: {
-      subject: `${p.eventName}: başvuru sonucu`,
-      body: `${p.eventName} için yaptığınız başvuru bu dönem kabul edilmedi. İlginiz için teşekkür ederiz; sonraki etkinliklerde başvurunuz öncelikli değerlendirilir.`,
-    },
-  }[kind];
-  return {
-    kind: `application.${kind}`,
-    to: p.to,
-    subject: texts.subject,
-    text: [`Merhaba ${p.name},`, "", texts.body, ...(p.link ? ["", `Cevabınızı buradan verin: ${p.link}`] : [])].join("\n"),
-    html: `<p>Merhaba ${escapeHtml(p.name)},</p><p>${escapeHtml(texts.body)}</p>${
-      p.link ? `<p><a href="${escapeHtml(p.link)}">Katılımımı onayla ya da reddet</a></p>` : ""
-    }`,
-  };
-}
+const DECISION_RESULTS = {
+  ACCEPT: { template: "application.accepted", title: "kabul edildiniz" },
+  RESERVE: { template: "application.reserve", title: "yedek listedesiniz" },
+  REJECT: { template: "application.rejected", title: "başvurunuz sonuçlandı" },
+} as const;
 
 interface DecisionContext {
   actorId: string | null;
@@ -83,8 +63,7 @@ async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDec
   }
 
   let data: Prisma.ApplicationUncheckedUpdateInput;
-  let mail: ReturnType<typeof decisionMail>;
-  const base = { to: application.user.email, name: application.fullName, eventName: application.event.name };
+  const values: TemplateValues = { etkinlik: application.event.name, baglanti: `${ctx.appUrl}/panel` };
 
   if (decision === "ACCEPT") {
     const occupied = await tx.application.count({
@@ -101,13 +80,12 @@ async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDec
       inviteExpiresAt: deadline,
       inviteTokenHash: hashToken(token),
     };
-    mail = decisionMail("accepted", { ...base, deadline, link: `${ctx.appUrl}/davet?token=${encodeURIComponent(token)}` });
+    values.tarih = formatDateTime(deadline);
+    values.baglanti = `${ctx.appUrl}/davet?token=${encodeURIComponent(token)}`;
   } else if (decision === "RESERVE") {
     data = { status: "RESERVE", selectionRank: ctx.reserveRank ?? null, inviteTokenHash: null, inviteExpiresAt: null };
-    mail = decisionMail("reserve", base);
   } else {
     data = { status: "REJECTED", selectionRank: null, inviteTokenHash: null, inviteExpiresAt: null };
-    mail = decisionMail("rejected", base);
   }
 
   // Koşullu güncelleme: bu sırada başka bir işlem durumu değiştirdiyse hiçbir şey yazılmaz.
@@ -117,7 +95,15 @@ async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDec
   });
   if (updated.count !== 1) throw new ConflictError("Başvuru bu sırada başka biri tarafından güncellendi. Sayfayı yenileyin.");
 
-  await tx.emailMessage.create({ data: emailData({ ...mail, eventId: application.eventId }) });
+  const result = DECISION_RESULTS[decision];
+  await queueTemplatedEmail(tx, application.eventId, result.template, { email: application.user.email, name: application.fullName }, values);
+  // Bildirimde davet bağlantısı yer almaz; tek kullanımlık bağlantı yalnızca e-postayla gider.
+  await notify(tx, [application.userId], {
+    eventId: application.eventId,
+    title: `${application.event.name}: ${result.title}`,
+    body: decision === "ACCEPT" ? `Katılımınızı ${values.tarih} tarihine kadar e-postanızdaki bağlantıdan onaylayın.` : "",
+    link: "/panel",
+  });
   await tx.auditLog.create({
     data: auditData({
       actorId: ctx.actorId,

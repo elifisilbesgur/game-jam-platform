@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Field, FormAlert, SubmitButton, type FormState } from "@/components/form";
+import { useKeepValues } from "@/components/use-keep-values";
 import { PASSWORD_HINT } from "@/modules/auth/password.schema";
 import { changePasswordAction } from "./actions";
 
@@ -9,8 +10,9 @@ const initialState: FormState = {};
 
 export function ChangePasswordForm() {
   const [state, formAction] = useActionState(changePasswordAction, initialState);
+  const keep = useKeepValues(formAction, state);
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <form {...keep} action={formAction} className="flex flex-col gap-4" noValidate>
       <FormAlert message={state.message} />
       <Field
         name="currentPassword"

@@ -64,7 +64,15 @@ export async function listUsers(query: UserListQuery) {
       _count: { select: { roleAssignments: true } },
     },
   });
-  return { rows, total, page: win.current, pages: win.pages };
+  // Şifresi belirlenmemiş hesaplar ayrıca sorulur; şifre özeti bu katmandan dışarı çıkmaz.
+  const pending = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.id) }, passwordHash: null }, select: { id: true } });
+  const pendingIds = new Set(pending.map((p) => p.id));
+  return {
+    rows: rows.map((r) => ({ ...r, awaitingActivation: pendingIds.has(r.id) })),
+    total,
+    page: win.current,
+    pages: win.pages,
+  };
 }
 
 /**

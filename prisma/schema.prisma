@@ -272,6 +272,10 @@ model EventSettings {
 
   /// Kategori bazlı aday puanlama ağırlıkları; yapısı zod ile doğrulanır.
   scoringWeights Json
+  /// Organizatörün eklediği aday kriterleri ve kategori ağırlıkları; yapısı zod ile doğrulanır.
+  extraCriteria  Json?
+  /// Bu etkinlikte zorunlu olan, normalde isteğe bağlı başvuru alanları (ör. "githubUrl").
+  requiredApplicationFields String[] @default([])
   /// Oyun sözlüğü (güçlü/zayıf kelimeler); boşsa varsayılan sözlük kullanılır.
   gameKeywords   Json?
   /// Yaratıcı girdilerin son düzenleme zamanı; boşsa yarışma aşamasının başlangıcı kullanılır.
@@ -652,6 +656,9 @@ model ApplicationReview {
   experience Int
   tech       Int
   motivation Int
+
+  /// Organizatörün eklediği kriterlerin 1–5 puanları: { "kriter kimliği": puan }.
+  extraScores Json?
 
   /// Organizatör otomatik GitHub puanını değiştirdiyse (0–100) ve gerekçesi.
   githubOverride       Int?

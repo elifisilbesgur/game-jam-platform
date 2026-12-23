@@ -8,6 +8,7 @@ import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
 import { applicationSchema } from "@/modules/applications/application.schema";
 import { githubUsernameOf, refreshGithubAfterResponse } from "@/modules/applications/evaluation";
 import { submitApplication } from "@/modules/applications/service";
+import { withdrawOwnApplication } from "@/modules/applications/withdraw";
 
 export async function submitApplicationAction(eventId: string, _p: FormState, formData: FormData): Promise<FormState> {
   let created = false;
@@ -30,4 +31,17 @@ export async function submitApplicationAction(eventId: string, _p: FormState, fo
       ? "Başvurunuz alındı. Onay e-postası gönderildi; durumunu panelinizden takip edebilirsiniz."
       : "Başvurunuz güncellendi.",
   };
+}
+
+export async function withdrawApplicationAction(eventId: string, _p: FormState, formData: FormData): Promise<FormState> {
+  if (formData.get("confirm") !== "on") return { fieldErrors: { confirm: ["Devam etmek için kutuyu işaretleyin."] } };
+  try {
+    const user = await requireUser();
+    await withdrawOwnApplication(user.id, eventId, appUrl());
+  } catch (err) {
+    return errorToFormState(err);
+  }
+  flushEmailsAfterResponse();
+  revalidatePath("/", "layout");
+  return { done: true, message: "İşleminiz tamamlandı; yeriniz boşaltıldı." };
 }

@@ -56,7 +56,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       {canAssign && (
         <Section
           title="Rol ata"
-          description="Kişinin sistemde hesabı olmalı. Katılımcı ve başvuru sahibi rolleri başvuru sürecinde kendiliğinden verilir."
+          description="Kişinin sistemde hesabı olmalı; yoksa sistem yöneticisi Kullanıcılar sayfasından açar. Katılımcı ve başvuru sahibi rolleri başvuru sürecinde kendiliğinden verilir."
         >
           <ActionForm action={assignRoleAction.bind(null, event.id)} resetOnSuccess>
             <div className="grid gap-4 sm:grid-cols-2">

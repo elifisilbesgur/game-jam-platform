@@ -26,9 +26,18 @@ export type RubricKey = 'portfolio' | 'experience' | 'tech' | 'motivation';
 
 export type CriterionWeights = Record<CriterionKey, number>;
 
+/** Organizatörün puanlama sayfasından eklediği kriter; o da 1–5 rubrikle puanlanır. */
+export interface ExtraCriterion {
+  id: string;
+  label: string;
+  weights: Record<Category, number>;
+}
+
 export interface ScoringConfig {
-  /** Kategori bazlı ağırlıklar; her kategoride toplam 100 olmalı. */
+  /** Kategori bazlı ağırlıklar; her kategoride (eklenen kriterlerle birlikte) toplam 100 olmalı. */
   weights: Record<Category, CriterionWeights>;
+  /** Eklenen kriterler; ağırlıkları kategori toplamına (100) dahildir. */
+  extra?: ExtraCriterion[];
   /** Not ortalamasının üst sınırı (4'lük sistem). */
   gpaMax: number;
   bonuses: {

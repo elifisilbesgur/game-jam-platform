@@ -1,15 +1,15 @@
 // Eğitim oturumları, materyaller, soru-cevap, değerlendirme ve yoklama (sunucu).
 
 import type { AttendanceStatus, Prisma, TrainingStaffRole } from "@/generated/prisma/client";
+import { appUrl } from "@/lib/app-url";
 import { audit, auditData } from "@/lib/audit";
 import { can, type EventActor } from "@/lib/authz/permissions";
 import { getEventActor } from "@/lib/authz/server";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
-import { emailData } from "@/lib/mail/queue";
 import { storeUpload } from "@/lib/storage/files";
+import { notify, queueTemplatedEmail } from "@/modules/notify/service";
 import { verifyQrToken } from "./qr-token";
 import { attendanceRisk, attendanceRiskMessage, DEFAULT_CHECK_IN, isCheckInOpen, isLate, summarizeAttendance, type CheckInSettings, type SessionInput } from "./rules";
 
@@ -57,20 +57,9 @@ async function participantEmails(tx: Tx, eventId: string, extraUserIds: string[]
       ],
       isActive: true,
     },
-    select: { email: true, name: true },
+    select: { id: true, email: true, name: true },
   });
   return users;
-}
-
-function changeMail(to: { email: string; name: string }, eventName: string, title: string, text: string, eventId: string) {
-  return emailData({
-    kind: "training.changed",
-    eventId,
-    to: to.email,
-    subject: `${eventName}: eğitim programı değişti`,
-    text: `Merhaba ${to.name},\n\n"${title}" oturumunda değişiklik var: ${text}\n\nGüncel programı etkinlik sayfasından görebilirsiniz.`,
-    html: `<p>Merhaba ${escapeHtml(to.name)},</p><p><strong>${escapeHtml(title)}</strong> oturumunda değişiklik var: ${escapeHtml(text)}</p>`,
-  });
 }
 
 /** Oturum oluşturur ya da günceller. Saat ya da yer değişirse katılımcılara ve eğitmenlere e-posta gider. */
@@ -83,7 +72,7 @@ export async function saveSession(
   const candidates = await listStaffCandidates(actor.eventId);
   const staff = candidates.filter((c) => staffUserIds.includes(c.userId));
   const before = sessionId ? await findSession(actor.eventId, sessionId) : null;
-  const event = await prisma.event.findUniqueOrThrow({ where: { id: actor.eventId }, select: { name: true } });
+  const event = await prisma.event.findUniqueOrThrow({ where: { id: actor.eventId }, select: { name: true, slug: true } });
 
   return prisma.$transaction(async (tx) => {
     const data = {
@@ -117,8 +106,19 @@ export async function saveSession(
       }`;
       const recipients = await participantEmails(tx, actor.eventId, staff.map((s) => s.userId));
       for (const r of recipients) {
-        await tx.emailMessage.create({ data: changeMail(r, event.name, input.title, text, actor.eventId) });
+        await queueTemplatedEmail(tx, actor.eventId, "training.changed", r, {
+          etkinlik: event.name,
+          baslik: input.title,
+          mesaj: text,
+          baglanti: `${appUrl()}/etkinlik/${event.slug}/program`,
+        });
       }
+      await notify(tx, recipients.map((r) => r.id), {
+        eventId: actor.eventId,
+        title: `Program değişti: ${input.title}`,
+        body: text,
+        link: `/etkinlik/${event.slug}/program`,
+      });
       notified = recipients.length;
     }
 
