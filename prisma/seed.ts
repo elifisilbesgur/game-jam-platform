@@ -766,11 +766,11 @@ frame();`;
 // Yayındaki örnek oyun: ekranda beliren hatalara (kırmızı kareler) süre bitmeden tıklanır.
 const BUG_GAME_JS = `const c = document.getElementById("oyun");
 const g = c.getContext("2d");
-let score = 0, left = 30, bug = null, last = performance.now();
+let score = 0, left = 0, played = false, bug = null, last = performance.now();
 const spawn = () => (bug = { x: 20 + Math.random() * 580, y: 50 + Math.random() * 280, vx: (1 + score / 5) * (Math.random() < 0.5 ? -1 : 1) });
 c.addEventListener("pointerdown", (e) => {
   const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (left <= 0) { score = 0; left = 30; spawn(); return; }
+  if (left <= 0) { score = 0; left = 30; played = true; spawn(); return; }
   if (Math.abs(x - bug.x - 12) < 22 && Math.abs(y - bug.y - 12) < 22) { score++; spawn(); }
 });
 function frame(now) {
@@ -780,7 +780,7 @@ function frame(now) {
   g.fillStyle = "#e2e8f0"; g.font = "16px sans-serif";
   g.fillText("Yakalanan hata: " + score + "   Süre: " + Math.max(0, Math.ceil(left)), 12, 26);
   if (left > 0) { g.fillStyle = "#ef4444"; g.fillRect(bug.x, bug.y, 24, 24); }
-  else g.fillText("Süre bitti. Yeniden başlamak için tıkla.", 180, 180);
+  else g.fillText(played ? "Süre bitti. Yeniden başlamak için tıkla." : "Kırmızı hataları yakala. Başlamak için tıkla.", 170, 180);
   requestAnimationFrame(frame);
 }
 spawn();

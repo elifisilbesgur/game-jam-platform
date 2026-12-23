@@ -32,6 +32,11 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
   "bekliyor" kalır ve organizatör elle değerlendirir (KT-21).
 - **E-posta teslimi SMTP servisine bağlıdır.** Gönderen alan adının SPF/DKIM kayıtları kurulumu yapana aittir.
 
+- **Yükleme sırasında yüzde gösterilmez.** Dosya gönderilirken boyutu ve hareketli çubuk görünür; server action
+  isteği tarayıcıya ilerleme bilgisi vermez.
+- **İstek sınırları IP başınadır.** Aynı kampüs ağından çok kişi aynı anda işlem yaparsa sınıra takılabilir
+  (`src/lib/request-limit.ts`).
+
 ## Barındırma
 
 - **Sunucusuz platformlar önerilmez.** İstek gövdesi sınırları (birkaç MB) 25 MB'lık materyal ve oyun
@@ -39,8 +44,8 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 - **HTML5 oyunlar ikinci bir alan adı gerektirir.** Verilmezse oyunlar güvenlik için hiç oynatılmaz;
   bağlantı ve indirme seçenekleri çalışır.
 - **Arka plan işleri bir zamanlayıcıya bağlıdır.** E-posta, davet süresi, hatırlatma ve PDF işleri
-  `/api/cron/jobs` çağrıldıkça ilerler. Varsayılan sıklık 10 dakikadır; GitHub zamanlanmış iş akışları
-  yoğun saatlerde birkaç dakika gecikebilir.
+  `/api/cron/jobs` çağrıldıkça ilerler. Hedef sıklık 10 dakikadır. GitHub zamanlanmış iş akışları saatlerce
+  gecikebildiği için canlıda barındırma servisinin zamanlayıcısı kullanılmalıdır.
 
 ## Performans ölçümü
 

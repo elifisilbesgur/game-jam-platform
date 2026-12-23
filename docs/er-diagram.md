@@ -106,6 +106,8 @@ erDiagram
         int checkInBeforeMinutes
         int checkInAfterMinutes
         int teamCount
+        json extraCriteria "ek aday kriterleri"
+        string[] requiredApplicationFields
         int programmersPerTeam
         int designersPerTeam
         json scoringWeights
@@ -232,6 +234,7 @@ erDiagram
         int experience "1-5"
         int tech "1-5"
         int motivation "1-5"
+        json extraScores "ek kriter puanları"
         int githubOverride "0-100, gerekçeli"
         string privateNote
     }

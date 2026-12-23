@@ -16,7 +16,7 @@
 
 ## E-posta şablonları
 
-- Duyuru, hatırlatma ve belge e-postalarının konusu ve metni panelden düzenlenir. Etkinliğe özel şablon yoksa varsayılan metin kullanılır.
+- Duyuru, hatırlatma, belge, başvuru sonucu, tema açıklaması ve program değişikliği e-postalarının konusu ve metni panelden düzenlenir. Kabul e-postasında `{{baglanti}}` zorunludur; aday onu kullanarak cevap verir. Etkinliğe özel şablon yoksa varsayılan metin kullanılır.
 - Kullanılabilir değişkenler:
 
   | Değişken | Anlamı |

@@ -2,6 +2,24 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.1.0 — 2026-12-23
+
+### Eklenenler
+- Yönetici, öğrenci e-postası olmayan jüri, eğitmen ve organizatörler için hesap açar; kişi süreli ve tek kullanımlık bağlantıyla şifresini belirler.
+- Öğrenci başvurusunu geri çekebilir, onayladığı katılımdan ayrılabilir; organizatör onaylı katılımcıyı gerekçeyle çıkarabilir. Rol, takım üyeliği ve kontenjandaki yer birlikte kapanır, yarışma başlamadıysa sıradaki yedek davet edilir.
+- İşlem kayıtları ekranı: etkinlik ve sistem düzeyinde, konuya göre süzme ve sayfalama.
+- Puanlama sayfasından yeni aday kriteri eklenir; GitHub, portfolyo gibi hazır alanlar etkinliğe göre zorunlu yapılır.
+- Başvuru sonucu, tema açıklaması ve program değişikliği e-postalarının metni panelden değişir; bu olaylar uygulama içi bildirim olarak da düşer.
+- İstatistiklerde bölüm dağılımı, arşiv sayfasında herkese açık videolar.
+
+### Değişenler
+- Organizatör, kendi puanını kaydetmeden diğer organizatörlerin puan ve notlarını görmez.
+- Etkinlik kopyalama; jüri kriterlerini, yaratıcı girdi türlerini, şablonları, sponsor logolarını ve bütün kuralları da alır.
+- Örnek verideki yayınlanmış oyun tarayıcıda oynanır.
+
+### Düzeltilenler
+- Formda doğrulama hatası olunca yazılanlar ve seçilen dosya artık silinmez.
+
 ## 1.0.2 — 2026-12-23
 
 ### Eklenenler
