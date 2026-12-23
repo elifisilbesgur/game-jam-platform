@@ -24,10 +24,12 @@ Eğitmen listeden her katılımcı için var / geç / mazeretli / mazeretsiz se�
 3. Pencere 60 saniyedir; ekrandaki QR her dakika kendiliğinden yenilenir. Sunucu yalnızca şu anki ve bir önceki pencerenin token'ını kabul eder; **eski bir QR'ın fotoğrafı işe yaramaz.**
 4. Katılımcı kodu telefonuyla okutur, giriş yapar ve "Yoklamaya katıl" der. Sunucu sırasıyla şunları kontrol eder:
    - token imzası ve süresi,
-   - oturumun var olması ve yoklamaya açık olması (başlangıçtan 15 dk önce – bitişten 15 dk sonra),
+   - oturumun var olması ve yoklamaya açık olması (varsayılan: başlangıçtan 15 dk önce – bitişten 15 dk sonra),
    - kişinin o etkinliğin katılımcısı olması.
 5. Aynı oturuma ikinci kayıt veritabanındaki `(sessionId, userId)` benzersizlik kuralıyla engellenir.
-6. Başlangıçtan 10 dakika sonra okutan "geç" sayılır.
+6. Başlangıçtan 10 dakika (varsayılan) sonra okutan "geç" sayılır.
+
+Bu üç süre **Ayarlar** sekmesindeki "Eğitim ve takımlar" bölümünden değiştirilir (`EventSettings`: `lateAfterMinutes`, `checkInBeforeMinutes`, `checkInAfterMinutes`).
 
 ### Değişiklik kaydı
 

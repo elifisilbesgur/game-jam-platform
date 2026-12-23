@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/datetime";
 import { loadEventMember } from "@/modules/trainings/guard";
 import { isCheckInOpen } from "@/modules/trainings/rules";
+import { checkInSettings } from "@/modules/trainings/service";
 import { qrCodeAction } from "../../actions";
 import { QrDisplay } from "./qr-display";
 
@@ -25,7 +26,8 @@ async function Content({ params }: { params: Promise<{ slug: string; sessionId: 
 
   const session = await prisma.trainingSession.findFirst({ where: { id: sessionId, eventId: event.id } });
   if (!session) notFound();
-  const open = isCheckInOpen(session, new Date());
+  const settings = await checkInSettings(event.id);
+  const open = isCheckInOpen(session, settings, new Date());
   const initial = await qrCodeAction(event.id, session.id);
   const recorded = await prisma.attendanceRecord.count({ where: { sessionId: session.id } });
 
@@ -43,6 +45,7 @@ async function Content({ params }: { params: Promise<{ slug: string; sessionId: 
       {"error" in initial ? <p>{initial.error}</p> : <QrDisplay eventId={event.id} sessionId={session.id} initial={initial} />}
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Katılımcılar kodu telefon kamerasıyla okutur. Kod her dakika yenilenir; eski kodun fotoğrafı işe yaramaz.
+        Oturum başladıktan {settings.lateAfterMinutes} dakika sonra okutan &quot;geç&quot; sayılır.
         Şu ana kadar {recorded} kişi kaydedildi.
       </p>
     </>

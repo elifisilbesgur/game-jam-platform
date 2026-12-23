@@ -65,6 +65,9 @@ export const settingsSchema = z
       .number()
       .min(0, "0 ile 100 arasında olmalı.")
       .max(100, "0 ile 100 arasında olmalı."),
+    lateAfterMinutes: count("Geç sayılma süresi", 240),
+    checkInBeforeMinutes: count("Yoklamanın açılma süresi", 240),
+    checkInAfterMinutes: count("Yoklamanın kapanma süresi", 240),
     teamCount: count("Takım sayısı", 200),
     programmersPerTeam: count("Takım başına programcı", 20),
     designersPerTeam: count("Takım başına tasarımcı", 20),

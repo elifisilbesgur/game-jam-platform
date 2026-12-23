@@ -113,6 +113,9 @@ describe("ayarlar", () => {
     previouslyRejectedBonus: "10",
     disagreementThreshold: "20",
     inviteResponseDays: "3",
+    lateAfterMinutes: "10",
+    checkInBeforeMinutes: "15",
+    checkInAfterMinutes: "15",
     attendancePercent: "70",
     teamCount: "8",
     programmersPerTeam: "2",
@@ -135,6 +138,8 @@ describe("ayarlar", () => {
   it("geçersiz alan adını ve yüzdeyi reddeder", () => {
     expect(settingsSchema.safeParse({ ...valid, allowedEmailDomain: "ogr balikesir" }).success).toBe(false);
     expect(settingsSchema.safeParse({ ...valid, attendancePercent: "120" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ ...valid, lateAfterMinutes: "-1" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ ...valid, checkInAfterMinutes: "241" }).success).toBe(false);
   });
 });
 

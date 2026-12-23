@@ -11,7 +11,7 @@ import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { storeUpload } from "@/lib/storage/files";
 import { verifyQrToken } from "./qr-token";
-import { attendanceRisk, attendanceRiskMessage, isCheckInOpen, summarizeAttendance, type SessionInput } from "./rules";
+import { attendanceRisk, attendanceRiskMessage, DEFAULT_CHECK_IN, isCheckInOpen, isLate, summarizeAttendance, type CheckInSettings, type SessionInput } from "./rules";
 
 type Tx = Prisma.TransactionClient;
 const isUniqueViolation = (err: unknown) => (err as { code?: string } | null)?.code === "P2002";
@@ -252,6 +252,15 @@ export const QR_MESSAGES = {
   expired: "QR kodunun süresi doldu. Ekrandaki güncel kodu okutun.",
 } as const;
 
+/** Etkinliğin yoklama süreleri (madde 20: panelden değiştirilir). */
+export async function checkInSettings(eventId: string): Promise<CheckInSettings> {
+  const settings = await prisma.eventSettings.findUnique({
+    where: { eventId },
+    select: { lateAfterMinutes: true, checkInBeforeMinutes: true, checkInAfterMinutes: true },
+  });
+  return settings ?? DEFAULT_CHECK_IN;
+}
+
 /**
  * QR ile yoklama (kabul testleri 08–09). Kontroller: token imzası ve süresi, oturumun var olması
  * ve yoklamaya açık olması, kişinin o etkinliğin katılımcısı olması. Aynı oturuma ikinci kayıt
@@ -268,7 +277,8 @@ export async function checkInWithQr(
 
   const session = await prisma.trainingSession.findUnique({ where: { id: check.sessionId } });
   if (!session) throw new ValidationError(QR_MESSAGES.bad_signature);
-  if (!isCheckInOpen(session, now)) throw new ConflictError("Bu oturum şu an yoklamaya açık değil.");
+  const settings = await checkInSettings(session.eventId);
+  if (!isCheckInOpen(session, settings, now)) throw new ConflictError("Bu oturum şu an yoklamaya açık değil.");
 
   let actor: EventActor;
   try {
@@ -280,8 +290,7 @@ export async function checkInWithQr(
     throw new ForbiddenError("Bu oturumun etkinliğine katılımcı olarak kayıtlı değilsiniz.");
   }
 
-  // Başlangıçtan 10 dakika sonra okutan "geç" sayılır.
-  const late = now.getTime() > session.startsAt.getTime() + 10 * 60 * 1000;
+  const late = isLate(session, settings, now);
   const status: AttendanceStatus = late ? "LATE" : "PRESENT";
   try {
     await prisma.$transaction(async (tx) => {
