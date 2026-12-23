@@ -4,6 +4,7 @@ import type { EventRole, Prisma } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
 import type { EventActor } from "@/lib/authz/permissions";
 import { prisma } from "@/lib/db";
+import { pageWindow } from "@/lib/pagination";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { emailData } from "@/lib/mail/queue";
 import { renderEmail, TEMPLATE_DEFAULTS, unknownVariables, type TemplateKey, type TemplateValues } from "./template";
@@ -35,13 +36,23 @@ export function unreadCount(userId: string) {
   return prisma.notification.count({ where: { userId, readAt: null } });
 }
 
-export function listNotifications(userId: string) {
-  return prisma.notification.findMany({
+export const NOTIFICATIONS_PAGE_SIZE = 30;
+
+/** Kullanıcının bildirimleri, en yeniler önce, sayfa sayfa. Okunmamış sayısı bütün bildirimler üzerinden. */
+export async function listNotifications(userId: string, page = 1) {
+  const [total, unread] = await Promise.all([
+    prisma.notification.count({ where: { userId } }),
+    prisma.notification.count({ where: { userId, readAt: null } }),
+  ]);
+  const win = pageWindow(total, page, NOTIFICATIONS_PAGE_SIZE);
+  const items = await prisma.notification.findMany({
     where: { userId },
     include: { event: { select: { name: true } } },
-    orderBy: { createdAt: "desc" },
-    take: 100,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: win.skip,
+    take: win.take,
   });
+  return { items, total, unread, page: win.current, pages: win.pages };
 }
 
 /** Yalnızca kendi bildirimini okundu yapabilir (başkasının bildirimi kimliğiyle bile değişmez). */

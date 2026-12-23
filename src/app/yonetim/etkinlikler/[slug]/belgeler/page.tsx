@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm, Checkbox, Field, FileField, SubmitButton, TextArea } from "@/components/form";
+import { Pager } from "@/components/pager";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
+import { PAGE_PARAM, pageHref, parsePage } from "@/lib/pagination";
 import { fileUrl } from "@/lib/storage/files";
 import { CERTIFICATE_STATUS_LABELS, CERTIFICATE_TYPE_LABELS } from "@/modules/certificates/rules";
 import { listCertificates, listTemplates } from "@/modules/certificates/service";
@@ -23,25 +25,32 @@ const STATUS_STYLES = {
   REVOKED: "bg-red-100 text-red-800",
 } as const;
 
-export default function CertificatesAdminPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/belgeler">) {
+export default function CertificatesAdminPage({ params, searchParams }: PageProps<"/yonetim/etkinlikler/[slug]/belgeler">) {
   return (
     <Suspense fallback={<Loading />}>
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Content({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+async function Content({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const { event, allowed, canDo } = await loadManagedEvent(slug);
   if (!allowed) return <NoAccess />;
   const editable = canDo("certificates.manage");
-  const [templates, certificates, settings] = await Promise.all([
+  const [templates, certificatePage, settings] = await Promise.all([
     listTemplates(event.id),
-    listCertificates(event.id),
+    listCertificates(event.id, parsePage(query[PAGE_PARAM])),
     prisma.eventSettings.findUnique({ where: { eventId: event.id }, select: { certificateRequiresSubmission: true } }),
   ]);
-  const waiting = certificates.filter((c) => c.status === "PENDING" || c.status === "FAILED").length;
+  const { items: certificates, total, waiting, page, pages } = certificatePage;
+  const path = `/yonetim/etkinlikler/${slug}/belgeler`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -75,8 +84,8 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         )}
       </Section>
 
-      <Section title={`Belgeler (${certificates.length})`}>
-        {certificates.length === 0 ? (
+      <Section title={`Belgeler (${total})`}>
+        {total === 0 ? (
           <p className="text-sm text-zinc-500">Henüz belge yok.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-900">
@@ -119,6 +128,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
             ))}
           </ul>
         )}
+        <Pager page={page} pages={pages} prevHref={pageHref(path, query, page - 1)} nextHref={pageHref(path, query, page + 1)} label="Belge sayfaları" />
       </Section>
 
       <Section title="Şablonlar" description="Metinde {{ad}}, {{etkinlik}} ve ödül belgesinde {{odul}} kullanılabilir. Arka plan PNG ya da JPG (A4 yatay) olabilir.">

@@ -5,6 +5,7 @@ import { getCurrentSession } from "@/lib/auth/server";
 import { can, type EventActor } from "@/lib/authz/permissions";
 import { getEventActor } from "@/lib/authz/server";
 import { prisma } from "@/lib/db";
+import { pageWindow } from "@/lib/pagination";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { isFilled, storeUpload } from "@/lib/storage/files";
@@ -36,19 +37,27 @@ export function listAlbums(eventId: string) {
   return prisma.mediaAlbum.findMany({ where: { eventId }, orderBy: { name: "asc" }, include: { _count: { select: { posts: true } } } });
 }
 
-export async function listPosts(eventId: string, viewer: MediaViewer, filter: { albumId?: string; day?: string }) {
+export const GALLERY_PAGE_SIZE = 24;
+
+/** Galeri gönderileri, en yeniler önce, sayfa sayfa. Görünürlük kuralı sayım ve listede aynıdır. */
+export async function listPosts(eventId: string, viewer: MediaViewer, filter: { albumId?: string; day?: string; page?: number }) {
   const range = dayRange(filter.day);
-  return prisma.mediaPost.findMany({
-    where: {
-      eventId,
-      ...visibilityWhere(viewer),
-      ...(filter.albumId ? { albumId: filter.albumId } : {}),
-      ...(range ? { createdAt: range } : {}),
-    },
+  const where = {
+    eventId,
+    ...visibilityWhere(viewer),
+    ...(filter.albumId ? { albumId: filter.albumId } : {}),
+    ...(range ? { createdAt: range } : {}),
+  };
+  const total = await prisma.mediaPost.count({ where });
+  const win = pageWindow(total, filter.page ?? 1, GALLERY_PAGE_SIZE);
+  const posts = await prisma.mediaPost.findMany({
+    where,
     include: { author: { select: { name: true } }, _count: { select: { likes: true, comments: true } } },
-    orderBy: { createdAt: "desc" },
-    take: 60,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: win.skip,
+    take: win.take,
   });
+  return { posts, total, page: win.current, pages: win.pages };
 }
 
 export async function createPost(
