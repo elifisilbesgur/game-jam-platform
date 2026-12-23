@@ -2,6 +2,8 @@
 // Sayaçlar sunucu belleğindedir ve hızlıdır; her sunucu kendi sayacını tutar. Giriş, oylama, yükleme ve
 // yorum gibi hassas işlemler ayrıca veritabanı tabanlı, sunucular arası ortak sınırla korunur (lib/rate-limit.ts).
 
+import { getClientIp } from "@/lib/http/client-ip";
+
 export type RequestKind = "page" | "prefetch" | "api" | "write";
 
 /**
@@ -38,9 +40,7 @@ export function requestKind(method: string, pathname: string, headers: Headers):
  * kendi yazdığı sahte değerler solda kalır ve sınırı atlatmaya yaramaz.
  */
 export function clientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  const last = forwarded?.split(",").map((s) => s.trim()).filter(Boolean).at(-1);
-  return last || headers.get("x-real-ip")?.trim() || "unknown";
+  return getClientIp(headers) ?? "unknown";
 }
 
 export interface LimitVerdict {
