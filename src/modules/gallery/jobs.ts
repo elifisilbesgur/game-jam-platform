@@ -47,6 +47,16 @@ export async function processThumbnails(limit = 20): Promise<number> {
   return done;
 }
 
+/** Herkese açık, görünür videolar (arşiv sayfası için). */
+export function publicVideos(eventId: string, take = 6) {
+  return prisma.mediaPost.findMany({
+    where: { eventId, status: "VISIBLE", visibility: "PUBLIC", kind: "VIDEO" },
+    select: { id: true, caption: true },
+    orderBy: { createdAt: "desc" },
+    take,
+  });
+}
+
 /** Herkese açık, görünür fotoğraflar (arşiv sayfası için). */
 export function publicPhotos(eventId: string, take = 12) {
   return prisma.mediaPost.findMany({

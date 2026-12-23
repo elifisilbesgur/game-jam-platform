@@ -32,8 +32,9 @@ function infoData(input: EventInfoInput) {
 
 /**
  * Yeni etkinlik. "Önceki etkinlikten kopyala" seçilirse ayarlar, takvim (yıl farkı kadar
- * kaydırılarak), aktif tema, sponsorlar ve SSS kopyalanır. Başvurular, kullanıcılar ve
- * puanlar kopyalanmaz.
+ * kaydırılarak), aktif tema, sponsorlar, SSS, başvuru soruları, jüri kriterleri, yaratıcı girdi
+ * türleri, e-posta ve belge şablonları kopyalanır. Başvurular, kullanıcılar, puanlar ve o yıla ait
+ * tutarlar (sponsor katkısı, bütçe) kopyalanmaz.
  */
 export async function createEvent(actor: SystemActor, input: CreateEventInput): Promise<{ slug: string }> {
   const slug = input.slug || slugify(`${input.name} ${input.year}`);
@@ -53,6 +54,10 @@ export async function createEvent(actor: SystemActor, input: CreateEventInput): 
           sponsors: true,
           faqs: true,
           formFields: { where: { isActive: true } },
+          juryCriteria: true,
+          creativeTypes: true,
+          emailTemplates: true,
+          certificateTemplates: true,
         },
       })
     : null;
@@ -86,7 +91,12 @@ export async function createEvent(actor: SystemActor, input: CreateEventInput): 
             teamCount: s.teamCount,
             programmersPerTeam: s.programmersPerTeam,
             designersPerTeam: s.designersPerTeam,
+            maxTeamSize: s.maxTeamSize,
+            certificateRequiresSubmission: s.certificateRequiresSubmission,
+            requiredApplicationFields: s.requiredApplicationFields,
             scoringWeights: s.scoringWeights as Prisma.InputJsonValue,
+            extraCriteria: (s.extraCriteria ?? undefined) as Prisma.InputJsonValue | undefined,
+            gameKeywords: (s.gameKeywords ?? undefined) as Prisma.InputJsonValue | undefined,
           }
         : {
             eventId: created.id,
@@ -108,7 +118,7 @@ export async function createEvent(actor: SystemActor, input: CreateEventInput): 
       }
       for (const sp of source.sponsors) {
         await tx.eventSponsor.create({
-          data: { eventId: created.id, name: sp.name, url: sp.url, tier: sp.tier, order: sp.order },
+          data: { eventId: created.id, name: sp.name, url: sp.url, tier: sp.tier, order: sp.order, logoFileId: sp.logoFileId },
         });
       }
       for (const field of source.formFields) {
@@ -123,6 +133,33 @@ export async function createEvent(actor: SystemActor, input: CreateEventInput): 
           },
         });
       }
+      for (const c of source.juryCriteria) {
+        const copy = await tx.juryCriterion.create({
+          data: { eventId: created.id, name: c.name, description: c.description, minScore: c.minScore, maxScore: c.maxScore, weight: c.weight, order: c.order },
+        });
+        if (c.id === s?.tieBreakCriterionId) {
+          await tx.eventSettings.update({ where: { eventId: created.id }, data: { tieBreakCriterionId: copy.id } });
+        }
+      }
+      await tx.creativeInputType.createMany({
+        data: source.creativeTypes.map((c) => ({ eventId: created.id, kind: c.kind, label: c.label, count: c.count, order: c.order })),
+      });
+      await tx.emailTemplate.createMany({
+        data: source.emailTemplates.map((m) => ({ eventId: created.id, key: m.key, subject: m.subject, body: m.body })),
+      });
+      await tx.certificateTemplate.createMany({
+        data: source.certificateTemplates.map((c) => ({
+          eventId: created.id,
+          type: c.type,
+          title: c.title,
+          body: c.body,
+          backgroundFileId: c.backgroundFileId,
+          signer1Name: c.signer1Name,
+          signer1Title: c.signer1Title,
+          signer2Name: c.signer2Name,
+          signer2Title: c.signer2Title,
+        })),
+      });
       for (const f of source.faqs) {
         await tx.eventFaq.create({
           data: { eventId: created.id, question: f.question, answer: f.answer, order: f.order },
@@ -292,6 +329,17 @@ export async function removeRole(actor: EventActor, assignmentId: string): Promi
     where: { id: assignmentId, eventId: actor.eventId },
   });
   if (!assignment) throw new NotFoundError("Rol ataması bulunamadı.");
+
+  if (assignment.role === "PARTICIPANT") {
+    const confirmed = await prisma.application.count({
+      where: { eventId: actor.eventId, userId: assignment.userId, status: "CONFIRMED" },
+    });
+    if (confirmed) {
+      throw new ConflictError(
+        "Bu kişi onaylı katılımcı. Başvurusunun sayfasındaki “Katılımdan çıkar” ile çıkarın; böylece yeri boşalır ve yedek çağrılır.",
+      );
+    }
+  }
 
   if (assignment.role === "ORGANIZER") {
     const organizers = await prisma.eventRoleAssignment.count({

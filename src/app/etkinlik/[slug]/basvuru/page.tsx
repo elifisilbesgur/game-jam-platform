@@ -8,10 +8,11 @@ import { formatDateTime } from "@/lib/datetime";
 import { fileUrl } from "@/lib/storage/files";
 import { CATEGORY_OPTIONS } from "@/modules/applications/application.schema";
 import { fieldName, type DynamicField } from "@/modules/applications/dynamic-fields";
-import { APPLICATION_STATUS_LABELS } from "@/modules/applications/eligibility";
+import { APPLICATION_STATUS_LABELS, canWithdraw, WITHDRAWABLE } from "@/modules/applications/eligibility";
+import { OPTIONAL_FIELDS, type OptionalField } from "@/modules/applications/optional-fields";
 import { loadApplyContext } from "@/modules/applications/service";
 import { getEventBySlug } from "@/modules/events/queries";
-import { submitApplicationAction } from "./actions";
+import { submitApplicationAction, withdrawApplicationAction } from "./actions";
 
 export const metadata: Metadata = { title: "Başvuru" };
 
@@ -61,6 +62,15 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
   const ctx = await loadApplyContext(event.id, session.user);
   const existing = ctx.existing;
+  const competition = ctx.event.phases[0];
+  const withdrawable =
+    existing &&
+    WITHDRAWABLE.includes(existing.status) &&
+    canWithdraw({ eventStatus: event.status, competitionEndsAt: competition?.endsAt ?? null, now: new Date() });
+  const optional = (key: OptionalField) => {
+    const required = Boolean(ctx.event.settings?.requiredApplicationFields.includes(key));
+    return { required, label: required ? OPTIONAL_FIELDS[key] : `${OPTIONAL_FIELDS[key]} (isteğe bağlı)` };
+  };
   const answerOf = (fieldId: string) => existing?.answers.find((a) => a.fieldId === fieldId)?.value;
 
   return (
@@ -150,14 +160,14 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           </fieldset>
 
           <fieldset className="flex flex-col gap-4">
-            <legend className="mb-2 font-medium">Deneyim (isteğe bağlı)</legend>
+            <legend className="mb-2 font-medium">Deneyim</legend>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field name="githubUrl" label="GitHub" required={false} hint="Kullanıcı adı ya da github.com adresi" defaultValue={existing?.githubUrl ?? ""} />
-              <Field name="portfolioUrl" label="Portfolyo" type="url" required={false} defaultValue={existing?.portfolioUrl ?? ""} />
+              <Field name="githubUrl" {...optional("githubUrl")} hint="Kullanıcı adı ya da github.com adresi" defaultValue={existing?.githubUrl ?? ""} />
+              <Field name="portfolioUrl" type="url" {...optional("portfolioUrl")} defaultValue={existing?.portfolioUrl ?? ""} />
             </div>
-            <TextArea name="experience" label="Önceki deneyim" defaultValue={existing?.experience} />
-            <TextArea name="technologies" label="Bildiğiniz teknolojiler ve araçlar" rows={3} defaultValue={existing?.technologies} />
-            <TextArea name="motivation" label="Neden katılmak istiyorsunuz?" defaultValue={existing?.motivation} />
+            <TextArea name="experience" {...optional("experience")} defaultValue={existing?.experience} />
+            <TextArea name="technologies" {...optional("technologies")} rows={3} defaultValue={existing?.technologies} />
+            <TextArea name="motivation" {...optional("motivation")} defaultValue={existing?.motivation} />
           </fieldset>
 
           {ctx.fields.length > 0 && (
@@ -171,6 +181,23 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
           <SubmitButton pendingText="Gönderiliyor…">{existing ? "Başvurumu güncelle" : "Başvuruyu gönder"}</SubmitButton>
         </ActionForm>
+      )}
+
+      {withdrawable && (
+        <details className="rounded-md border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-800">
+          <summary className="cursor-pointer font-medium">
+            {existing.status === "CONFIRMED" ? "Katılımdan ayrıl" : "Başvurumu geri çek"}
+          </summary>
+          <ActionForm action={withdrawApplicationAction.bind(null, event.id)} className="mt-3 flex flex-col gap-3">
+            <p className="text-zinc-600 dark:text-zinc-400">
+              Bu işlem geri alınamaz ve bu etkinliğe yeniden başvuramazsınız. Yeriniz varsa boşalır, takımdaysanız takımdan çıkarılırsınız.
+            </p>
+            <Checkbox name="confirm" label="Anladım, ayrılmak istiyorum" />
+            <SubmitButton variant="danger" pendingText="İşleniyor…">
+              {existing.status === "CONFIRMED" ? "Katılımdan ayrıl" : "Başvurumu geri çek"}
+            </SubmitButton>
+          </ActionForm>
+        </details>
       )}
     </>
   );

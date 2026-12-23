@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit";
 import type { EventActor } from "@/lib/authz/permissions";
 import { prisma } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
+import { OPTIONAL_FIELD_KEYS } from "./optional-fields";
 
 export const formFieldSchema = z
   .object({
@@ -62,5 +63,21 @@ export async function updateFormField(actor: EventActor, fieldId: string, change
     entityType: "ApplicationFormField",
     entityId: fieldId,
     after: change,
+  });
+}
+
+/** Hazır alanlardan (GitHub, portfolyo…) hangilerinin zorunlu olduğunu kaydeder. */
+export async function saveRequiredFields(actor: EventActor, formData: FormData) {
+  const requiredApplicationFields = OPTIONAL_FIELD_KEYS.filter((key) => formData.get(`required_${key}`) === "on");
+  const before = await prisma.eventSettings.findUniqueOrThrow({ where: { eventId: actor.eventId }, select: { requiredApplicationFields: true } });
+  await prisma.eventSettings.update({ where: { eventId: actor.eventId }, data: { requiredApplicationFields } });
+  await audit({
+    actorId: actor.userId,
+    eventId: actor.eventId,
+    action: "application_form.required_updated",
+    entityType: "EventSettings",
+    entityId: actor.eventId,
+    before,
+    after: { requiredApplicationFields },
   });
 }

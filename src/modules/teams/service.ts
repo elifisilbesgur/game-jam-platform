@@ -222,35 +222,36 @@ export async function moveMember(actor: EventActor, input: { userId: string; toT
  */
 export async function removeMember(actor: EventActor, input: { userId: string; reason: string }) {
   await prisma.$transaction(async (tx) => {
-    const member = await tx.teamMember.findUnique({
-      where: { eventId_userId: { eventId: actor.eventId, userId: input.userId } },
-      include: { team: true },
-    });
-    if (!member) throw new NotFoundError("Bu kişi bir takımda değil.");
-    await tx.teamMember.delete({ where: { id: member.id } });
-    await tx.teamTask.updateMany({ where: { teamId: member.teamId, assigneeId: input.userId }, data: { assigneeId: null } });
-    await tx.teamChangeLog.create({
-      data: {
-        eventId: actor.eventId,
-        userId: input.userId,
-        action: "REMOVED",
-        fromTeamName: member.team.name,
-        reason: input.reason,
-        changedById: actor.userId,
-      },
-    });
-    await tx.auditLog.create({
-      data: auditData({
-        actorId: actor.userId,
-        eventId: actor.eventId,
-        action: "teams.member_removed",
-        entityType: "TeamMember",
-        entityId: member.id,
-        before: { team: member.team.name },
-        after: { reason: input.reason },
-      }),
-    });
+    const removed = await removeMemberTx(tx, { eventId: actor.eventId, actorId: actor.userId, ...input });
+    if (!removed) throw new NotFoundError("Bu kişi bir takımda değil.");
   });
+}
+
+/** Aynı işlem, çağıranın transaction'ı içinde (ör. katılımcı etkinlikten ayrılırken). Takımı yoksa false döner. */
+export async function removeMemberTx(
+  tx: Prisma.TransactionClient,
+  input: { eventId: string; userId: string; actorId: string; reason: string },
+): Promise<boolean> {
+  const { eventId, userId, actorId, reason } = input;
+  const member = await tx.teamMember.findUnique({ where: { eventId_userId: { eventId, userId } }, include: { team: true } });
+  if (!member) return false;
+  await tx.teamMember.delete({ where: { id: member.id } });
+  await tx.teamTask.updateMany({ where: { teamId: member.teamId, assigneeId: userId }, data: { assigneeId: null } });
+  await tx.teamChangeLog.create({
+    data: { eventId, userId, action: "REMOVED", fromTeamName: member.team.name, reason, changedById: actorId },
+  });
+  await tx.auditLog.create({
+    data: auditData({
+      actorId,
+      eventId,
+      action: "teams.member_removed",
+      entityType: "TeamMember",
+      entityId: member.id,
+      before: { team: member.team.name },
+      after: { reason },
+    }),
+  });
+  return true;
 }
 
 /** Takımı olmayan uygun bir katılımcıyı takıma ekler. */

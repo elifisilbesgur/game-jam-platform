@@ -6,13 +6,15 @@ import {
   DEFAULT_SCORING_CONFIG,
   type Category,
   type CriterionWeights,
+  type ExtraCriterion,
   type RubricKey,
   type ScoringConfig,
 } from './types.ts';
 
 // ---------- Ayar doğrulama ----------
 
-export function validateWeights(weights: CriterionWeights): string[] {
+/** extraTotal: organizatörün eklediği kriterlerin bu kategorideki ağırlık toplamı. */
+export function validateWeights(weights: CriterionWeights, extraTotal = 0): string[] {
   const errors: string[] = [];
   for (const key of CRITERIA) {
     const w = weights[key];
@@ -20,16 +22,20 @@ export function validateWeights(weights: CriterionWeights): string[] {
       errors.push(`"${key}" ağırlığı 0 veya pozitif bir sayı olmalı.`);
     }
   }
-  const sum = CRITERIA.reduce((s, k) => s + (weights[k] ?? 0), 0);
+  const sum = CRITERIA.reduce((s, k) => s + (weights[k] ?? 0), extraTotal);
   if (Math.abs(sum - 100) > 1e-9) {
     errors.push(`Ağırlıkların toplamı 100 olmalı (şu an ${sum}).`);
   }
   return errors;
 }
 
+export function extraWeightTotal(extra: readonly ExtraCriterion[] | undefined, category: Category): number {
+  return (extra ?? []).reduce((sum, c) => sum + c.weights[category], 0);
+}
+
 export function validateConfig(cfg: ScoringConfig): string[] {
   return (Object.keys(cfg.weights) as Category[]).flatMap((cat) =>
-    validateWeights(cfg.weights[cat]).map((e) => `${cat}: ${e}`),
+    validateWeights(cfg.weights[cat], extraWeightTotal(cfg.extra, cat)).map((e) => `${cat}: ${e}`),
   );
 }
 
@@ -40,6 +46,8 @@ export type RubricScores = Record<RubricKey, number>;
 export interface OrganizerReview {
   reviewerId: string;
   rubric: RubricScores;
+  /** Eklenen kriterlerin puanları (kriter kimliği → 1–5). */
+  extra?: Record<string, number>;
   /** Organizatör otomatik GitHub puanını değiştirdiyse (0–100). Gerekçe servis katmanında zorunlu. */
   githubOverride?: number | null;
 }
@@ -108,7 +116,16 @@ function reviewerScore(
     motivation: normalizeRubric(review.rubric.motivation),
   };
 
-  return CRITERIA.reduce((sum, key) => sum + normalized[key] * weights[key], 0);
+  let sum = CRITERIA.reduce((s, key) => s + normalized[key] * weights[key], 0);
+  let missing = 0;
+  for (const c of cfg.extra ?? []) {
+    const score = review.extra?.[c.id];
+    if (score === undefined) missing += c.weights[input.category];
+    else sum += normalizeRubric(score) * c.weights[input.category];
+  }
+  // Kriter eklenmeden önce verilmiş puan cezalandırılmaz: eksik kriter dışındakiler 100'e tamamlanır.
+  if (missing > 0) sum = missing < 100 ? (sum * 100) / (100 - missing) : 0;
+  return sum;
 }
 
 export function computeBonus(input: ApplicantInput, cfg: ScoringConfig): number {
@@ -123,7 +140,7 @@ export function computeApplicantScore(
   cfg: ScoringConfig = DEFAULT_SCORING_CONFIG,
 ): ApplicantScore {
   const weights = cfg.weights[input.category];
-  const errors = validateWeights(weights);
+  const errors = validateWeights(weights, extraWeightTotal(cfg.extra, input.category));
   if (errors.length) throw new Error(errors.join(' '));
 
   const perReviewer = input.reviews.map((r) => ({

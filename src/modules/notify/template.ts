@@ -55,6 +55,36 @@ export const TEMPLATE_DEFAULTS = {
     subject: "{{etkinlik}}: devam durumunuz",
     body: "Merhaba {{ad}},\n\n{{mesaj}}\n\nDevam durumunuzu panelinizden takip edebilirsiniz: {{baglanti}}",
   },
+  "application.received": {
+    label: "Başvuru alındı",
+    subject: "{{etkinlik}}: başvurunuz alındı",
+    body: "Merhaba {{ad}},\n\n{{etkinlik}} için başvurunuz alındı. Başvuru süresi bitene kadar bilgilerinizi güncelleyebilirsiniz.\n\nBaşvurunuzun durumunu panelinizden takip edebilirsiniz: {{baglanti}}",
+  },
+  "application.accepted": {
+    label: "Başvuru sonucu: kabul",
+    subject: "{{etkinlik}}: kabul edildiniz",
+    body: "Merhaba {{ad}},\n\nTebrikler! {{etkinlik}} etkinliğine kabul edildiniz. Katılımınızı {{tarih}} tarihine kadar onaylamanız gerekiyor; onaylanmayan yer yedek adaya verilir.\n\nCevabınızı buradan verin: {{baglanti}}",
+  },
+  "application.reserve": {
+    label: "Başvuru sonucu: yedek",
+    subject: "{{etkinlik}}: yedek listedesiniz",
+    body: "Merhaba {{ad}},\n\n{{etkinlik}} için yedek listedesiniz. Bir yer boşalırsa size e-postayla haber verilecek.\n\nDurumunuz: {{baglanti}}",
+  },
+  "application.rejected": {
+    label: "Başvuru sonucu: ret",
+    subject: "{{etkinlik}}: başvuru sonucu",
+    body: "Merhaba {{ad}},\n\n{{etkinlik}} için yaptığınız başvuru bu dönem kabul edilmedi. İlginiz için teşekkür ederiz; sonraki etkinliklerde başvurunuz öncelikli değerlendirilir.",
+  },
+  "training.changed": {
+    label: "Eğitim programı değişti",
+    subject: "{{etkinlik}}: eğitim programı değişti",
+    body: "Merhaba {{ad}},\n\n“{{baslik}}” oturumunda değişiklik var: {{mesaj}}\n\nGüncel program: {{baglanti}}",
+  },
+  "jam.theme_revealed": {
+    label: "Jam teması açıklandı",
+    subject: "{{etkinlik}}: Jam teması açıklandı!",
+    body: "Merhaba {{ad}},\n\nJam teması: {{baslik}}\n\nAyrıntılar ve geri sayım: {{baglanti}}",
+  },
   "certificate.issued": {
     label: "Belge düzenlendi",
     subject: "{{etkinlik}}: belgeniz hazır",
@@ -65,6 +95,17 @@ export const TEMPLATE_DEFAULTS = {
 export type TemplateKey = keyof typeof TEMPLATE_DEFAULTS;
 
 export const TEMPLATE_KEYS = Object.keys(TEMPLATE_DEFAULTS) as TemplateKey[];
+
+/** Bu şablonların metninde bulunması gereken değişkenler: kabul e-postasında davet bağlantısı olmazsa aday cevap veremez. */
+export const REQUIRED_VARIABLES: Partial<Record<TemplateKey, readonly TemplateVariable[]>> = {
+  "application.accepted": ["baglanti"],
+};
+
+/** Metinde eksik olan zorunlu değişkenler. */
+export function missingVariables(key: TemplateKey, body: string): TemplateVariable[] {
+  const used = new Set([...body.matchAll(PATTERN)].map((m) => m[1]));
+  return (REQUIRED_VARIABLES[key] ?? []).filter((v) => !used.has(v));
+}
 
 const PATTERN = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;
 
@@ -90,11 +131,18 @@ export function renderHtml(template: string, values: TemplateValues): string {
   return escapeHtml(renderText(template, values)).replace(/\r?\n/g, "<br>");
 }
 
+/** Sistemin verdiği {{baglanti}} adresini tıklanabilir yapar. Yalnızca http(s) adresleri bağlantıya dönüşür. */
+function linkify(html: string, url: string | undefined): string {
+  if (!url || !/^https?:\/\//.test(url)) return html;
+  const safe = escapeHtml(url);
+  return html.split(safe).join(`<a href="${safe}">${safe}</a>`);
+}
+
 export function renderEmail(template: { subject: string; body: string }, values: TemplateValues) {
   return {
     // Konu satırına satır sonu girmesin (başlık enjeksiyonu).
     subject: renderText(template.subject, values).replace(/[\r\n]+/g, " ").slice(0, 200),
     text: renderText(template.body, values),
-    html: renderHtml(template.body, values),
+    html: linkify(renderHtml(template.body, values), values.baglanti),
   };
 }

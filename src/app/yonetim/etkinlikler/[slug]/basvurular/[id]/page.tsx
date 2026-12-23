@@ -6,12 +6,13 @@ import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import { fileUrl } from "@/lib/storage/files";
 import { APPLICATION_STATUS_LABELS } from "@/modules/applications/eligibility";
-import { loadEvaluation } from "@/modules/applications/evaluation";
+import { loadEvaluation, storedExtraScores } from "@/modules/applications/evaluation";
 import { CATEGORY_LABELS, CRITERION_LABELS, DECISION_LABELS, RUBRIC_KEYS } from "@/modules/applications/labels";
+import { extraFieldName } from "@/modules/applications/selection";
 import type { GithubScoreBreakdown } from "@/modules/applications/scoring/github-score";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { Loading, NoAccess, Section } from "../../../ui";
-import { manualDecisionAction, refreshGithubAction, saveReviewAction, verifyStudentAction } from "../actions";
+import { manualDecisionAction, refreshGithubAction, removeParticipantAction, saveReviewAction, verifyStudentAction } from "../actions";
 
 export default function ApplicationDetailPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/basvurular/[id]">) {
   return (
@@ -48,6 +49,10 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
   const myReview = a.reviews.find((r) => r.reviewerId === actor.userId);
   const breakdown = (row.github?.breakdown ?? null) as unknown as GithubScoreBreakdown | null;
   const weights = config.weights[a.category];
+  const extra = config.extra ?? [];
+  const myExtra = storedExtraScores(myReview?.extraScores);
+  // Bağımsız puanlama: puan verebilen organizatör, kendi puanını kaydetmeden diğerlerininkini görmez.
+  const hideOthers = canReview && !myReview && a.reviews.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -148,6 +153,13 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
         )}
       </Section>
 
+      {hideOthers ? (
+        <Section title="Organizatör puanları">
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {a.reviews.length} organizatör puan verdi. Değerlendirmeler bağımsız olsun diye puanlar ve notlar, siz kendi puanınızı kaydedince görünür.
+          </p>
+        </Section>
+      ) : (
       <Section
         title="Organizatör puanları"
         description={`Ortalama ${row.score.baseScore.toFixed(1)} + bonus ${row.score.bonus} = ${row.score.total.toFixed(1)}${
@@ -160,6 +172,9 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
               <th className="py-1 pr-3">Organizatör</th>
               {RUBRIC_KEYS.map((k) => (
                 <th key={k} className="py-1 pr-3">{CRITERION_LABELS[k]}</th>
+              ))}
+              {extra.map((c) => (
+                <th key={c.id} className="py-1 pr-3">{c.label}</th>
               ))}
               <th className="py-1 pr-3">Puan</th>
             </tr>
@@ -179,6 +194,9 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
                 {RUBRIC_KEYS.map((k) => (
                   <td key={k} className="py-1 pr-3">{r[k]}</td>
                 ))}
+                {extra.map((c) => (
+                  <td key={c.id} className="py-1 pr-3">{storedExtraScores(r.extraScores)[c.id] ?? "–"}</td>
+                ))}
                 <td className="py-1 pr-3 font-medium">
                   {row.score.perReviewer.find((p) => p.reviewerId === r.reviewerId)?.score.toFixed(1)}
                 </td>
@@ -190,16 +208,21 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
           Ağırlıklar ({CATEGORY_LABELS[a.category]}):{" "}
           {Object.entries(weights)
             .map(([k, w]) => `${CRITERION_LABELS[k as keyof typeof CRITERION_LABELS]} ${w}`)
+            .concat(extra.map((c) => `${c.label} ${c.weights[a.category]}`))
             .join(" · ")}
         </p>
       </Section>
+      )}
 
       {canReview && (
-        <Section title="Sizin puanınız" description="Her organizatör yalnızca kendi puanını görür ve değiştirir; notlar yalnızca organizatörlere görünür.">
+        <Section title="Sizin puanınız" description="Her organizatör yalnızca kendi puanını değiştirir; notlar yalnızca organizatörlere görünür.">
           <ActionForm action={saveReviewAction.bind(null, event.id, a.id)}>
             <div className="grid gap-4 sm:grid-cols-4">
               {RUBRIC_KEYS.map((k) => (
                 <Select key={k} name={k} label={CRITERION_LABELS[k]} options={RUBRIC_OPTIONS} defaultValue={myReview ? String(myReview[k]) : ""} />
+              ))}
+              {extra.map((c) => (
+                <Select key={c.id} name={extraFieldName(c.id)} label={c.label} options={RUBRIC_OPTIONS} defaultValue={String(myExtra[c.id] ?? "")} />
               ))}
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -217,6 +240,20 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
             </div>
             <TextArea name="privateNote" label="Özel not" rows={3} defaultValue={myReview?.privateNote} />
             <SubmitButton>{myReview ? "Puanımı güncelle" : "Puanımı kaydet"}</SubmitButton>
+          </ActionForm>
+        </Section>
+      )}
+
+      {canReview && a.status === "CONFIRMED" && (
+        <Section
+          title="Katılımdan çıkar"
+          description="Kişi etkinlikten ayrıldıysa kullanın. Katılımcı rolü ve takım üyeliği kalkar, yeri boşalır; yarışma başlamadıysa sıradaki yedek davet edilir."
+        >
+          <ActionForm action={removeParticipantAction.bind(null, event.id, a.id)}>
+            <TextArea name="reason" label="Gerekçe" rows={2} hint="Kişiye bildirim olarak gösterilir ve işlem kaydına yazılır." />
+            <SubmitButton variant="danger" pendingText="Çıkarılıyor…">
+              Katılımdan çıkar
+            </SubmitButton>
           </ActionForm>
         </Section>
       )}

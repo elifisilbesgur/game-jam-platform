@@ -13,7 +13,7 @@ import { archiveDetail, archiveStats } from "@/modules/archive/queries";
 import { ROLE_LABELS } from "@/modules/events/labels";
 import { PHASE_LABELS, PHASE_ORDER } from "@/modules/events/phases";
 import { fontStack, readableTextOn } from "@/modules/events/theme";
-import { publicPhotos } from "@/modules/gallery/jobs";
+import { publicPhotos, publicVideos } from "@/modules/gallery/jobs";
 import { areResultsVisible } from "@/modules/jury/rules";
 import { computeResults, resultsAt } from "@/modules/jury/service";
 
@@ -45,7 +45,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const event = await archiveDetail(slug);
   if (!event) notFound();
-  const [stats, announceAt, photos] = await Promise.all([archiveStats(event.id), resultsAt(event.id), publicPhotos(event.id)]);
+  const [stats, announceAt, photos, videos] = await Promise.all([archiveStats(event.id), resultsAt(event.id), publicPhotos(event.id), publicVideos(event.id)]);
   const now = new Date();
   const results = areResultsVisible(announceAt, now, false) ? await computeResults(event.id) : null;
   const theme = resolveEventTheme(event, event.activeTheme ? [event.activeTheme] : []);
@@ -161,6 +161,19 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
             {event.teams.map((t) => (
               <li key={t.name}>
                 <span className="font-medium">{t.name}</span>: {t.members.map((m) => m.user.name).join(", ")}
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+
+      {videos.length > 0 && (
+        <Block title="Videolar">
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {videos.map((v) => (
+              <li key={v.id}>
+                <video src={`/api/galeri/${v.id}/orijinal`} controls preload="metadata" aria-label={v.caption || "Etkinlik videosu"} className="w-full rounded-md" />
+                {v.caption && <p className="mt-1 text-xs text-zinc-500">{v.caption}</p>}
               </li>
             ))}
           </ul>

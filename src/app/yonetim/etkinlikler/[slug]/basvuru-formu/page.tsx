@@ -2,15 +2,15 @@ import { Suspense } from "react";
 import { ActionForm, Checkbox, Field, Select, SubmitButton } from "@/components/form";
 import { prisma } from "@/lib/db";
 import { FIELD_TYPE_LABELS } from "@/modules/applications/dynamic-fields";
+import { OPTIONAL_FIELD_KEYS, OPTIONAL_FIELDS } from "@/modules/applications/optional-fields";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { Loading, NoAccess, ReadOnlyNotice, Section } from "../../ui";
-import { addFormFieldAction, updateFormFieldAction } from "./actions";
+import { addFormFieldAction, saveRequiredFieldsAction, updateFormFieldAction } from "./actions";
 
 const FIXED_FIELDS = [
   "Ad soyad, öğrenci numarası, telefon, e-posta",
   "Fakülte / bölüm, sınıf, genel not ortalaması",
   "Kategori (programcı / tasarımcı), transkript (PDF, en fazla 10 MB)",
-  "İsteğe bağlı: GitHub, portfolyo, deneyim, teknolojiler, motivasyon",
 ];
 
 export default function ApplicationFormPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/basvuru-formu">) {
@@ -27,6 +27,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   if (!allowed) return <NoAccess />;
   const canEdit = canDo("event.edit");
 
+  const settings = await prisma.eventSettings.findUnique({ where: { eventId: event.id }, select: { requiredApplicationFields: true } });
   const fields = await prisma.applicationFormField.findMany({
     where: { eventId: event.id },
     orderBy: [{ isActive: "desc" }, { order: "asc" }, { createdAt: "asc" }],
@@ -43,6 +44,25 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
             <li key={f}>{f}</li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Zorunluluğu ayarlanabilen alanlar" description="İşaretlenen alan boş bırakılırsa başvuru gönderilemez. Daha önce yapılmış başvurular etkilenmez.">
+        {canEdit ? (
+          <ActionForm action={saveRequiredFieldsAction.bind(null, event.id)}>
+            {OPTIONAL_FIELD_KEYS.map((key) => (
+              <Checkbox key={key} name={`required_${key}`} label={OPTIONAL_FIELDS[key]} defaultChecked={settings?.requiredApplicationFields.includes(key)} />
+            ))}
+            <SubmitButton>Zorunlu alanları kaydet</SubmitButton>
+          </ActionForm>
+        ) : (
+          <ul className="list-disc pl-5 text-sm text-zinc-700 dark:text-zinc-300">
+            {OPTIONAL_FIELD_KEYS.map((key) => (
+              <li key={key}>
+                {OPTIONAL_FIELDS[key]}: {settings?.requiredApplicationFields.includes(key) ? "zorunlu" : "isteğe bağlı"}
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
 
       <Section title="Ek sorular" description="Formdan kaldırılan sorunun önceki cevapları silinmez.">

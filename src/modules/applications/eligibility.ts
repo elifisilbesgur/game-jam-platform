@@ -31,3 +31,11 @@ export function applicationBlocker(input: EligibilityInput): string | null {
   if (!input.emailVerified) return "Başvurmadan önce e-posta adresinizi doğrulamalısınız. Panelinizden doğrulama bağlantısı isteyebilirsiniz.";
   return null;
 }
+
+/** Öğrencinin kendi başvurusunu geri çekebileceği ya da katılımdan ayrılabileceği durumlar. */
+export const WITHDRAWABLE: readonly ApplicationStatus[] = ["SUBMITTED", "RESERVE", "ACCEPTED", "CONFIRMED"];
+
+/** Ayrılma, etkinlik yayındayken ve yarışma bitene kadar mümkündür; sonrasında sonuçlar ve belgeler kesinleşir. */
+export function canWithdraw(input: { eventStatus: EventStatus; competitionEndsAt: Date | null; now: Date }): boolean {
+  return input.eventStatus === "PUBLISHED" && (!input.competitionEndsAt || input.now < input.competitionEndsAt);
+}

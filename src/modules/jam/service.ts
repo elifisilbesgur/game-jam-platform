@@ -6,8 +6,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
-import { emailData } from "@/lib/mail/queue";
+import { notify, queueTemplatedEmail } from "@/modules/notify/service";
 import { effectiveDeadline, themeForViewer } from "./rules";
 
 /**
@@ -94,21 +93,17 @@ export async function notifyRevealedThemes(appUrl: string, now: Date = new Date(
       if (claimed.count !== 1) return;
       const people = await tx.user.findMany({
         where: { isActive: true, roleAssignments: { some: { eventId: theme.eventId, role: "PARTICIPANT" } } },
-        select: { email: true, name: true },
+        select: { id: true, email: true, name: true },
       });
       const link = `${appUrl}/etkinlik/${theme.event.slug}/jam`;
       for (const p of people) {
-        await tx.emailMessage.create({
-          data: emailData({
-            kind: "jam.theme_revealed",
-            eventId: theme.eventId,
-            to: p.email,
-            subject: `${theme.event.name}: Jam teması açıklandı!`,
-            text: `Merhaba ${p.name},\n\nJam teması: ${theme.title}\n\nAyrıntılar ve geri sayım: ${link}`,
-            html: `<p>Merhaba ${escapeHtml(p.name)},</p><p>Jam teması: <strong>${escapeHtml(theme.title)}</strong></p><p><a href="${link}">Ayrıntılar ve geri sayım</a></p>`,
-          }),
-        });
+        await queueTemplatedEmail(tx, theme.eventId, "jam.theme_revealed", p, { etkinlik: theme.event.name, baslik: theme.title, baglanti: link });
       }
+      await notify(tx, people.map((p) => p.id), {
+        eventId: theme.eventId,
+        title: `Jam teması açıklandı: ${theme.title}`,
+        link: `/etkinlik/${theme.event.slug}/jam`,
+      });
       notified += people.length;
     });
   }

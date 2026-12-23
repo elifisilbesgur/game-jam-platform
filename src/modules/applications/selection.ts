@@ -8,30 +8,36 @@
 
 import { z } from "zod";
 import type { ApplicationStatus } from "@/generated/prisma/client";
-import { compareApplicants, validateWeights, type ApplicantScore } from "./scoring/application-score";
+import { compareApplicants, extraWeightTotal, validateWeights, type ApplicantScore } from "./scoring/application-score";
 import { DEFAULT_GAME_DICTIONARY, type KeywordDictionary } from "./scoring/game-keywords";
-import { CRITERIA, DEFAULT_SCORING_CONFIG, type Category, type ScoringConfig } from "./scoring/types";
+import { CRITERIA, DEFAULT_SCORING_CONFIG, type Category, type ExtraCriterion, type ScoringConfig } from "./scoring/types";
 
 const weightsSchema = z.object(
   Object.fromEntries(CRITERIA.map((k) => [k, z.number().min(0)])) as Record<(typeof CRITERIA)[number], z.ZodNumber>,
 );
 const storedWeightsSchema = z.object({ PROGRAMMER: weightsSchema, DESIGNER: weightsSchema });
 
+const extraCriteriaSchema = z.array(
+  z.object({ id: z.string().min(1), label: z.string().min(1), weights: z.object({ PROGRAMMER: z.number().min(0), DESIGNER: z.number().min(0) }) }),
+);
+
 /** Etkinlik ayarlarından puanlama yapılandırması. Kayıtlı ağırlıklar bozuksa varsayılanlar kullanılır. */
 export function scoringConfigFromSettings(settings: {
   scoringWeights: unknown;
+  extraCriteria?: unknown;
   priorityGrades: number[];
   gradeBonus: number;
   previouslyRejectedBonus: number;
   disagreementThreshold: number;
 }): ScoringConfig {
   const parsed = storedWeightsSchema.safeParse(settings.scoringWeights);
-  const weights =
-    parsed.success && validateWeights(parsed.data.PROGRAMMER).length === 0 && validateWeights(parsed.data.DESIGNER).length === 0
-      ? parsed.data
-      : DEFAULT_SCORING_CONFIG.weights;
+  const extraParsed = extraCriteriaSchema.safeParse(settings.extraCriteria ?? []);
+  const extra = extraParsed.success ? extraParsed.data : [];
+  const valid =
+    parsed.success && (["PROGRAMMER", "DESIGNER"] as const).every((c) => validateWeights(parsed.data[c], extraWeightTotal(extra, c)).length === 0);
   return {
-    weights,
+    weights: valid ? parsed.data : DEFAULT_SCORING_CONFIG.weights,
+    extra: valid ? extra : [],
     gpaMax: DEFAULT_SCORING_CONFIG.gpaMax,
     bonuses: {
       priorityGrades: settings.priorityGrades,
@@ -151,8 +157,48 @@ export const reviewSchema = z
 
 export type ReviewInput = z.infer<typeof reviewSchema>;
 
-/** Ağırlık formu: her kategori için altı kriter; toplam 100 olmalı. */
-export function parseWeightsForm(read: (name: string) => string | null): {
+export const extraFieldName = (id: string) => `extra_${id}`;
+
+/** Değerlendirme formundaki eklenen kriter puanları; hepsi 1–5 arası ve zorunlu. */
+export function parseExtraScores(extra: readonly ExtraCriterion[], read: (name: string) => string | null) {
+  const scores: Record<string, number> = {};
+  const errors: Record<string, string[]> = {};
+  for (const c of extra) {
+    const name = extraFieldName(c.id);
+    const value = Number(read(name) ?? "");
+    if (Number.isInteger(value) && value >= 1 && value <= 5) scores[c.id] = value;
+    else errors[name] = ["1–5 arası puan verin."];
+  }
+  return { scores, errors };
+}
+
+export const MAX_EXTRA_CRITERIA = 10;
+
+/**
+ * Puanlama formundaki eklenen kriterler. `ids` mevcut kriterler ve yeni satırın kimliğidir;
+ * adı boş bırakılan satır kaydedilmez (mevcut kriter bu şekilde kaldırılır).
+ */
+export function parseExtraCriteriaForm(ids: readonly string[], read: (name: string) => string | null) {
+  const criteria: ExtraCriterion[] = [];
+  const errors: Record<string, string[]> = {};
+  for (const id of ids) {
+    const label = (read(`criterion_${id}_label`) ?? "").trim();
+    if (!label) continue;
+    if (label.length > 80) errors[`criterion_${id}_label`] = ["En fazla 80 karakter olabilir."];
+    const weights = { PROGRAMMER: 0, DESIGNER: 0 };
+    for (const category of ["PROGRAMMER", "DESIGNER"] as const) {
+      const name = `criterion_${id}_${category}`;
+      const value = Number((read(name) || "0").replace(",", "."));
+      if (!Number.isFinite(value) || value < 0) errors[name] = ["0 ya da pozitif bir sayı girin."];
+      else weights[category] = value;
+    }
+    criteria.push({ id, label, weights });
+  }
+  return { criteria: criteria.slice(0, MAX_EXTRA_CRITERIA), errors };
+}
+
+/** Ağırlık formu: her kategori için hazır kriterler; eklenenlerle birlikte toplam 100 olmalı. */
+export function parseWeightsForm(read: (name: string) => string | null, extra: readonly ExtraCriterion[] = []): {
   weights: ScoringConfig["weights"];
   errors: Record<string, string[]>;
 } {
@@ -165,7 +211,7 @@ export function parseWeightsForm(read: (name: string) => string | null): {
       if (!Number.isFinite(value) || value < 0) errors[name] = ["0 ya da pozitif bir sayı girin."];
       weights[category][key] = Number.isFinite(value) ? value : 0;
     }
-    const sumErrors = validateWeights(weights[category]).filter((e) => e.includes("toplam"));
+    const sumErrors = validateWeights(weights[category], extraWeightTotal(extra, category)).filter((e) => e.includes("toplam"));
     if (sumErrors.length > 0) errors[`${category}_total`] = sumErrors;
   }
   return { weights, errors };
