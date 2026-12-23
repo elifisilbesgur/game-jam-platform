@@ -763,6 +763,29 @@ function frame() {
 }
 frame();`;
 
+// Yayındaki örnek oyun: ekranda beliren hatalara (kırmızı kareler) süre bitmeden tıklanır.
+const BUG_GAME_JS = `const c = document.getElementById("oyun");
+const g = c.getContext("2d");
+let score = 0, left = 30, bug = null, last = performance.now();
+const spawn = () => (bug = { x: 20 + Math.random() * 580, y: 50 + Math.random() * 280, vx: (1 + score / 5) * (Math.random() < 0.5 ? -1 : 1) });
+c.addEventListener("pointerdown", (e) => {
+  const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (left <= 0) { score = 0; left = 30; spawn(); return; }
+  if (Math.abs(x - bug.x - 12) < 22 && Math.abs(y - bug.y - 12) < 22) { score++; spawn(); }
+});
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  if (left > 0) { left -= dt; bug.x += bug.vx; if (bug.x < 0 || bug.x > 616) bug.vx *= -1; }
+  g.fillStyle = "#0f172a"; g.fillRect(0, 0, 640, 360);
+  g.fillStyle = "#e2e8f0"; g.font = "16px sans-serif";
+  g.fillText("Yakalanan hata: " + score + "   Süre: " + Math.max(0, Math.ceil(left)), 12, 26);
+  if (left > 0) { g.fillStyle = "#ef4444"; g.fillRect(bug.x, bug.y, 24, 24); }
+  else g.fillText("Süre bitti. Yeniden başlamak için tıkla.", 180, 180);
+  requestAnimationFrame(frame);
+}
+spawn();
+requestAnimationFrame(frame);`;
+
 async function seedGames(users: Record<DemoKey, string>) {
   const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
   if ((await prisma.game.count({ where: { eventId: event.id } })) > 0) return;
@@ -802,7 +825,7 @@ async function seedGames(users: Record<DemoKey, string>) {
     console.warn("Örnek HTML5 oyun yüklenemedi (depolama çalışıyor mu?):", (err as Error).message);
   }
 
-  // İkinci takım: bağlantıyla teslim, kesinleşti ve yayında.
+  // İkinci takım: HTML5 teslim, kesinleşti ve yayında (ziyaretçi tarayıcıda oynayabilir).
   const published = await prisma.game.create({
     data: {
       eventId: event.id,
@@ -811,17 +834,23 @@ async function seedGames(users: Record<DemoKey, string>) {
       title: "Bug Avı",
       description: "Kodun içinde saklanan hataları zamana karşı yakaladığın hızlı bir arcade oyunu.",
       genre: "Arcade",
-      engine: "Godot 4",
-      technologies: "GDScript",
+      engine: "Saf JavaScript (canvas)",
+      technologies: "HTML5, Canvas API",
       howToPlay: "Fareyle hataların üzerine tıkla; her döngüde hız artar.",
     },
   });
-  const link = await prisma.gameVersion.create({
-    data: { gameId: published.id, number: 1, kind: "LINK", linkUrl: "https://example.com/bug-avi", note: "Masaüstü sürümü", createdById: others[0].members[0].userId },
-  });
+  const versionBase = { gameId: published.id, number: 1, note: "Jam sürümü", createdById: others[0].members[0].userId };
+  let final: { id: string };
+  try {
+    const extracted = await extractHtml5Game(zipSync({ "index.html": strToU8(DEMO_GAME_HTML), "game.js": strToU8(BUG_GAME_JS) }));
+    final = await prisma.gameVersion.create({ data: { ...versionBase, kind: "HTML5", ...extracted } });
+  } catch (err) {
+    console.warn("Yayındaki HTML5 oyun yüklenemedi, bağlantı türüyle eklendi:", (err as Error).message);
+    final = await prisma.gameVersion.create({ data: { ...versionBase, kind: "LINK", linkUrl: "https://example.com/bug-avi" } });
+  }
   await prisma.game.update({
     where: { id: published.id },
-    data: { status: "PUBLISHED", finalVersionId: link.id, finalizedAt: new Date(), finalizedById: others[0].members[0].userId, publishedAt: new Date(), publishedById: users.organizer },
+    data: { status: "PUBLISHED", finalVersionId: final.id, finalizedAt: new Date(), finalizedById: others[0].members[0].userId, publishedAt: new Date(), publishedById: users.organizer },
   });
   // Üçüncü takım henüz teslim etmedi (organizatör panelinde "teslim yok" görünür).
 }
