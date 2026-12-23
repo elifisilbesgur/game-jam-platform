@@ -14,7 +14,7 @@ export default function LoginPage() {
         </Link>
         <h1 className="text-2xl font-semibold">Giriş yap</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Hesabınız organizasyon ekibi tarafından oluşturulur.
+          Etkinliğe başvurmak için hesap gerekmez; kabul edilenlerin hesabı kendiliğinden açılır.
         </p>
       </div>
       <LoginForm />
@@ -23,7 +23,7 @@ export default function LoginPage() {
           Şifremi unuttum
         </Link>
         <Link href="/kayit" className="font-medium hover:underline">
-          Öğrenci kaydı
+          Oy vermek için hesap aç
         </Link>
       </div>
     </AuthShell>

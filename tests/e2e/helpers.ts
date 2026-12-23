@@ -39,12 +39,21 @@ export function collectErrors(page: Page) {
 /** Erişilebilirlik denetimi (axe-core, WCAG 2.1 AA): ciddi ve kritik ihlal olmamalı. */
 /** Sayfa açılış animasyonları (soluklaşma, kayma) bitene kadar bekler; sonsuz döngüdeki süs animasyonları hariç. */
 export async function settle(page: Page) {
+  await page.waitForLoadState("load");
   await page.evaluate(async () => {
-    const finite = document.getAnimations().filter((a) => {
-      const timing = a.effect?.getComputedTiming();
-      return timing && timing.iterations !== Infinity && a.playState === "running";
-    });
-    await Promise.race([Promise.all(finite.map((a) => a.finished.catch(() => undefined))), new Promise((r) => setTimeout(r, 3000))]);
+    const running = () =>
+      document.getAnimations().some((a) => {
+        // Kaydırmaya bağlı animasyonlar kendiliğinden bitmez; yalnızca zamana bağlı olanlar beklenir.
+        if (a.timeline !== document.timeline) return false;
+        const timing = a.effect?.getComputedTiming();
+        return timing && timing.iterations !== Infinity && a.playState === "running";
+      });
+    // Sonradan gelen içerik kendi animasyonunu başlatır; bu yüzden sayfa kısa bir süre kesintisiz durağan kalana kadar beklenir.
+    const deadline = Date.now() + 5000;
+    for (let still = 0; still < 5 && Date.now() < deadline; ) {
+      await new Promise((r) => setTimeout(r, 60));
+      still = running() ? 0 : still + 1;
+    }
   });
 }
 

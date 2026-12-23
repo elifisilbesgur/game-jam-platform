@@ -58,7 +58,7 @@ export const TEMPLATE_DEFAULTS = {
   "application.received": {
     label: "Başvuru alındı",
     subject: "{{etkinlik}}: başvurunuz alındı",
-    body: "Merhaba {{ad}},\n\n{{etkinlik}} için başvurunuz alındı. Başvuru süresi bitene kadar bilgilerinizi güncelleyebilirsiniz.\n\nBaşvurunuzun durumunu panelinizden takip edebilirsiniz: {{baglanti}}",
+    body: "Merhaba {{ad}},\n\n{{etkinlik}} için başvurunuz alındı. Başvuru süresi bitene kadar bilgilerinizi güncelleyebilirsiniz.\n\nBaşvurunuzun durumunu buradan takip edebilirsiniz: {{baglanti}}",
   },
   "application.accepted": {
     label: "Başvuru sonucu: kabul",

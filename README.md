@@ -18,7 +18,7 @@ Arayüz, katları ve odaları olan etkileşimli bir **oyun stüdyosu** olarak ta
 
 | Alan | Neler var |
 | --- | --- |
-| Hesap ve oturum | Kayıt ve e-posta doğrulama, tek kullanımlık ve süreli şifre sıfırlama, davetle hesap açma, ilk girişte zorunlu şifre değişikliği, oturum iptali, başarısız girişlere hız sınırı |
+| Hesap ve oturum | Hesapsız başvuru, kabulde kendiliğinden açılan hesap, e-posta doğrulama, tek kullanımlık ve süreli şifre sıfırlama, davetle hesap açma, ilk girişte zorunlu şifre değişikliği, oturum iptali, başarısız girişlere hız sınırı |
 | Etkinlik ve tema | Etkinlik oluşturma ve kopyalama, sponsorlar ve SSS, aşamalar (başvuru → eğitim → yarışma → sonuç), etkinliğe özel renk, yazı tipi ve logo; tema sürümleri eski etkinlikleri etkilemez |
 | Başvuru ve seçim | Dinamik başvuru formu, transkript yükleme, otomatik ve rubrikli puanlama (GitHub verisi dâhil), kontenjan, asil ve yedek listeler, gerekçeli elle karar, katılım onayı, süresi dolan davette sıradaki yedeğe geçiş |
 | Eğitim kampı | Program (liste ve takvim, `.ics` dışa aktarma), materyaller, QR ile süreli yoklama, devamsızlık uyarısı, eğitmen ve yardımcı hakedişleri |

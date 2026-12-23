@@ -3,16 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Checkbox, Field, FileField, Select, SubmitButton, TextArea } from "@/components/form";
-import { getCurrentSession } from "@/lib/auth/server";
+import { getApplicant } from "@/lib/auth/applicant";
 import { formatDateTime } from "@/lib/datetime";
+import { prisma } from "@/lib/db";
 import { fileUrl } from "@/lib/storage/files";
 import { CATEGORY_OPTIONS } from "@/modules/applications/application.schema";
 import { fieldName, type DynamicField } from "@/modules/applications/dynamic-fields";
 import { APPLICATION_STATUS_LABELS, canWithdraw, WITHDRAWABLE } from "@/modules/applications/eligibility";
 import { OPTIONAL_FIELDS, type OptionalField } from "@/modules/applications/optional-fields";
 import { loadApplyContext } from "@/modules/applications/service";
-import { getEventBySlug } from "@/modules/events/queries";
-import { submitApplicationAction, withdrawApplicationAction } from "./actions";
+import { getEventBySlug, isPhaseOpen } from "@/modules/events/queries";
+import { leaveApplicationAction, submitApplicationAction, withdrawApplicationAction } from "./actions";
+import { VerifyEmail } from "./verify-email";
 
 export const metadata: Metadata = { title: "Başvuru" };
 
@@ -40,19 +42,25 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     </div>
   );
 
-  const session = await getCurrentSession();
-  if (!session) {
+  const applicant = await getApplicant(event.id);
+  if (!applicant) {
+    const [settings, open] = await Promise.all([
+      prisma.eventSettings.findUnique({ where: { eventId: event.id }, select: { allowedEmailDomain: true } }),
+      isPhaseOpen(event.id, "APPLICATION"),
+    ]);
     return (
       <>
         {header}
         <p className="text-sm">
-          Başvurmak için{" "}
+          {open
+            ? "Başvurmak için hesap gerekmez. Öğrenci e-postanıza gelen kodu yazınca form açılır. Kabul edilirseniz hesabınız kendiliğinden açılır. Daha önce başvurduysanız aynı yolla başvurunuzu görürsünüz."
+            : "Başvuru dönemi açık değil. Daha önce başvurduysanız, öğrenci e-postanıza gelen kodla başvurunuzun durumunu görebilirsiniz. Başvurusu olmayan adrese kod gönderilmez."}
+        </p>
+        <VerifyEmail eventId={event.id} domain={settings?.allowedEmailDomain ?? ""} />
+        <p className="text-sm">
+          Hesabınız varsa{" "}
           <Link href="/giris" className="font-medium underline">
             giriş yapın
-          </Link>{" "}
-          ya da öğrenci e-postanızla{" "}
-          <Link href="/kayit" className="font-medium underline">
-            kayıt olun
           </Link>
           .
         </p>
@@ -60,7 +68,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     );
   }
 
-  const ctx = await loadApplyContext(event.id, session.user);
+  const ctx = await loadApplyContext(event.id, applicant);
   const existing = ctx.existing;
   const competition = ctx.event.phases[0];
   const withdrawable =
@@ -77,6 +85,17 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     <>
       {header}
 
+      {!applicant.userId && (
+        <form action={leaveApplicationAction} className="flex flex-wrap items-center gap-3 text-sm">
+          <span>
+            Doğrulanan e-posta: <strong>{applicant.email}</strong>
+          </span>
+          <button type="submit" className="font-medium underline">
+            Bu sayfadan çık
+          </button>
+        </form>
+      )}
+
       {existing && (
         <div className="rounded-md border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-800">
           <p>
@@ -87,9 +106,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           </p>
           <p>
             Transkript:{" "}
-            <a href={fileUrl(existing.transcriptFile.id)} className="underline" target="_blank" rel="noopener noreferrer">
-              {existing.transcriptFile.originalName}
-            </a>
+            {applicant.userId ? (
+              <a href={fileUrl(existing.transcriptFile.id)} className="underline" target="_blank" rel="noopener noreferrer">
+                {existing.transcriptFile.originalName}
+              </a>
+            ) : (
+              existing.transcriptFile.originalName
+            )}
           </p>
         </div>
       )}
@@ -105,17 +128,17 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         <ActionForm action={submitApplicationAction.bind(null, event.id)}>
           <fieldset className="flex flex-col gap-4">
             <legend className="mb-2 font-medium">Kişisel bilgiler</legend>
-            <Field name="fullName" label="Ad soyad" defaultValue={existing?.fullName ?? session.user.name} />
+            <Field name="fullName" label="Ad soyad" defaultValue={existing?.fullName ?? (ctx.linkedUserId || applicant.userId ? ctx.account?.name : null) ?? ""} />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 name="studentNumber"
                 label="Öğrenci numarası"
                 inputMode="numeric"
-                defaultValue={existing?.studentNumber ?? ctx.account.studentNumber ?? ""}
+                defaultValue={existing?.studentNumber ?? (ctx.linkedUserId ? ctx.account?.studentNumber : null) ?? ""}
               />
               <Field name="phone" label="Telefon" type="tel" autoComplete="tel" defaultValue={existing?.phone ?? ""} />
             </div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">E-posta: {session.user.email}</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">E-posta: {applicant.email}</p>
           </fieldset>
 
           <fieldset className="flex flex-col gap-4">

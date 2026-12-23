@@ -187,7 +187,8 @@ Saklama süresi dolan kişisel veri silinirken kayıtlar silinmez, işaretlenir 
 ```mermaid
 erDiagram
     Event ||--o{ Application : "başvurular"
-    User ||--o{ Application : "başvurur"
+    User |o--o{ Application : "hesabı açılınca bağlanır"
+    Event ||--o{ ApplicantToken : "hesapsız başvuru erişimi"
     Application }o--|| Faculty : "fakülte"
     Application }o--|| Department : "bölüm"
     Application }o--|| FileObject : "transkript (özel kova)"
@@ -200,8 +201,9 @@ erDiagram
 
     Application {
         string id PK
-        string eventId FK "eventId + userId benzersiz"
-        string userId FK
+        string eventId FK "eventId + email, eventId + studentNumber, eventId + userId benzersiz"
+        string userId FK "hesap kabulde açılana kadar boş"
+        string email "doğrulanmış öğrenci e-postası"
         enum category "PROGRAMMER, DESIGNER"
         enum status "SUBMITTED, ACCEPTED, RESERVE, REJECTED, CONFIRMED, DECLINED, EXPIRED, WITHDRAWN"
         string studentNumber
@@ -210,6 +212,16 @@ erDiagram
         string githubUrl
         string transcriptFileId FK
         datetime studentVerifiedAt
+    }
+    ApplicantToken {
+        string id PK
+        string eventId FK
+        string email
+        enum type "CODE, SESSION, LINK"
+        string tokenHash "yalnızca özet, benzersiz"
+        int attempts
+        datetime expiresAt
+        datetime usedAt
     }
     ApplicationFormField {
         string id PK

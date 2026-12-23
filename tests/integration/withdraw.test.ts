@@ -24,13 +24,13 @@ describeDb("Katılımdan ayrılma", () => {
   it("öğrenci ayrılınca rolü ve takımı kalkar, yedek davet edilir, organizatör bilgilendirilir", async () => {
     const { withdrawOwnApplication } = await import("@/modules/applications/withdraw");
     const { prisma, e, actor, confirmed, reserve, statusOf } = await full();
-    expect(await withdrawOwnApplication(confirmed.user.id, e.id, APP_URL)).toEqual({ reserveInvited: true });
+    expect(await withdrawOwnApplication({ userId: confirmed.user.id, email: confirmed.user.email }, e.id, APP_URL)).toEqual({ reserveInvited: true });
     expect(await statusOf(confirmed.application.id)).toBe("WITHDRAWN");
     expect(await statusOf(reserve.application.id)).toBe("ACCEPTED");
     expect(await prisma.eventRoleAssignment.count({ where: { eventId: e.id, userId: confirmed.user.id, role: "PARTICIPANT" } })).toBe(0);
     expect(await prisma.teamMember.count({ where: { eventId: e.id, userId: confirmed.user.id } })).toBe(0);
     expect(await prisma.notification.count({ where: { userId: actor.userId, eventId: e.id } })).toBe(1);
-    await expect(withdrawOwnApplication(confirmed.user.id, e.id, APP_URL)).rejects.toThrow(/uygun değil/);
+    await expect(withdrawOwnApplication({ userId: confirmed.user.id, email: confirmed.user.email }, e.id, APP_URL)).rejects.toThrow(/uygun değil/);
   });
 
   it("organizatör gerekçesiz çıkaramaz; rolü tek başına kaldırmak engellenir", async () => {
@@ -56,9 +56,9 @@ describeDb("Katılımdan ayrılma", () => {
   it("yarışma başladıysa yedek çağrılmaz, bittiyse ayrılma kapanır", async () => {
     const { withdrawOwnApplication } = await import("@/modules/applications/withdraw");
     const running = await full({ phases: { COMPETITION: [hoursFromNow(-1), hoursFromNow(10)] } });
-    expect(await withdrawOwnApplication(running.confirmed.user.id, running.e.id, APP_URL)).toEqual({ reserveInvited: false });
+    expect(await withdrawOwnApplication({ userId: running.confirmed.user.id, email: running.confirmed.user.email }, running.e.id, APP_URL)).toEqual({ reserveInvited: false });
     expect(await running.statusOf(running.reserve.application.id)).toBe("RESERVE");
     const over = await full({ phases: { COMPETITION: [hoursFromNow(-10), hoursFromNow(-1)] } });
-    await expect(withdrawOwnApplication(over.confirmed.user.id, over.e.id, APP_URL)).rejects.toThrow(/Yarışma bittiği/);
+    await expect(withdrawOwnApplication({ userId: over.confirmed.user.id, email: over.confirmed.user.email }, over.e.id, APP_URL)).rejects.toThrow(/Yarışma bittiği/);
   });
 });

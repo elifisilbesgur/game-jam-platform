@@ -43,11 +43,11 @@ describeDb("KT-01 Mükerrer başvuru engellenir", () => {
       fd.set("transcript", new File([new TextEncoder().encode("%PDF-1.4\n%âãÏÓ\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF")], "t.pdf", { type: "application/pdf" }));
       return fd;
     };
-    const authUser = { id: u.id, email: u.email, name: u.name, isActive: true, isSystemAdmin: false, mustChangePassword: false };
+    const applicant = { userId: u.id, email: u.email };
 
     const results = await Promise.allSettled([
-      submitApplication({ user: authUser, eventId: e.id, input, formData: pdf(), appUrl: APP_URL }),
-      submitApplication({ user: authUser, eventId: e.id, input, formData: pdf(), appUrl: APP_URL }),
+      submitApplication({ applicant, eventId: e.id, input, formData: pdf(), appUrl: APP_URL }),
+      submitApplication({ applicant, eventId: e.id, input, formData: pdf(), appUrl: APP_URL }),
     ]);
     const created = results.filter((r) => r.status === "fulfilled" && r.value.created);
     expect(created).toHaveLength(1);

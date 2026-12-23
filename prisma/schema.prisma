@@ -199,6 +199,7 @@ model Event {
   sponsors        EventSponsor[]
   faqs            EventFaq[]
   applications    Application[]
+  applicantTokens ApplicantToken[]
   formFields      ApplicationFormField[]
   emails          EmailMessage[]
   trainings       TrainingSession[]
@@ -517,8 +518,11 @@ model Application {
   id        String              @id @default(cuid())
   eventId   String
   event     Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User                @relation("Applicant", fields: [userId], references: [id], onDelete: Cascade)
+  /// Hesap kabulden sonra açılır; o zamana kadar boştur (e-postada doğrulanmış hesap varsa başvururken bağlanır).
+  userId    String?
+  user      User?               @relation("Applicant", fields: [userId], references: [id], onDelete: Cascade)
+  /// Doğrulanmış öğrenci e-postası, küçük harfle.
+  email     String
   category  ApplicationCategory
   status    ApplicationStatus   @default(SUBMITTED)
 
@@ -568,8 +572,37 @@ model Application {
 
   /// Aynı kişi aynı etkinliğe bir kez başvurabilir (kabul testi 01).
   @@unique([eventId, userId])
+  @@unique([eventId, email])
+  @@unique([eventId, studentNumber])
   @@index([eventId, status, category])
   @@index([studentNumber])
+}
+
+enum ApplicantTokenType {
+  /// E-postaya gönderilen 6 haneli kod.
+  CODE
+  /// Doğrulamadan sonra tarayıcıya çerez olarak verilen kısa süreli erişim.
+  SESSION
+  /// E-postadaki "başvurumu aç" bağlantısı.
+  LINK
+}
+
+/// Hesabı olmayan başvuru sahibinin, tek bir etkinlikteki kendi başvurusuna erişimi.
+model ApplicantToken {
+  id        String             @id @default(cuid())
+  eventId   String
+  event     Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  email     String
+  type      ApplicantTokenType
+  /// Kodun ya da token'ın kendisi değil, özeti.
+  tokenHash String             @unique
+  /// Kod için hatalı deneme sayısı.
+  attempts  Int                @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime           @default(now())
+
+  @@index([eventId, email, type])
 }
 
 enum FormFieldType {
