@@ -180,6 +180,9 @@ async function PanelContent() {
           <Link href="/yonetim/fakulteler" className="text-sm font-medium hover:underline">
             Fakülte ve bölüm listesi →
           </Link>
+          <Link href="/yonetim/kayitlar" className="text-sm font-medium hover:underline">
+            İşlem kayıtları →
+          </Link>
         </div>
       )}
 
