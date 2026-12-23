@@ -1,6 +1,7 @@
 // Profil düzenleme ve kullanıcı yönetimi kuralları (saf fonksiyonlar; veritabanına dokunmaz).
 
 import { z } from "zod";
+import { pageWindow as sharedPageWindow } from "@/lib/pagination";
 
 /** Telefon: boşluk, tire ve parantez atılır; isteğe bağlı + ile 10–15 rakam. Boş bırakılırsa silinir. */
 const phoneField = z
@@ -50,9 +51,7 @@ export function parseUserListQuery(params: Record<string, string | string[] | un
 
 /** Sayfa sayısı ve istenen sayfanın geçerli aralığa sıkıştırılması. */
 export function pageWindow(total: number, page: number, size = USERS_PAGE_SIZE) {
-  const pages = Math.max(1, Math.ceil(total / size));
-  const current = Math.min(Math.max(1, page), pages);
-  return { pages, current, skip: (current - 1) * size, take: size };
+  return sharedPageWindow(total, page, size);
 }
 
 /** Sayfalama bağlantısı: mevcut filtreleri koruyarak yalnızca sayfayı değiştirir. */

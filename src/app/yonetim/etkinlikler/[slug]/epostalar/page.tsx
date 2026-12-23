@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { Pager } from "@/components/pager";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
+import { PAGE_PARAM, pageHref, pageWindow, parsePage } from "@/lib/pagination";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { Loading, NoAccess, Section } from "../../ui";
 import { resendEmailAction } from "../basvurular/actions";
@@ -13,26 +15,40 @@ const STATUS = {
   FAILED: { label: "Başarısız", cls: "bg-red-100 text-red-800" },
 } as const;
 
-export default function EmailsPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/epostalar">) {
+const PAGE_SIZE = 50;
+
+export default function EmailsPage({ params, searchParams }: PageProps<"/yonetim/etkinlikler/[slug]/epostalar">) {
   return (
     <Suspense fallback={<Loading />}>
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Content({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+async function Content({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const { event, canDo } = await loadManagedEvent(slug);
   if (!canDo("applications.view")) return <NoAccess />;
   const canResend = canDo("applications.review");
 
+  const [total, failed] = await Promise.all([
+    prisma.emailMessage.count({ where: { eventId: event.id } }),
+    prisma.emailMessage.count({ where: { eventId: event.id, status: "FAILED" } }),
+  ]);
+  const win = pageWindow(total, parsePage(query[PAGE_PARAM]), PAGE_SIZE);
   const emails = await prisma.emailMessage.findMany({
     where: { eventId: event.id },
-    orderBy: { createdAt: "desc" },
-    take: 200,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: win.skip,
+    take: win.take,
   });
-  const failed = emails.filter((e) => e.status === "FAILED").length;
+  const path = `/yonetim/etkinlikler/${slug}/epostalar`;
 
   return (
     <Section
@@ -75,6 +91,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           ))}
         </tbody>
       </table>
+      <Pager page={win.current} pages={win.pages} prevHref={pageHref(path, query, win.current - 1)} nextHref={pageHref(path, query, win.current + 1)} />
       {emails.length === 0 && <p className="text-sm text-zinc-500">Bu etkinlik için henüz e-posta yok.</p>}
     </Section>
   );

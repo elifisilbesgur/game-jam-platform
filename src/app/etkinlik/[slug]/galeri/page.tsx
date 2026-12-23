@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Field, FileField, Select, SubmitButton } from "@/components/form";
+import { Pager } from "@/components/pager";
 import { can } from "@/lib/authz/permissions";
 import { formatDateTime } from "@/lib/datetime";
+import { PAGE_PARAM, pageHref, parsePage } from "@/lib/pagination";
 import { getEventBySlug } from "@/modules/events/queries";
 import { listAlbums, listPosts, mediaViewer } from "@/modules/gallery/service";
 import { uploadAction } from "./actions";
@@ -34,7 +36,11 @@ async function Content({
   const viewer = await mediaViewer(event.id);
   const albumId = typeof query.album === "string" ? query.album : undefined;
   const day = typeof query.gun === "string" ? query.gun : undefined;
-  const [albums, posts] = await Promise.all([listAlbums(event.id), listPosts(event.id, viewer, { albumId, day })]);
+  const [albums, { posts, total, page, pages }] = await Promise.all([
+    listAlbums(event.id),
+    listPosts(event.id, viewer, { albumId, day, page: parsePage(query[PAGE_PARAM]) }),
+  ]);
+  const path = `/etkinlik/${slug}/galeri`;
   const canPost = viewer.actor ? can(viewer.actor, "gallery.post") : false;
 
   return (
@@ -98,7 +104,7 @@ async function Content({
         </details>
       )}
 
-      {posts.length === 0 ? (
+      {total === 0 ? (
         <p className="text-sm text-zinc-500">Gösterilecek paylaşım yok.</p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -124,6 +130,7 @@ async function Content({
           ))}
         </ul>
       )}
+      <Pager page={page} pages={pages} prevHref={pageHref(path, query, page - 1)} nextHref={pageHref(path, query, page + 1)} label="Galeri sayfaları" />
     </>
   );
 }

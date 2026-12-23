@@ -6,6 +6,7 @@ Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayı
 
 ### Eklenenler
 - Güvenlik raporu (`docs/security-report.md`): denetim yöntemi, bulgular, canlı ölçümler, OWASP Top 10 eşlemesi.
+- Sayfalama: bildirimler, galeri, e-posta gönderim kaydı ve sertifika listesi. Önceden en yeni 100, 60 ve 200 kayıtla sınırlıydı, eskilere ulaşılamıyordu.
 
 ### Düzeltilenler
 - Güvenlik: Prisma CLI'nin bağımlılığı `mysql2` yamalı sürüme sabitlendi (`npm audit` 0 açık).

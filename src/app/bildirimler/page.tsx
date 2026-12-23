@@ -3,30 +3,32 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { Pager } from "@/components/pager";
 import { getCurrentSession } from "@/lib/auth/server";
 import { formatDateTime } from "@/lib/datetime";
+import { PAGE_PARAM, pageHref, parsePage } from "@/lib/pagination";
 import { listNotifications } from "@/modules/notify/service";
 import { markReadAction } from "./actions";
 
 export const metadata: Metadata = { title: "Bildirimler" };
 
-export default function NotificationsPage() {
+export default function NotificationsPage({ searchParams }: PageProps<"/bildirimler">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
       <h1 className="text-2xl font-semibold">Bildirimler</h1>
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await getCurrentSession();
   if (!session) redirect("/giris");
-  const items = await listNotifications(session.user.id);
-  const unread = items.filter((n) => !n.readAt).length;
-  if (items.length === 0) return <p className="text-sm text-zinc-500">Bildiriminiz yok.</p>;
+  const query = await searchParams;
+  const { items, total, unread, page, pages } = await listNotifications(session.user.id, parsePage(query[PAGE_PARAM]));
+  if (total === 0) return <p className="text-sm text-zinc-500">Bildiriminiz yok.</p>;
   return (
     <>
       {unread > 0 && (
@@ -64,6 +66,7 @@ async function Content() {
           </li>
         ))}
       </ul>
+      <Pager page={page} pages={pages} prevHref={pageHref("/bildirimler", query, page - 1)} nextHref={pageHref("/bildirimler", query, page + 1)} />
     </>
   );
 }

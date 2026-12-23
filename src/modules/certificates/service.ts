@@ -6,6 +6,7 @@ import { audit } from "@/lib/audit";
 import type { EventActor } from "@/lib/authz/permissions";
 import { formatDate } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
+import { pageWindow } from "@/lib/pagination";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { isFilled, storeUpload } from "@/lib/storage/files";
 import { getObject, putObject } from "@/lib/storage/s3";
@@ -219,12 +220,23 @@ export async function revokeCertificate(actor: EventActor, certificateId: string
   await audit({ actorId: actor.userId, eventId: actor.eventId, action: "certificates.revoked", entityType: "Certificate", entityId: certificateId, after: { reason } });
 }
 
-export function listCertificates(eventId: string) {
-  return prisma.certificate.findMany({
+export const CERTIFICATES_PAGE_SIZE = 50;
+
+/** Etkinliğin belgeleri sayfa sayfa; bekleyen/başarısız sayısı bütün belgeler üzerinden. */
+export async function listCertificates(eventId: string, page = 1) {
+  const [total, waiting] = await Promise.all([
+    prisma.certificate.count({ where: { eventId } }),
+    prisma.certificate.count({ where: { eventId, status: { in: ["PENDING", "FAILED"] } } }),
+  ]);
+  const win = pageWindow(total, page, CERTIFICATES_PAGE_SIZE);
+  const items = await prisma.certificate.findMany({
     where: { eventId },
     include: { user: { select: { name: true } } },
-    orderBy: [{ type: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ type: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    skip: win.skip,
+    take: win.take,
   });
+  return { items, total, waiting, page: win.current, pages: win.pages };
 }
 
 export function myCertificates(userId: string) {
