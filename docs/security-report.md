@@ -24,7 +24,7 @@ Tehditlerin tek tek listesi [threat-model.md](threat-model.md), kontrollerin ayr
 | Sızan anahtar taraması (gitleaks, bütün git geçmişi) | **Temiz** (CI `security` işi) |
 | Yetki ve erişim kabul testleri | KT-05, 06, 07, 11, 14, 16, 18, 19, 22, 23 **geçti** |
 | Güvenlik başlıkları (canlı ölçüm) | Hepsi mevcut |
-| Toplam otomatik test | 477 test, 0 başarısız ([test-report.md](test-report.md)) |
+| Toplam otomatik test | 490 test, 0 başarısız ([test-report.md](test-report.md)) |
 
 ## Denetim yöntemi
 

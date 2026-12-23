@@ -6,6 +6,8 @@ import { ACCOUNTS, collectErrors, EVENTS, login } from "./helpers";
 test("stüdyodan arşiv odasına girilir ve stüdyoya dönülür", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto("/");
+  // Sayfa parça parça gelir; içerik yerine oturana kadar beklenir.
+  await expect(page.locator("a.zone")).toHaveCount(7);
   await page.locator('a.zone[data-zone="archive"]').click();
   await page.waitForURL("**/arsiv");
   await expect(page.locator("h1:visible").first()).toContainText(/arşiv/i);
