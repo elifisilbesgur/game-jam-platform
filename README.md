@@ -101,7 +101,7 @@ Hepsinin şifresi `GameJam-Demo-2027`. Canlı ortamda bu şifre `DEMO_PASSWORD` 
 | [Veri modeli (ER diyagramı)](docs/er-diagram.md) | Tablolar, ilişkiler, kısıtlar, indeksler |
 | [Yetki matrisi](docs/permission-matrix.md) | Rol × izin tablosu (koddan üretilir) |
 | [API](docs/api.md) | HTTP uçları, sunucu eylemleri, hata biçimi |
-| [Güvenlik](docs/security.md) · [Tehdit analizi](docs/threat-model.md) | Kontroller, tehditler ve karşılıkları |
+| [Güvenlik](docs/security.md) · [Tehdit analizi](docs/threat-model.md) · [Güvenlik raporu](docs/security-report.md) | Kontroller, tehditler ve karşılıkları, denetim bulguları ve canlı ölçümler |
 | [Kimlik doğrulama](docs/auth.md) · [Dosya güvenliği](docs/file-security.md) | Oturum, şifre, dosya kontrolleri |
 | [Veri saklama ve silme](docs/data-retention.md) | Hangi veri ne kadar tutulur, nasıl silinir |
 | [Yedekleme ve geri yükleme](docs/backup.md) | Yedek alma, doğrulama, geri yükleme tatbikatı |

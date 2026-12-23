@@ -2,6 +2,14 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.0.1 — 2026-12-23
+
+### Eklenenler
+- Güvenlik raporu (`docs/security-report.md`): denetim yöntemi, bulgular, canlı ölçümler, OWASP Top 10 eşlemesi.
+
+### Düzeltilenler
+- Güvenlik: Prisma CLI'nin bağımlılığı `mysql2` yamalı sürüme sabitlendi (`npm audit` 0 açık).
+
 ## 1.0.0 — 2026-12-20
 
 İlk tam sürüm: yönergedeki bütün modüller, 24 kritik kabul testi, belgeler ve canlıya alma hazırlığı.
