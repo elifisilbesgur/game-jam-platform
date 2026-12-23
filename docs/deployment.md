@@ -75,6 +75,7 @@ Hepsi başlangıçta doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 | `GAME_TOKEN_SECRET` | canlıda evet | Oyun dosyası bağlantısı imzası, en az 32 rastgele karakter |
 | `GAMES_ORIGIN` | önerilir | HTML5 oyunların ayrı adresi |
 | `CRON_SECRET` | önerilir | Zamanlanmış işleri tetikleyen anahtar. Yoksa `/api/cron/jobs` kapalıdır. |
+| `JOBS_INTERVAL_MINUTES` | isteğe bağlı | Verilirse sunucu zamanlanmış işleri bu aralıkla kendisi çalıştırır; `CRON_SECRET` de gerekir |
 | `GITHUB_TOKEN` | isteğe bağlı | Başvuru puanlamasında GitHub API sınırını yükseltir (yalnızca okuma izni yeter) |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | isteğe bağlı | Virüs tarayıcı |
 | `DEMO_PASSWORD` | yalnızca örnek veri yüklenirken | Demo hesapların şifresi |
@@ -82,13 +83,39 @@ Hepsi başlangıçta doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 Rastgele gizli değer üretmek için: `openssl rand -base64 48`. Gizli değerler barındırma servisinin
 "environment / secrets" ayarına girilir. Depoya, imaja ya da istemci koduna girmez.
 
-## Önerilen kurulum: Render + Neon + Cloudflare R2
+## Yedek kurulum: Render + Neon + Cloudflare R2
 
 Depodaki `render.yaml` iki servisi birlikte kurar: uygulama ve aynı imajdan oyun adresi. İkisi aynı
 ortam değişkeni grubunu kullanır; `QR_SECRET`, `GAME_TOKEN_SECRET` ve `CRON_SECRET` Render tarafından
 rastgele üretilir. Veritabanı Neon'da (PostgreSQL 17), dosyalar Cloudflare R2'de durur. Ücretsiz planda
 servis 15 dakika istek almazsa uyur; sonraki ilk açılış yaklaşık bir dakika sürer. Sunumdan önce adresi
 bir kez açmak yeterlidir.
+
+Render yedek seçenektir; asıl kurulum aşağıdaki Azure kurulumudur.
+
+## Azure App Service kurulumu
+
+Tek bir **B1 Linux** planında iki web uygulaması çalışır: uygulama ve aynı imajdan oyun adresi. Ücret plana
+göre alınır, ikinci uygulama ek ücret getirmez. İmaj, `Canlı imaj` iş akışıyla (`.github/workflows/imaj.yml`)
+derlenip `ghcr.io/<hesap>/<depo>:latest` adresine konur.
+
+1. İki web uygulaması oluşturulur (Publish: Container, Linux, plan: B1). Adresleri `APP_URL` ve `GAMES_ORIGIN` olur.
+2. GitHub deposunda **Settings → Secrets and variables → Actions → Variables** altına `APP_URL` eklenir ve
+   `Canlı imaj` iş akışı elle çalıştırılır. Oluşan paket herkese açık yapılır (içinde gizli değer yoktur).
+3. İki uygulamaya da ortam değişkenleri girilir. Ek olarak:
+
+| Değişken | Değer | Neden |
+| --- | --- | --- |
+| `WEBSITES_PORT` | `3000` | Kapsayıcının dinlediği kapı |
+| `WEBSITES_CONTAINER_START_TIME_LIMIT` | `1000` | İmaj büyük; ilk açılış uzun sürebilir |
+| `JOBS_INTERVAL_MINUTES` | `20` (yalnızca ana uygulamada) | Zamanlanmış işleri sunucu kendisi çalıştırır |
+
+4. **Always On** ve **HTTPS Only** açılır.
+5. Azure'un **Health check** özelliği kapalı bırakılır. `/api/health` veritabanına sorgu atar; dakikada bir
+   yoklanırsa Neon hiç uyuyamaz ve ücretsiz plandaki aylık 100 işlem saati ay bitmeden dolar. Aynı nedenle
+   `JOBS_INTERVAL_MINUTES` 20'nin altına indirilmez: Neon her sorgudan sonra 5 dakika açık kalır, 20 dakikada
+   bir çalışan iş ayda yaklaşık 50 saat harcar.
+6. Yeni sürüm için iş akışı bittikten sonra iki uygulama yeniden başlatılır.
 
 ## Canlıya alma adımları
 
@@ -106,11 +133,12 @@ bir kez açmak yeterlidir.
    DEMO_PASSWORD='…' npm run db:seed          # demo hesaplar ve üç örnek etkinlik
    ```
 5. **Alan adlarını** bağlayın: `APP_URL` ve `GAMES_ORIGIN` adresleri. Sertifika barındırma servisinden otomatik alınır (HTTPS).
-6. **Zamanlanmış işleri** kurun. İki yol var:
+6. **Zamanlanmış işleri** kurun. Üç yol var:
    - Depodaki `Zamanlanmış işler` iş akışı (`.github/workflows/zamanlanmis-isler.yml`): GitHub depo
      ayarlarında `APP_URL` ve `CRON_SECRET` gizli değerlerini tanımlayın. GitHub sık çalışan iş akışlarını geciktirir (bu depoda 3–10 saat arayla çalıştığı
      görüldü); canlıda tek başına yeterli değildir, yedek olarak kalabilir;
-   - (önerilen) barındırma servisinin kendi zamanlayıcısı, 10 dakikada bir:
+   - (önerilen, sunucu hiç uyumuyorsa) `JOBS_INTERVAL_MINUTES=20`: sunucu işleri kendisi çalıştırır;
+   - barındırma servisinin kendi zamanlayıcısı, 10 dakikada bir:
      `curl -X POST -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/jobs`.
 7. **Yedeği** planlayın ([backup.md](backup.md)).
 

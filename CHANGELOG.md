@@ -2,6 +2,14 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.1.1 — 2026-12-23
+
+### Eklenenler
+- Azure App Service kurulumu: üretim imajını derleyen iş akışı, adım adım belge ve sunucunun zamanlanmış işleri kendisinin çalıştırması (`JOBS_INTERVAL_MINUTES`).
+
+### Düzeltilenler
+- Güvenlik: Azure istemci adresini kapı numarasıyla yazar; numara atılmasaydı her bağlantı yeni bir adres sayılır ve IP başına sınırlar atlatılırdı.
+
 ## 1.1.0 — 2026-12-23
 
 ### Eklenenler

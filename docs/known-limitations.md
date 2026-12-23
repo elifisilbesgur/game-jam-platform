@@ -45,7 +45,8 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
   bağlantı ve indirme seçenekleri çalışır.
 - **Arka plan işleri bir zamanlayıcıya bağlıdır.** E-posta, davet süresi, hatırlatma ve PDF işleri
   `/api/cron/jobs` çağrıldıkça ilerler. Hedef sıklık 10 dakikadır. GitHub zamanlanmış iş akışları saatlerce
-  gecikebildiği için canlıda barındırma servisinin zamanlayıcısı kullanılmalıdır.
+  gecikebildiği için canlıda sunucunun kendi zamanlayıcısı (`JOBS_INTERVAL_MINUTES`) ya da barındırma
+  servisininki kullanılmalıdır. İşlem sonrası e-postalar beklemez, hemen gönderilir; zamanlayıcı kalanları tamamlar.
 
 ## Performans ölçümü
 

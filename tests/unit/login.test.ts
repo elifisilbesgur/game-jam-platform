@@ -210,6 +210,12 @@ describe("istemci IP adresi", () => {
     expect(getClientIp(new Headers({ "x-forwarded-for": "9.9.9.9, 203.0.113.7" }))).toBe("203.0.113.7");
   });
 
+  it("kapı numarası atılır: aynı kişi her bağlantıda yeni bir adres gibi sayılmaz", () => {
+    expect(getClientIp(new Headers({ "x-forwarded-for": "9.9.9.9, 203.0.113.7:50123" }))).toBe("203.0.113.7");
+    expect(getClientIp(new Headers({ "x-forwarded-for": "[2001:db8::1]:443" }))).toBe("2001:db8::1");
+    expect(getClientIp(new Headers({ "x-forwarded-for": "2001:db8::1" }))).toBe("2001:db8::1");
+  });
+
   it("başlık tek adresse onu, yoksa X-Real-IP'yi alır", () => {
     expect(getClientIp(new Headers({ "x-forwarded-for": "203.0.113.7" }))).toBe("203.0.113.7");
     expect(getClientIp(new Headers({ "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
