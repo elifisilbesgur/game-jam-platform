@@ -45,7 +45,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </section>
-        <div className="flex w-full flex-col gap-6 rounded-2xl border border-zinc-200/80 bg-white/90 p-6 shadow-[0_30px_70px_-35px_rgba(20,20,40,0.65)] backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-zinc-950/85">
+        <div className="relative flex w-full flex-col gap-6 rounded-2xl border border-zinc-200/80 bg-white/90 p-6 shadow-[0_30px_70px_-35px_rgba(20,20,40,0.65)] backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-zinc-950/85">
           {children}
         </div>
       </main>

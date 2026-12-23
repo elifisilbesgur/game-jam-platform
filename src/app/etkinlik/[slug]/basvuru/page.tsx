@@ -18,17 +18,17 @@ import { VerifyEmail } from "./verify-email";
 
 export const metadata: Metadata = { title: "Başvuru" };
 
-export default function ApplyPage({ params }: PageProps<"/etkinlik/[slug]/basvuru">) {
+export default function ApplyPage({ params, searchParams }: PageProps<"/etkinlik/[slug]/basvuru">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10">
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
-        <Content params={params} />
+        <Content params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Content({ params }: { params: Promise<{ slug: string }> }) {
+async function Content({ params, searchParams }: Pick<PageProps<"/etkinlik/[slug]/basvuru">, "params" | "searchParams">) {
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event || event.status === "DRAFT") notFound();
@@ -79,6 +79,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     const required = Boolean(ctx.event.settings?.requiredApplicationFields.includes(key));
     return { required, label: required ? OPTIONAL_FIELDS[key] : `${OPTIONAL_FIELDS[key]} (isteğe bağlı)` };
   };
+  // Ana sayfadaki karakter seçiminden gelen kategori forma işlenir; öğrenci isterse değiştirir.
+  const { kategori } = await searchParams;
+  const chosen = CATEGORY_OPTIONS.find((c) => c.value === kategori);
   const answerOf = (fieldId: string) => existing?.answers.find((a) => a.fieldId === fieldId)?.value;
 
   return (
@@ -169,7 +172,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
               <Select
                 name="category"
                 label="Kategori"
-                defaultValue={existing?.category ?? ""}
+                defaultValue={existing?.category ?? chosen?.value ?? ""}
                 options={[{ value: "", label: "Seçin" }, ...CATEGORY_OPTIONS]}
               />
             </div>
