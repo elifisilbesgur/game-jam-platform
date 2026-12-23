@@ -3,6 +3,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import localFont from "next/font/local";
 import Link from "next/link";
+import { PixelCursor } from "@/components/pixel/pixel-cursor";
 import { SiteHeader } from "@/components/site-header";
 import { THEME_STORAGE_KEY } from "@/components/theme-key";
 import "./globals.css";
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </p>
         </footer>
+        <PixelCursor />
       </body>
     </html>
   );
