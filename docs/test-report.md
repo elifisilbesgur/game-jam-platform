@@ -3,8 +3,8 @@
 Bu dosya `npm run test:report` ile otomatik üretilir; elle düzenlenmez. Testler her çalıştırmada temiz bir test
 veritabanı üzerinde aynı sonucu verecek şekilde yazılmıştır (tekrarlanabilir rapor).
 
-- Tarih: 23.12.2026 23:19:50
-- Commit: `f453504` (ozellik/kabulde-hesap)
+- Tarih: 23.12.2026 23:34:16
+- Commit: `30eb599` (arayuz/imlec-ve-karakter)
 - Ortam: Node v22.24.0, 4 çekirdek, 16 GB bellek (linux); uygulama ve veritabanı aynı makinede
 - Sonuç: **tüm testler geçti**
 
@@ -12,10 +12,10 @@ veritabanı üzerinde aynı sonucu verecek şekilde yazılmıştır (tekrarlanab
 
 | Katman | Test | Geçti | Başarısız | Atlandı | Süre |
 |---|---:|---:|---:|---:|---:|
-| Birim | 383 | 383 | 0 | 0 | 0.6 sn |
-| Entegrasyon | 71 | 71 | 0 | 0 | 13.8 sn |
-| Performans (servis) | 2 | 2 | 0 | 0 | 1.4 sn |
-| Uçtan uca | 34 | 34 | 0 | 0 | 107.4 sn |
+| Birim | 393 | 393 | 0 | 0 | 0.6 sn |
+| Entegrasyon | 71 | 71 | 0 | 0 | 11.1 sn |
+| Performans (servis) | 2 | 2 | 0 | 0 | 1.1 sn |
+| Uçtan uca | 40 | 40 | 0 | 0 | 100.5 sn |
 
 ## Kritik kabul testleri (KT-01 … KT-24)
 
@@ -52,21 +52,21 @@ Servis katmanında eş zamanlı işlemler (gerçek PostgreSQL, tek işlem sürel
 
 | Senaryo | İşlem | Toplam süre | İşlem/sn | p50 | p95 | En uzun | Eşik (p95) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Aynı anda başvuru | 40 | 486 ms | 82.3 | 415 ms | 468 ms | 470 ms | 2500 ms |
-| Aynı anda sürüm yükleme (10 takım) | 50 | 245 ms | 204.3 | 157 ms | 218 ms | 244 ms | 1500 ms |
+| Aynı anda başvuru | 40 | 387 ms | 103.4 | 328 ms | 370 ms | 371 ms | 2500 ms |
+| Aynı anda sürüm yükleme (10 takım) | 50 | 184 ms | 272.1 | 126 ms | 177 ms | 183 ms | 1500 ms |
 
-HTTP yük testi: 10 eş zamanlı kullanıcı, 20.2 sn, 275 istek, 13.6 istek/sn, hata oranı %0.00 (http://localhost:3000).
+HTTP yük testi: 10 eş zamanlı kullanıcı, 20.2 sn, 449 istek, 22.3 istek/sn, hata oranı %0.00 (http://localhost:3000).
 
 | Sayfa | İstek | Hata | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|
-| Stüdyo (ana sayfa) (`/`) | 35 | 0 | 1145 ms | 1463 ms | 1620 ms |
-| Etkinlik sayfası (`/etkinlik/jam-2026-guz`) | 36 | 0 | 772 ms | 995 ms | 1138 ms |
-| Eğitim programı (`/etkinlik/jam-2026-guz/program`) | 36 | 0 | 719 ms | 993 ms | 1010 ms |
-| Galeri (`/etkinlik/jam-2026-guz/galeri`) | 34 | 0 | 665 ms | 836 ms | 1027 ms |
-| Arşiv (`/arsiv`) | 35 | 0 | 980 ms | 1273 ms | 1277 ms |
-| Arşiv detayı (`/arsiv/jam-2025`) | 33 | 0 | 783 ms | 1081 ms | 1114 ms |
-| Giriş (`/giris`) | 33 | 0 | 597 ms | 786 ms | 1149 ms |
-| Sağlık kontrolü (`/api/health`) | 33 | 0 | 121 ms | 638 ms | 656 ms |
+| Stüdyo (ana sayfa) (`/`) | 57 | 0 | 732 ms | 856 ms | 929 ms |
+| Etkinlik sayfası (`/etkinlik/jam-2026-guz`) | 58 | 0 | 453 ms | 592 ms | 695 ms |
+| Eğitim programı (`/etkinlik/jam-2026-guz/program`) | 56 | 0 | 443 ms | 602 ms | 614 ms |
+| Galeri (`/etkinlik/jam-2026-guz/galeri`) | 57 | 0 | 402 ms | 568 ms | 583 ms |
+| Arşiv (`/arsiv`) | 55 | 0 | 621 ms | 747 ms | 784 ms |
+| Arşiv detayı (`/arsiv/jam-2025`) | 56 | 0 | 483 ms | 638 ms | 662 ms |
+| Giriş (`/giris`) | 55 | 0 | 359 ms | 524 ms | 690 ms |
+| Sağlık kontrolü (`/api/health`) | 55 | 0 | 80 ms | 179 ms | 280 ms |
 
 Eşikler sağlandı (p95 ≤ 1500 ms, hata ≤ %1).
 

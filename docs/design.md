@@ -58,6 +58,17 @@
 - **Dar ekranlar:** Sahne en az 860 piksel genişlikte kalır ve yana kaydırılır. Sayfanın kendisi yana taşmaz; 360, 390, 768, 1024 ve 1440 piksel genişliklerde test edildi.
 - **Başlık yazı tipi:** Oswald (dar, büyük harf). Metin Lexend ile yazılır.
 
+## İmleç ve 3 boyutlu karakterler
+
+Hepsi kodla çizilir; hazır görsel ya da 3B kütüphanesi kullanılmaz.
+
+- **Piksel imleç** (`src/components/pixel`): Şekiller `cursor-art.ts` içindeki piksel satırlarıdır ve tarayıcının kendi imleci (CSS `cursor`) olarak verilir, bu yüzden gecikmez. Oyun Vitrini'nde joystick, Galeri'de kamera, Ödüller'de kupa, Arşiv'de kitap olur. Arkasındaki kareler `pixel-cursor.tsx` içinde ayrı bir canvas'a çizilir; kareler sönünce canvas kaldırılır. Dokunmatik cihazda hiçbiri çalışmaz.
+- **Voksel çizici** (`src/components/voxel/engine.ts`): Modeller küplerden oluşur (`models.ts`). Yalnızca dışarıdan görünen yüzler, arkadan öne sıralanarak canvas'a çizilir. Sürekli çalışan bir döngü yoktur; hareket bitince ya da öğe ekrandan çıkınca çizim durur.
+- **Karakter bölümü** (ana sayfa, `character-picker.tsx`): Metin ve düğmeler sunucudan gelir. Çizim kodu yalnızca bölüm ekrana yaklaşınca yüklenir. "Başvur" düğmesi seçilen kategoriyi `?kategori=` ile forma taşır.
+- **Giriş kartındaki karakter** (`form-buddy.tsx`): Süs öğesidir, forma dokunmaz. 1024 pikselden dar ekranda gösterilmez ve yüklenmez.
+- **Dönen kupa** (`spinning-trophy.tsx`): Kazananı olan ödül kartlarında birkaç tur atıp durur, kartın üzerine gelince yeniden döner.
+- **Erişilebilirlik:** Karakter klavyeyle odaklanır ve ok tuşlarıyla döner (`role="slider"`). "Hareketi azalt" tercihinde iz, kendiliğinden dönme, göz kırpma ve el sallama yoktur.
+
 ## Öne çıkan etkinlik ve geri sayım
 
 Kurallar `src/modules/events/featured.ts` içindedir ve birim testleri vardır.
