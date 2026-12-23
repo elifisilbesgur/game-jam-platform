@@ -338,11 +338,15 @@ async function seedApplications(users: Record<DemoKey, string>) {
   for (const a of demoApplicants) {
     const email = `aday${a.n}@ogr.gamejam.local`;
     const studentNumber = `20270010${a.n}`;
-    const user = await prisma.user.upsert({
-      where: { email },
-      update: {},
-      create: { email, name: a.name, passwordHash, emailVerifiedAt: new Date(), studentNumber },
-    });
+    // 1–3 numaralı adayların önceden hesabı var; diğerleri hesapsız başvurdu, hesapları kabulde açılır (madde 05).
+    const user =
+      a.n <= 3
+        ? await prisma.user.upsert({
+            where: { email },
+            update: {},
+            create: { email, name: a.name, passwordHash, emailVerifiedAt: new Date(), studentNumber },
+          })
+        : null;
     const file = await prisma.fileObject.create({
       data: {
         bucket: "PRIVATE",
@@ -351,7 +355,7 @@ async function seedApplications(users: Record<DemoKey, string>) {
         mimeType: "application/pdf",
         sizeBytes: DEMO_PDF.length,
         sha256: createHash("sha256").update(DEMO_PDF).digest("hex"),
-        uploadedById: user.id,
+        uploadedById: user?.id,
         eventId: event.id,
       },
     });
@@ -361,7 +365,8 @@ async function seedApplications(users: Record<DemoKey, string>) {
     const application = await prisma.application.create({
       data: {
         eventId: event.id,
-        userId: user.id,
+        userId: user?.id,
+        email,
         category: a.category,
         fullName: a.name,
         studentNumber,
@@ -375,18 +380,20 @@ async function seedApplications(users: Record<DemoKey, string>) {
         transcriptFileId: file.id,
       },
     });
-    await prisma.eventRoleAssignment.upsert({
-      where: { eventId_userId_role: { eventId: event.id, userId: user.id, role: "APPLICANT" } },
-      update: {},
-      create: { eventId: event.id, userId: user.id, role: "APPLICANT" },
-    });
+    if (user) {
+      await prisma.eventRoleAssignment.upsert({
+        where: { eventId_userId_role: { eventId: event.id, userId: user.id, role: "APPLICANT" } },
+        update: {},
+        create: { eventId: event.id, userId: user.id, role: "APPLICANT" },
+      });
+    }
     const [portfolio, experience, tech, motivation] = a.rubric;
     await prisma.applicationReview.create({
       data: { applicationId: application.id, reviewerId: users.organizer, portfolio, experience, tech, motivation },
     });
 
     // 3 numaralı aday geçen yıl reddedilmişti: "önceki ret" bonusunu gösterir (kabul testi 03).
-    if (a.n === 3) {
+    if (a.n === 3 && user) {
       const pastFile = await prisma.fileObject.create({
         data: {
           bucket: "PRIVATE",
@@ -403,6 +410,7 @@ async function seedApplications(users: Record<DemoKey, string>) {
         data: {
           eventId: pastEvent.id,
           userId: user.id,
+          email,
           category: "PROGRAMMER",
           status: "REJECTED",
           fullName: a.name,
@@ -584,8 +592,8 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
     orderBy: { startsAt: "asc" },
   });
 
-  const people: { userId: string; name: string; category: "PROGRAMMER" | "DESIGNER"; low: boolean; n: number }[] = [
-    { userId: users.participant, name: "Demo Katılımcı", category: "PROGRAMMER", low: false, n: 0 },
+  const people: { userId: string; name: string; category: "PROGRAMMER" | "DESIGNER"; low: boolean; n: number; email: string }[] = [
+    { userId: users.participant, email: "katilimci@ogr.gamejam.local", name: "Demo Katılımcı", category: "PROGRAMMER", low: false, n: 0 },
   ];
   for (const p of jamPeople) {
     const email = `jam${p.n}@ogr.gamejam.local`;
@@ -599,7 +607,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
       update: {},
       create: { eventId: event.id, userId: user.id, role: "PARTICIPANT" },
     });
-    people.push({ userId: user.id, name: p.name, category: p.category, low: "lowAttendance" in p, n: p.n });
+    people.push({ userId: user.id, email, name: p.name, category: p.category, low: "lowAttendance" in p, n: p.n });
     for (const [i, session] of sessions.entries()) {
       const status = "lowAttendance" in p && i > 0 ? "ABSENT" : "PRESENT";
       await prisma.attendanceRecord.create({
@@ -633,6 +641,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
       data: {
         eventId: event.id,
         userId: p.userId,
+        email: p.email,
         category: p.category,
         status: "CONFIRMED",
         fullName: p.name,

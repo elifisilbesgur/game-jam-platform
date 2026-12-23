@@ -11,9 +11,11 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { notify } from "@/modules/notify/service";
 import { removeMemberTx } from "@/modules/teams/service";
 import { canWithdraw, WITHDRAWABLE } from "./eligibility";
+import type { Applicant } from "./applicant-access";
 import { inviteNextReserve } from "./selection-service";
+import { loadApplyContext } from "./service";
 
-async function withdraw(params: { applicationId: string; actorId: string; reason: string; from: readonly ApplicationStatus[]; appUrl: string }) {
+async function withdraw(params: { applicationId: string; actorId: string | null; byOwner: boolean; reason: string; from: readonly ApplicationStatus[]; appUrl: string }) {
   const now = new Date();
   const application = await prisma.application.findUniqueOrThrow({
     where: { id: params.applicationId },
@@ -33,10 +35,13 @@ async function withdraw(params: { applicationId: string; actorId: string; reason
       data: { status: "WITHDRAWN", respondedAt: now, selectionRank: null, inviteTokenHash: null, inviteExpiresAt: null },
     });
     if (updated.count !== 1) throw new ConflictError("Başvuru bu sırada değişti. Sayfayı yenileyin.");
-    await tx.eventRoleAssignment.deleteMany({ where: { eventId: application.eventId, userId: application.userId, role: "PARTICIPANT" } });
-    await removeMemberTx(tx, { eventId: application.eventId, userId: application.userId, actorId: params.actorId, reason: params.reason });
+    // Hesabı olmayan başvuru sahibinin rolü ve takımı da yoktur.
+    if (application.userId && params.actorId) {
+      await tx.eventRoleAssignment.deleteMany({ where: { eventId: application.eventId, userId: application.userId, role: "PARTICIPANT" } });
+      await removeMemberTx(tx, { eventId: application.eventId, userId: application.userId, actorId: params.actorId, reason: params.reason });
+    }
 
-    const byOwner = params.actorId === application.userId;
+    const { byOwner } = params;
     if (byOwner && hadSeat) {
       const organizers = await tx.eventRoleAssignment.findMany({ where: { eventId: application.eventId, role: "ORGANIZER" }, select: { userId: true } });
       await notify(tx, organizers.map((o) => o.userId), {
@@ -45,7 +50,7 @@ async function withdraw(params: { applicationId: string; actorId: string; reason
         body: params.reason,
         link: `/yonetim/etkinlikler/${application.event.slug}/basvurular/${application.id}`,
       });
-    } else if (!byOwner) {
+    } else if (!byOwner && application.userId) {
       await notify(tx, [application.userId], {
         eventId: application.eventId,
         title: `${application.event.name}: katılımınız sonlandırıldı`,
@@ -71,10 +76,10 @@ async function withdraw(params: { applicationId: string; actorId: string; reason
 }
 
 /** Öğrenci kendi başvurusunu geri çeker ya da onayladığı katılımdan vazgeçer. */
-export async function withdrawOwnApplication(userId: string, eventId: string, appUrl: string) {
-  const application = await prisma.application.findUnique({ where: { eventId_userId: { eventId, userId } }, select: { id: true } });
+export async function withdrawOwnApplication(applicant: Applicant, eventId: string, appUrl: string) {
+  const application = (await loadApplyContext(eventId, applicant)).existing;
   if (!application) throw new NotFoundError("Başvuru bulunamadı.");
-  return withdraw({ applicationId: application.id, actorId: userId, reason: "Kişi kendisi ayrıldı", from: WITHDRAWABLE, appUrl });
+  return withdraw({ applicationId: application.id, actorId: application.userId, byOwner: true, reason: "Kişi kendisi ayrıldı", from: WITHDRAWABLE, appUrl });
 }
 
 /** Organizatör, katılımını onaylamış kişiyi gerekçeyle etkinlikten çıkarır. */
@@ -82,5 +87,5 @@ export async function removeParticipant(actor: EventActor, applicationId: string
   const application = await prisma.application.findFirst({ where: { id: applicationId, eventId: actor.eventId }, select: { id: true } });
   if (!application) throw new NotFoundError("Başvuru bulunamadı.");
   if (reason.trim().length < 5) throw new ValidationError("Gerekçe yazın.", { reason: ["En az 5 karakterlik bir gerekçe yazın."] });
-  return withdraw({ applicationId, actorId: actor.userId, reason: reason.trim(), from: ["CONFIRMED"], appUrl });
+  return withdraw({ applicationId, actorId: actor.userId, byOwner: false, reason: reason.trim(), from: ["CONFIRMED"], appUrl });
 }

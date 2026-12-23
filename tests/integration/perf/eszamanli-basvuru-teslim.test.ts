@@ -79,7 +79,7 @@ describeDb("Eş zamanlı başvuru (ölçümlü)", () => {
       users.map((u, i) =>
         timed(times, () =>
           submitApplication({
-            user: { id: u.id, email: u.email, name: u.name, isActive: true, isSystemAdmin: false, mustChangePassword: false },
+            applicant: { userId: u.id, email: u.email },
             eventId: e.id,
             input: input(i),
             formData: pdf(),

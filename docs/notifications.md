@@ -41,7 +41,7 @@ Zamanlanmış iş (`/api/cron/jobs`, yerelde `npm run jobs:run`) bildirim ve e-p
 
 | Hatırlatma | Kime | Ne zaman |
 | --- | --- | --- |
-| Başvurunun son günü | Henüz başvurmamış öğrenci hesapları | Son 24 saat |
+| Başvurunun son günü | Hesabı olup henüz başvurmamış öğrenciler | Son 24 saat |
 | Kabul onayının son tarihi | Kabul edilip onaylamamış aday | Son 24 saat |
 | Yaklaşan eğitim | Katılımcılar ve oturumun eğitmenleri | Başlamadan 24 saat önce |
 | Teslim son tarihi | Oyununu kesinleştirmemiş takımların üyeleri | Son 24 saat |

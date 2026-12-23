@@ -17,14 +17,15 @@ export async function storeUpload(input: {
   kind: UploadKind;
   bucket: FileBucket;
   field: string;
-  uploadedById: string;
+  /** Hesabı olmayan başvuru sahibinin yüklemesinde null. */
+  uploadedById: string | null;
   eventId?: string | null;
   /** Aynı baytlar bu istekte zaten tarandıysa true (ör. HTML5 oyun zip'i). */
   alreadyScanned?: boolean;
 }) {
   const bytes = new Uint8Array(await input.file.arrayBuffer());
   const checked = validateUpload(input.kind, { name: input.file.name, size: input.file.size, bytes }, input.field);
-  await assertQuota(input.uploadedById, checked.sizeBytes, input.field);
+  if (input.uploadedById) await assertQuota(input.uploadedById, checked.sizeBytes, input.field);
   // Depolamaya yazmadan önce zararlı içerik taraması (kabul testi 19). Daha önce taranmışsa atlanır.
   if (!input.alreadyScanned) await assertClean(bytes, input.field);
   const key = storageKey(input.kind, checked.ext);

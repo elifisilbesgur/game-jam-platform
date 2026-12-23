@@ -2,6 +2,17 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.2.0 — 2026-12-23
+
+### Değişenler
+- Başvurmak için hesap gerekmez. Öğrenci e-postasını tek kullanımlık kodla doğrular, başvurusunu e-postasındaki bağlantıdan izler ve günceller.
+- Hesap, başvuru kabul edilince kendiliğinden açılır; öğrenci şifresini süreli ve tek kullanımlık bağlantıdan belirler. Reddedilen ve yedekte kalan öğrenciye hesap açılmaz.
+- Aynı etkinliğe aynı e-posta ya da öğrenci numarasıyla ikinci başvuruyu veritabanı da engeller.
+- Önceden yapılmış başvurular ve açılmış hesaplar olduğu gibi çalışmaya devam eder.
+
+### Düzeltilenler
+- Güvenlik: başkasının e-postasıyla açılmış doğrulanmamış hesap, o adresin başvurusunu göremez ve kabulde devralınamaz.
+
 ## 1.1.1 — 2026-12-23
 
 ### Eklenenler

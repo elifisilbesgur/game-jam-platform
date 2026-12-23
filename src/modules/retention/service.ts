@@ -96,6 +96,7 @@ export async function purgeExpiredData(now: Date = new Date()): Promise<Retentio
   result.authTokens = (
     await prisma.authToken.deleteMany({ where: { OR: [{ usedAt: { lt: tokenCutoff } }, { expiresAt: { lt: tokenCutoff } }] } })
   ).count;
+  result.authTokens += (await prisma.applicantToken.deleteMany({ where: { expiresAt: { lt: tokenCutoff } } })).count;
   result.sessions = (await prisma.session.deleteMany({ where: { expiresAt: { lt: now } } })).count;
   result.notifications = (
     await prisma.notification.deleteMany({ where: { readAt: { lt: cutoff(now, RETENTION_DAYS.readNotifications) } } })

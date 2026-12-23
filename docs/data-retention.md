@@ -12,7 +12,7 @@ her çalıştığında `purgeExpiredData()` ile silinir (`src/modules/retention`
 | Başvurudaki telefon | Aynı | Boşaltılır |
 | Değerlendiricinin özel notu | Aynı | Boşaltılır (puanlar kalır) |
 | Gönderilmiş ya da kalıcı olarak başarısız e-postalar (alıcı ve içerik) | 30 gün | Silinir. Bekleyen e-posta yaşından bağımsız olarak kalır. |
-| Kullanılmış ya da süresi dolmuş doğrulama ve sıfırlama bağlantıları | 30 gün | Silinir |
+| Süresi dolmuş doğrulama ve sıfırlama bağlantıları, başvuru kodları ve hesapsız başvuru erişimleri | 30 gün | Silinir |
 | Süresi dolmuş oturumlar | Süre dolunca | Silinir |
 | Okunmuş bildirimler | 1 yıl | Silinir |
 | Kullanıcının sildiği dosya (galeri fotoğrafı vb.) | 7 gün (yanlışlıkla silmeye karşı pay) | Depodan kalıcı silinir. Silindiği andan itibaren kimse erişemez. |
@@ -22,7 +22,7 @@ her çalıştığında `purgeExpiredData()` ile silinir (`src/modules/retention`
 
 | Veri | Neden |
 | --- | --- |
-| Ad, öğrenci numarası, bölüm, başvuru durumu | Önceki yıllarda reddedilen öğrencinin yeni başvuruda tanınması bir iş kuralıdır (KT-03). Geçmiş etkinliklerin katılımcı listesi ve istatistikleri de bunlara dayanır. |
+| Ad, öğrenci numarası, e-posta, bölüm, başvuru durumu | Önceki yıllarda reddedilen öğrencinin yeni başvuruda tanınması bir iş kuralıdır (KT-03). Geçmiş etkinliklerin katılımcı listesi ve istatistikleri de bunlara dayanır. |
 | Sertifikalar | Belge, QR doğrulama sayfasından yıllar sonra da doğrulanabilmelidir. |
 | Jüri puanları, sonuçlar, oyunlar | Arşivin bütünlüğü; değiştirilemez kayıtlardır. |
 | Hakedişler ve düzeltmeleri | Mali kayıt; muhasebe denetimi için değiştirilemez. |

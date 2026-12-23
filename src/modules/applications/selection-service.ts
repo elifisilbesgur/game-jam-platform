@@ -15,6 +15,8 @@ import { prisma } from "@/lib/db";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { notify, queueTemplatedEmail } from "@/modules/notify/service";
 import type { TemplateValues } from "@/modules/notify/template";
+import { openAccountForApplicant } from "@/modules/accounts/applicant-account";
+import { createLink } from "./applicant-access";
 import { loadEvaluation } from "./evaluation";
 import { inviteDeadline, planSelection, requiresReason, type PlannedDecision } from "./selection";
 
@@ -52,7 +54,7 @@ interface DecisionContext {
 async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDecision, ctx: DecisionContext) {
   const application = await tx.application.findUniqueOrThrow({
     where: { id: applicationId },
-    include: { event: { select: { id: true, name: true } }, user: { select: { email: true } } },
+    include: { event: { select: { id: true, name: true } } },
   });
   const settings = await lockEventSettings(tx, application.eventId);
   const now = new Date();
@@ -88,6 +90,10 @@ async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDec
     data = { status: "REJECTED", selectionRank: null, inviteTokenHash: null, inviteExpiresAt: null };
   }
 
+  if (decision !== "ACCEPT" && !application.userId) {
+    values.baglanti = await createLink(tx, application.eventId, application.email, ctx.appUrl);
+  }
+
   // Koşullu güncelleme: bu sırada başka bir işlem durumu değiştirdiyse hiçbir şey yazılmaz.
   const updated = await tx.application.updateMany({
     where: { id: application.id, status: application.status },
@@ -96,9 +102,14 @@ async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDec
   if (updated.count !== 1) throw new ConflictError("Başvuru bu sırada başka biri tarafından güncellendi. Sayfayı yenileyin.");
 
   const result = DECISION_RESULTS[decision];
-  await queueTemplatedEmail(tx, application.eventId, result.template, { email: application.user.email, name: application.fullName }, values);
+  await queueTemplatedEmail(tx, application.eventId, result.template, { email: application.email, name: application.fullName }, values);
+  // Hesap ancak kabulde açılır (madde 05); şifre belirleme bağlantısı kendi e-postasıyla gider.
+  const userId =
+    decision === "ACCEPT"
+      ? await openAccountForApplicant(tx, application, { actorId: ctx.actorId, appUrl: ctx.appUrl, validDays: settings.inviteResponseDays })
+      : application.userId;
   // Bildirimde davet bağlantısı yer almaz; tek kullanımlık bağlantı yalnızca e-postayla gider.
-  await notify(tx, [application.userId], {
+  await notify(tx, userId ? [userId] : [], {
     eventId: application.eventId,
     title: `${application.event.name}: ${result.title}`,
     body: decision === "ACCEPT" ? `Katılımınızı ${values.tarih} tarihine kadar e-postanızdaki bağlantıdan onaylayın.` : "",
@@ -196,7 +207,7 @@ export async function respondToInvitation(token: string, accept: boolean, appUrl
   const now = new Date();
   const result = await prisma.$transaction(async (tx) => {
     const application = await tx.application.findUnique({ where: { inviteTokenHash: hashToken(token) } });
-    if (!application) return null;
+    if (!application?.userId) return null;
     const updated = await tx.application.updateMany({
       where: { id: application.id, status: "ACCEPTED", inviteTokenHash: application.inviteTokenHash, inviteExpiresAt: { gt: now } },
       data: { status: accept ? "CONFIRMED" : "DECLINED", respondedAt: now, inviteTokenHash: null },

@@ -54,6 +54,7 @@ describeDb("tekrar başvuru raporu (veritabanı)", () => {
         data: {
           eventId,
           userId: u.id,
+          email: u.email,
           category,
           status: status as never,
           fullName: u.name,

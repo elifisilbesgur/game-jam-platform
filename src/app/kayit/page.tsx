@@ -16,7 +16,7 @@ export default function RegisterPage() {
         </Link>
         <h1 className="text-2xl font-semibold">Öğrenci kaydı</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Üniversite öğrenci e-posta adresinizle kayıt olun. Adresinize bir doğrulama bağlantısı gönderilir.
+          Bu sayfa yayınlanan oyunlara oy vermek isteyen öğrenciler içindir. Etkinliğe başvurmak için hesap açmanız gerekmez; kabul edilirseniz hesabınız kendiliğinden açılır.
         </p>
       </div>
       <ActionForm action={registerAction}>

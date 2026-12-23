@@ -83,13 +83,16 @@ Asıl güvenlik kontrolü ikincisidir. Birincisi yalnızca gereksiz sayfa çizim
 
 ## Yöneticinin hesap açması
 
-Öğrenciler hesabını `/kayit` sayfasından üniversite e-postasıyla açar. Jüri, eğitmen ve organizatörün öğrenci
+Öğrencinin hesabı başvurusu kabul edilince kendiliğinden açılır ([applications.md](applications.md)); aşağıdaki
+etkinleştirme bağlantısı ona da gider. Oy vermek isteyen öğrenci `/kayit` sayfasından hesap açabilir. Jüri, eğitmen ve organizatörün öğrenci
 e-postası olmadığı için hesabı sistem yöneticisi **Kullanıcılar** sayfasından açar (`src/modules/accounts/invite.ts`).
 
 1. Yönetici ad ve e-posta girer. Şifre belirlemez ve görmez; hesabın `passwordHash` alanı boştur, giriş yapılamaz.
 2. Kişiye 72 saat geçerli, tek kullanımlık bir bağlantı gider (`/hesap-etkinlestir?token=...`). Veritabanında token'ın yalnızca özeti durur (`AuthToken`, tür `ACTIVATION`).
 3. Kişi şifresini belirler. Bağlantı e-postasına geldiği için adresi de doğrulanmış sayılır.
 4. Yönetici bağlantıyı yeniden gönderirse önceki bağlantı geçersiz olur.
+
+Öğrencinin bağlantısı, katılım onayı süresi 72 saatten uzunsa o süre kadar geçerlidir. Bağlantısı dolan kişi "Şifremi unuttum" ile de şifre belirleyebilir.
 
 ## Geçici şifre ve zorunlu değişiklik
 

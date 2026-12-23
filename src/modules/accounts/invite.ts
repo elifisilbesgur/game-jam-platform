@@ -16,7 +16,7 @@ import type { Prisma } from "@/generated/prisma/client";
 
 export const ACTIVATION_TTL_HOURS = 72;
 export const INVALID_ACTIVATION_LINK =
-  "Etkinleştirme bağlantısı geçersiz, kullanılmış ya da süresi dolmuş. Yöneticiden yeni bağlantı isteyin.";
+  "Etkinleştirme bağlantısı geçersiz, kullanılmış ya da süresi dolmuş. Giriş sayfasındaki \"Şifremi unuttum\" ile yeni bağlantı alabilirsiniz.";
 const EMAIL_TAKEN = "Bu e-posta adresiyle zaten bir hesap var.";
 
 export const createUserSchema = z.object({
@@ -24,7 +24,7 @@ export const createUserSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Geçerli bir e-posta adresi girin.")),
 });
 
-function activationMail(to: string, name: string, link: string) {
+function activationMail(to: string, name: string, link: string, opts: { hours: number; intro: string }) {
   return {
     kind: "account.activation",
     to,
@@ -32,20 +32,25 @@ function activationMail(to: string, name: string, link: string) {
     text: [
       `Merhaba ${name},`,
       "",
-      "Sizin için Game Jam Platformu'nda bir hesap açıldı.",
-      `Şifrenizi belirlemek için bağlantıyı açın (${ACTIVATION_TTL_HOURS} saat geçerlidir, tek kullanımlıktır):`,
+      opts.intro,
+      `Şifrenizi belirlemek için bağlantıyı açın (${opts.hours} saat geçerlidir, tek kullanımlıktır):`,
       "",
       link,
     ].join("\n"),
     html: `<p>Merhaba ${escapeHtml(name)},</p>
-<p>Sizin için Game Jam Platformu'nda bir hesap açıldı.</p>
+<p>${escapeHtml(opts.intro)}</p>
 <p><a href="${escapeHtml(link)}">Şifremi belirle ve hesabımı etkinleştir</a></p>
-<p>Bağlantı ${ACTIVATION_TTL_HOURS} saat geçerlidir ve yalnızca bir kez kullanılabilir.</p>`,
+<p>Bağlantı ${opts.hours} saat geçerlidir ve yalnızca bir kez kullanılabilir.</p>`,
   };
 }
 
 /** Yeni bağlantı üretir; kişinin önceki kullanılmamış bağlantıları geçersiz olur. */
-async function queueActivation(tx: Prisma.TransactionClient, user: { id: string; email: string; name: string }, appUrl: string) {
+export async function queueActivation(
+  tx: Prisma.TransactionClient,
+  user: { id: string; email: string; name: string },
+  appUrl: string,
+  opts: { hours: number; intro: string } = { hours: ACTIVATION_TTL_HOURS, intro: "Sizin için Game Jam Platformu'nda bir hesap açıldı." },
+) {
   const token = generateToken();
   const now = new Date();
   await tx.authToken.updateMany({ where: { userId: user.id, type: "ACTIVATION", usedAt: null }, data: { usedAt: now } });
@@ -54,11 +59,11 @@ async function queueActivation(tx: Prisma.TransactionClient, user: { id: string;
       userId: user.id,
       type: "ACTIVATION",
       tokenHash: hashToken(token),
-      expiresAt: new Date(now.getTime() + ACTIVATION_TTL_HOURS * 60 * 60 * 1000),
+      expiresAt: new Date(now.getTime() + opts.hours * 60 * 60 * 1000),
     },
   });
   const link = `${appUrl}/hesap-etkinlestir?token=${encodeURIComponent(token)}`;
-  await tx.emailMessage.create({ data: emailData(activationMail(user.email, user.name, link)) });
+  await tx.emailMessage.create({ data: emailData(activationMail(user.email, user.name, link, opts)) });
 }
 
 export async function createUserByAdmin(actorId: string, input: z.infer<typeof createUserSchema>, appUrl: string): Promise<string> {

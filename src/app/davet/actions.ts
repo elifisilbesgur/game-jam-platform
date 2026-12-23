@@ -15,7 +15,7 @@ export async function respondAction(token: string, accept: boolean): Promise<For
   return {
     done: true,
     message: accept
-      ? "Katılımınız onaylandı. Etkinlikte görüşmek üzere! Panelinizden programı takip edebilirsiniz."
+      ? "Katılımınız onaylandı. Etkinlikte görüşmek üzere! Hesabınız yeni açıldıysa şifrenizi, ayrıca gelen e-postadaki bağlantıdan belirleyin; programı panelinizden takip edebilirsiniz."
       : "Cevabınız kaydedildi. Yeriniz yedek listedeki adaya verilecek.",
   };
 }

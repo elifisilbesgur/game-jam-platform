@@ -61,7 +61,10 @@ export async function sendReminders(appUrl: string, now: Date = new Date()): Pro
       where: { isActive: true, studentNumber: { not: null }, applications: { none: { eventId: phase.eventId } } },
       select: userSelect,
     });
+    // Hesabına bağlanmadan, yalnızca e-postasıyla başvuranlara da hatırlatma gitmez.
+    const applied = new Set((await prisma.application.findMany({ where: { eventId: phase.eventId }, select: { email: true } })).map((a) => a.email));
     for (const u of students) {
+      if (applied.has(u.email)) continue;
       sent += await remind(`apply:${phase.eventId}:${u.id}`, u, phase.event, "reminder.application_deadline", { baslik: "Başvurular kapanıyor", tarih: formatDateTime(phase.endsAt), link: `/etkinlik/${phase.event.slug}/basvuru` }, appUrl);
     }
   }
@@ -72,6 +75,7 @@ export async function sendReminders(appUrl: string, now: Date = new Date()): Pro
     include: { user: { select: userSelect }, event: { select: { id: true, name: true } } },
   });
   for (const a of invites) {
+    if (!a.user) continue;
     sent += await remind(`invite:${a.id}`, a.user, a.event, "reminder.invite_expiring", { baslik: "Katılım onayı", tarih: formatDateTime(a.inviteExpiresAt ?? now), link: "/panel" }, appUrl);
   }
 

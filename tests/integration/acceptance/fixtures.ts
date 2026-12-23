@@ -101,6 +101,7 @@ export async function application(eventId: string, opts: { userId?: string; cate
     data: {
       eventId,
       userId: u.id,
+      email: u.email,
       category: opts.category ?? "PROGRAMMER",
       status: opts.status ?? "SUBMITTED",
       fullName: u.name,
