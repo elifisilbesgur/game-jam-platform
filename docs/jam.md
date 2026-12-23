@@ -37,7 +37,7 @@ Zamana bağlı bütün kararlar **sunucu saatiyle** verilir. İstemcinin saati y
 - GitHub deposu var mı,
 - açık destek talepleri.
 
-Teslim durumu oyun teslimi modülüyle birlikte eklenecek.
+Tabloda takımın oyununu teslim edip etmediği de görünür. Ayrıntılı liste **Teslimler** sekmesindedir.
 
 ## İzinler
 

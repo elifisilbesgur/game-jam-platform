@@ -18,7 +18,7 @@ test("menü açılır, yedi odayı içerir ve Esc ile kapanır", async ({ page }
 
 test("oda kartına dokununca ilgili sayfa açılır", async ({ page }) => {
   await page.goto("/");
-  await page.locator('a[data-room="arcade"]').tap();
+  await page.locator('a[data-room="arcade"]:visible').tap();
   await page.waitForURL("**/oyunlar");
   await expect(page.locator("h1:visible").first()).toBeVisible();
 });
