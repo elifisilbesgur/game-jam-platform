@@ -2,6 +2,11 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.3.1 — 2026-12-23
+
+### Değişenler
+- Piksel imlecin renkleri soluklaştırıldı, arkasındaki iz kısaltıldı ve silikleştirildi.
+
 ## 1.3.0 — 2026-12-23
 
 ### Eklenenler
