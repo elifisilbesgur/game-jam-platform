@@ -1,6 +1,6 @@
 // Uygulamanın kendi zamanlayıcısı: barındırma servisinde zamanlanmış iş özelliği yoksa kullanılır.
 // JOBS_INTERVAL_MINUTES verilirse sunucu, kendi /api/cron/jobs ucunu bu aralıkla çağırır. İş, dışarıdan
-// tetiklenmiş gibi aynı anahtar kontrolünden geçer. Sunucunun uyumaması gerekir (Azure'da "Always On").
+// tetiklenmiş gibi aynı anahtar kontrolünden geçer. Sunucunun uyumaması gerekir.
 
 /** Geçerli aralık (dakika) ya da kapalıysa null. */
 export function jobsInterval(value: string | undefined): number | null {

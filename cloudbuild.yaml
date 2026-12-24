@@ -1,0 +1,9 @@
+# Üretim imajını Google Cloud Build'de derler (scripts/google-cloud.sh yayinla).
+# APP_URL sayfalara gömülebildiği için derlemede verilir; gizli değer içermez.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "--build-arg", "APP_URL=${_APP_URL}", "-t", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]
+timeout: 1800s
+options:
+  logging: CLOUD_LOGGING_ONLY

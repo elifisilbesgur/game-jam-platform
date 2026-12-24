@@ -73,6 +73,48 @@ jobs:
       - run: npm run test
       - run: npm run build
 
+  # Canlıda kullanılan üretim imajı: derlenir, migrasyon ve sunucu canlıdaki komutlarla (scripts/google-cloud.sh) açılır.
+  imaj:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: gamejam
+          POSTGRES_PASSWORD: gamejam_dev
+          POSTGRES_DB: gamejam
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gamejam -d gamejam"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --build-arg APP_URL=https://gamejam.ornek.com -t gamejam .
+      - name: Migrasyon ve sunucu
+        run: |
+          cat > /tmp/ortam <<'EOF'
+          APP_URL=https://gamejam.ornek.com
+          DATABASE_URL=postgresql://gamejam:gamejam_dev@localhost:5432/gamejam
+          S3_ENDPOINT=http://localhost:9000
+          S3_REGION=auto
+          S3_ACCESS_KEY=ci
+          S3_SECRET_KEY=ci-secret
+          S3_BUCKET_PUBLIC=gamejam-public
+          S3_BUCKET_PRIVATE=gamejam-private
+          SMTP_HOST=localhost
+          SMTP_PORT=1025
+          MAIL_FROM=ci@localhost
+          PORT=3000
+          EOF
+          docker run --rm --network host --env-file /tmp/ortam --entrypoint sh gamejam -c "npx prisma migrate deploy"
+          docker run -d --name site --network host --memory 1g --env-file /tmp/ortam --entrypoint sh gamejam -c 'exec node_modules/.bin/next start -p $PORT'
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          curl -sf http://localhost:3000/api/health | grep '"status":"ok"' || { docker logs site; exit 1; }
+          curl -sf -o /dev/null http://localhost:3000/ || { docker logs site; exit 1; }
+
   # Uçtan uca testler, ölçümlü yük testi ve test raporu. Örnek veriyle (seed) kurulan uygulama gerçek tarayıcıda denenir.
   e2e:
     runs-on: ubuntu-latest

@@ -35,7 +35,7 @@ Tarayıcı ──HTTPS┤  Next.js kapsayıcısı (Dockerfile)         ├──
                         └── zamanlayıcı: POST /api/cron/jobs (10 dakikada bir)
 ```
 
-**Barındırma:** Uygulama bir Docker kapsayıcısı olarak çalışır; Render, Railway, Fly.io ya da bir VPS
+**Barındırma:** Uygulama bir Docker kapsayıcısı olarak çalışır; Google Cloud Run, Render, Railway, Fly.io ya da bir VPS
 olabilir. Sunucusuz (serverless) platformlar önerilmez. Bu platformlarda istek gövdesi sınırı genellikle
 birkaç MB'tır, uygulama ise 25 MB'a kadar eğitim materyali ve oyun zip'i kabul eder.
 
@@ -91,31 +91,40 @@ rastgele üretilir. Veritabanı Neon'da (PostgreSQL 17), dosyalar Cloudflare R2'
 servis 15 dakika istek almazsa uyur; sonraki ilk açılış yaklaşık bir dakika sürer. Sunumdan önce adresi
 bir kez açmak yeterlidir.
 
-Render yedek seçenektir; asıl kurulum aşağıdaki Azure kurulumudur.
+Render yedek seçenektir; asıl kurulum aşağıdaki Google Cloud kurulumudur.
 
-## Azure App Service kurulumu
+## Google Cloud Run kurulumu
 
-Tek bir **B1 Linux** planında iki web uygulaması çalışır: uygulama ve aynı imajdan oyun adresi. Ücret plana
-göre alınır, ikinci uygulama ek ücret getirmez. İmaj, `Canlı imaj` iş akışıyla (`.github/workflows/imaj.yml`)
-derlenip `ghcr.io/<hesap>/<depo>:latest` adresine konur.
+Site **Cloud Run**'da, aynı imajdan iki servis olarak çalışır: `gamejam` (uygulama) ve `gamejam-oyun` (oyun adresi).
+İmaj Cloud Build'de derlenir, Artifact Registry'de durur. Gizli değerler Secret Manager'dadır. Zamanlanmış
+işleri Cloud Scheduler tetikler. Bölge `europe-west1`. Kurulumun tamamı `scripts/google-cloud.sh` betiğindedir.
 
-1. İki web uygulaması oluşturulur (Publish: Container, Linux, plan: B1). Adresleri `APP_URL` ve `GAMES_ORIGIN` olur.
-2. GitHub deposunda **Settings → Secrets and variables → Actions → Variables** altına `APP_URL` eklenir ve
-   `Canlı imaj` iş akışı elle çalıştırılır. Oluşan paket herkese açık yapılır (içinde gizli değer yoktur).
-3. İki uygulamaya da ortam değişkenleri girilir. Ek olarak:
+Önce şunlar hazır olmalı: Neon veritabanı (bağlantı adresi), R2'de `gamejam-public`, `gamejam-private` ve
+`gamejam-games` adında üç özel kova ile yalnızca bunlara yetkili bir anahtar, Brevo'da doğrulanmış gönderen
+adresi ve SMTP anahtarı.
 
-| Değişken | Değer | Neden |
-| --- | --- | --- |
-| `WEBSITES_PORT` | `3000` | Kapsayıcının dinlediği kapı |
-| `WEBSITES_CONTAINER_START_TIME_LIMIT` | `1000` | İmaj büyük; ilk açılış uzun sürebilir |
-| `JOBS_INTERVAL_MINUTES` | `20` (yalnızca ana uygulamada) | Zamanlanmış işleri sunucu kendisi çalıştırır |
+[Cloud Shell](https://shell.cloud.google.com)'de depo klasöründe sırayla:
 
-4. **Always On** ve **HTTPS Only** açılır.
-5. Azure'un **Health check** özelliği kapalı bırakılır. `/api/health` veritabanına sorgu atar; dakikada bir
-   yoklanırsa Neon hiç uyuyamaz ve ücretsiz plandaki aylık 100 işlem saati ay bitmeden dolar. Aynı nedenle
-   `JOBS_INTERVAL_MINUTES` 20'nin altına indirilmez: Neon her sorgudan sonra 5 dakika açık kalır, 20 dakikada
-   bir çalışan iş ayda yaklaşık 50 saat harcar.
-6. Yeni sürüm için iş akışı bittikten sonra iki uygulama yeniden başlatılır.
+```bash
+bash scripts/google-cloud.sh hazirla
+bash scripts/google-cloud.sh ayarla
+bash scripts/google-cloud.sh yayinla
+bash scripts/google-cloud.sh ornek-veri
+bash scripts/google-cloud.sh butce
+```
+
+- **Güncelleme:** `git pull` ve ardından `yayinla`. Migrasyonlar siteden önce ayrı bir iş olarak uygulanır.
+- **Ayar değişikliği:** `ayarla` ve ardından `yayinla`.
+- **Hep açık (varsayılan):** En az bir sunucu çalışır ve işlemci istek bittikten sonra da ayrılmış kalır
+  (`--no-cpu-throttling`). Bu gereklidir: e-postalar yanıt gönderildikten sonra yola çıkar; işlemci kısılırsa
+  başvuru kodu gecikir. Maliyet 1 vCPU ve 1 GB bellek için ayda yaklaşık 52 dolardır, 90 günlük 300 dolarlık deneme
+  kredisinden karşılanır.
+- **Uyuyan:** Deneme bitip hesap yükseltilecekse önce `uyuyan` çalıştırılır. Sunucu boşken kapanır, zamanlanmış
+  işler günde 4 kez çalışır; az ziyarette kullanım aylık ücretsiz kotaya sığacak düzeydedir. `hep-acik` geri alır.
+- **Neon'un ücretsiz sınırı:** `/api/health` veritabanına sorgu atar; sürekli yoklanırsa Neon hiç uyuyamaz ve aylık
+  100 işlem saati ay bitmeden dolar. Bu yüzden Cloud Run'a sağlık yoklaması tanımlanmaz ve zamanlayıcı
+  20 dakikada birden sık çalıştırılmaz (ayda yaklaşık 50 saat).
+- **Yükleme sınırı:** Cloud Run istek gövdesi sınırı 32 MB, uygulamanınki 30 MB'tır.
 
 ## Canlıya alma adımları
 
@@ -138,7 +147,7 @@ derlenip `ghcr.io/<hesap>/<depo>:latest` adresine konur.
      ayarlarında `APP_URL` ve `CRON_SECRET` gizli değerlerini tanımlayın. GitHub sık çalışan iş akışlarını geciktirir (bu depoda 3–10 saat arayla çalıştığı
      görüldü); canlıda tek başına yeterli değildir, yedek olarak kalabilir;
    - (önerilen, sunucu hiç uyumuyorsa) `JOBS_INTERVAL_MINUTES=20`: sunucu işleri kendisi çalıştırır;
-   - barındırma servisinin kendi zamanlayıcısı, 10 dakikada bir:
+   - barındırma servisinin kendi zamanlayıcısı (Google Cloud'da betik kurar):
      `curl -X POST -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/jobs`.
 7. **Yedeği** planlayın ([backup.md](backup.md)).
 
