@@ -121,8 +121,6 @@ export function layoutFromForm(formData: FormData): HomeBlock[] {
   return layoutFromOrder(order);
 }
 
-export type ThemeInput = z.infer<typeof themeSchema>;
-
 /** Yönetim sayfasından elle atanabilen roller. Katılımcı ve başvuru sahibi rolleri başvuru sürecinden gelir. */
 export const ASSIGNABLE_ROLES = ["ORGANIZER", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR", "JURY"] as const satisfies readonly EventRole[];
 

@@ -130,8 +130,6 @@ export async function loadEventStats(actor: EventActor, now: Date = new Date(), 
   };
 }
 
-export type EventStats = Awaited<ReturnType<typeof loadEventStats>>;
-
 /**
  * Tekrar başvuru raporu: bu etkinliğin başvuranları, aynı öğrenci numarasıyla önceki yıllarda yapılmış
  * başvurulara göre gruplanır. Yalnızca sayılar döner; öğrenci numaraları sorgu içinde kalır.

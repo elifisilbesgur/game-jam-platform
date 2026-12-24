@@ -121,5 +121,3 @@ export function createLoginService(deps: LoginDeps) {
     },
   };
 }
-
-export type LoginService = ReturnType<typeof createLoginService>;

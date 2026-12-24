@@ -8,6 +8,9 @@ Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayı
 - Öğrenci e-posta alan adı ayarına virgülle birden fazla alan adı yazılabilir.
 - Canlıda demo hesapların uydurma (`.local`) adreslerine e-posta gönderilmez.
 
+### Kaldırılanlar
+- Hiçbir yerde kullanılmayan beş hazır simge, birkaç fonksiyon ve tip.
+
 ## 1.4.3 — 2026-12-24
 
 ### Değişenler

@@ -132,8 +132,6 @@ export async function loadEvaluation(eventId: string) {
   return { event, settings: event.settings, config, rows, usernames };
 }
 
-export type EvaluationRow = Awaited<ReturnType<typeof loadEvaluation>>["rows"][number];
-
 async function findOwnedApplication(actor: EventActor, applicationId: string) {
   // Başka etkinliğin başvurusuna erişim denemesi "bulunamadı" ile karşılanır (IDOR koruması).
   const application = await prisma.application.findFirst({ where: { id: applicationId, eventId: actor.eventId } });
