@@ -2,6 +2,12 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.3.4 — 2026-12-24
+
+### Düzeltilenler
+- Yönetim sayfalarındaki geniş tablolar (teslimler, hakediş, devam, envanter, ikram ve diğerleri) telefonda sayfayı taşırmıyor, kendi içinde kayıyor.
+- Giriş yapmış kullanıcıda üst menü küçük tablet genişliğinde ekrana sığıyor.
+
 ## 1.3.3 — 2026-12-24
 
 ### Eklenenler

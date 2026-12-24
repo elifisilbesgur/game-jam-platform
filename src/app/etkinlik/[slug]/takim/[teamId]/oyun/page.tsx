@@ -89,41 +89,43 @@ async function Content({
         {versions.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz sürüm yok.</p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-zinc-500">
-              <tr>
-                <th className="py-1 pr-3">Sürüm</th>
-                <th className="py-1 pr-3">Teslim zamanı</th>
-                <th className="py-1 pr-3">Yükleyen</th>
-                <th className="py-1 pr-3">İçerik</th>
-                <th className="py-1 pr-3">Not</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-              {versions.map((v) => (
-                <tr key={v.id}>
-                  <td className="py-1 pr-3">
-                    {v.number}
-                    {final?.id === v.id && <span className="ml-1 rounded bg-sky-100 px-1.5 text-xs text-sky-900">jüriye</span>}
-                  </td>
-                  <td className="py-1 pr-3">{formatDateTime(v.createdAt)}</td>
-                  <td className="py-1 pr-3">{v.createdBy.name}</td>
-                  <td className="py-1 pr-3">
-                    {v.kind === "HTML5" ? (
-                      <Link href={`${base}?surum=${v.id}`} className="underline">
-                        HTML5 · {v.fileCount} dosya · {sizeText(v.totalBytes)}
-                      </Link>
-                    ) : (
-                      <a href={v.linkUrl ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="underline">
-                        Bağlantı
-                      </a>
-                    )}
-                  </td>
-                  <td className="py-1 pr-3">{v.note}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-zinc-500">
+                <tr>
+                  <th className="py-1 pr-3">Sürüm</th>
+                  <th className="py-1 pr-3">Teslim zamanı</th>
+                  <th className="py-1 pr-3">Yükleyen</th>
+                  <th className="py-1 pr-3">İçerik</th>
+                  <th className="py-1 pr-3">Not</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                {versions.map((v) => (
+                  <tr key={v.id}>
+                    <td className="py-1 pr-3">
+                      {v.number}
+                      {final?.id === v.id && <span className="ml-1 rounded bg-sky-100 px-1.5 text-xs text-sky-900">jüriye</span>}
+                    </td>
+                    <td className="py-1 pr-3">{formatDateTime(v.createdAt)}</td>
+                    <td className="py-1 pr-3">{v.createdBy.name}</td>
+                    <td className="py-1 pr-3">
+                      {v.kind === "HTML5" ? (
+                        <Link href={`${base}?surum=${v.id}`} className="underline">
+                          HTML5 · {v.fileCount} dosya · {sizeText(v.totalBytes)}
+                        </Link>
+                      ) : (
+                        <a href={v.linkUrl ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="underline">
+                          Bağlantı
+                        </a>
+                      )}
+                    </td>
+                    <td className="py-1 pr-3">{v.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {canSubmit && versions.length > 0 && (
           <ActionForm action={finalizeAction.bind(null, event.id, team.id)} className="flex flex-wrap items-end gap-3">
