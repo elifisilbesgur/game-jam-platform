@@ -10,6 +10,7 @@
   - yarışma teması, kazananlar, yayınlanmış oyunlar,
   - takımlar ve üyeleri,
   - eğitim programı,
+  - herkese açık fotoğraflar ve videolar,
   - organizatör, eğitmen ve jüri listesi,
   - sponsorlar.
 

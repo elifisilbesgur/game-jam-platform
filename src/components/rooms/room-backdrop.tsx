@@ -2,8 +2,7 @@
 // İçeriğin okunması için üstüne temaya göre koyulaşan bir perde (gradient) biner.
 // Sayfa açılırken arka plan biraz yakından başlayıp yerine oturur: odaya girilmiş gibi.
 
-import type { ReactNode } from "react";
-import { renderPixels } from "@/components/pixel/render";
+import { pixelMarkup } from "@/components/pixel/markup";
 import { ARCHIVE_ROOM, ROOM_H, ROOM_W } from "./archive-room";
 import "./rooms.css";
 
@@ -13,11 +12,8 @@ const ROOMS = {
 
 export type RoomId = keyof typeof ROOMS;
 
-// Sahne değişmez; React öğeleri modül yüklenirken bir kez üretilir.
-const RENDERED = Object.fromEntries(Object.entries(ROOMS).map(([id, room]) => [id, renderPixels(room.nodes, id)])) as Record<
-  RoomId,
-  ReactNode[]
->;
+// Sahne değişmez; SVG metni modül yüklenirken bir kez üretilir.
+const MARKUP = Object.fromEntries(Object.entries(ROOMS).map(([id, room]) => [id, pixelMarkup(room.nodes)])) as Record<RoomId, string>;
 
 export function RoomBackdrop({ room }: { room: RoomId }) {
   return (
@@ -37,9 +33,8 @@ function RoomScene({ room }: { room: RoomId }) {
         preserveAspectRatio="xMidYMid slice"
         shapeRendering="crispEdges"
         className="h-full w-full"
-      >
-        {RENDERED[room]}
-      </svg>
+        dangerouslySetInnerHTML={{ __html: MARKUP[room] }}
+      />
       {/* Okunabilirlik perdesi: üstte hafif, içeriğin olduğu ortada ve altta daha koyu. */}
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(247_246_253/0.35)_0%,rgb(247_246_253/0.72)_40%,rgb(247_246_253/0.86)_100%)] dark:bg-[linear-gradient(180deg,rgb(17_18_42/0.3)_0%,rgb(17_18_42/0.68)_40%,rgb(17_18_42/0.85)_100%)]" />
     </div>

@@ -45,7 +45,7 @@ Sunucu eylemlerinde aynı hatalar form üzerinde Türkçe mesaj olarak gösteril
 | `GET /api/health` | Herkes | `{ status, database, latencyMs }`. Veritabanına ulaşılamazsa 503. Barındırma servisinin sağlık kontrolü içindir. |
 | `POST /api/cron/jobs` | `Authorization: Bearer <CRON_SECRET>` | Zamanlanmış işleri çalıştırır: e-posta kuyruğu, süresi dolan davetler, tema bildirimi, duyurular, hatırlatmalar, sertifika PDF'leri, küçük görseller, hız sınırı temizliği, veri saklama. Her işin sonucunu JSON olarak döner. `CRON_SECRET` yoksa 503. |
 | `GET /api/dosyalar/{id}` | Dosyanın yetkilisi | 5 dakikalık imzalı depo bağlantısına 302 yönlendirme. Transkript: yükleyen kişi, o etkinliğin organizatörü, sistem yöneticisi (KT-06). Eğitim materyali: etkinlik üyeleri. Genel dosya: herkes. |
-| `GET /api/galeri/{postId}/{variant}` | Gönderiyi görebilen | `original` ya da `thumb`. Görünürlük (herkese açık ya da etkinlik üyeleri) her istekte denetlenir. |
+| `GET /api/galeri/{postId}/{variant}` | Gönderiyi görebilen | `orijinal` ya da `kucuk` (küçük kopya). Görünürlük (herkese açık ya da etkinlik üyeleri) her istekte denetlenir. |
 | `GET /api/etkinlik/{slug}/duvar` | Etkinlik sayfasını görebilen | Canlı paylaşım duvarı: `{ posts: [...] }`, en yeniler. |
 | `GET /api/etkinlik/{slug}/tema` | Etkinlik üyesi | `{ theme, serverTime }`. Açıklanma saatinden önce başlık ve açıklama yalnızca temayı yöneten organizatöre döner (KT-11). |
 | `GET /api/etkinlik/{slug}/hakedisler/{id}` | Hakedişin sahibi, organizatör | `{ payout }`. Eğitmen başkasının hakedişini isterse 404 (KT-18). |

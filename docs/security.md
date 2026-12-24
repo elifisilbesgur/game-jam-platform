@@ -65,8 +65,8 @@ object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; 
 - `script-src 'unsafe-inline'`: Next.js sayfa başlatma verisini ve tema betiğini satır içi yazar. Nonce
   kullanmak her sayfayı istek başına çizmeyi gerektirir ve önbelleğe alınmış sayfaları devre dışı bırakır.
   Bu bilinçli bir ödünleşimdir. XSS'e karşı asıl koruma: kullanıcı içeriği React tarafından kaçışlanır,
-  ham HTML basılmaz (`dangerouslySetInnerHTML` yalnızca sabit tema betiğinde ve sunucuda üretilen
-  yoklama QR kodu SVG'sinde; ikisi de kullanıcı girdisi içermez), dış kaynaktan betik
+  ham HTML basılmaz (`dangerouslySetInnerHTML` yalnızca sabit tema betiğinde, kodda sabit olan piksel sahne
+  çizimlerinde ve sunucuda üretilen yoklama QR kodu SVG'sinde; hiçbiri kullanıcı girdisi içermez), dış kaynaktan betik
   yüklenemez, `object-src 'none'` ve `base-uri 'self'`.
 - Geliştirme sunucusunda (`npm run dev`) React'in hata ayıklama araçları için `'unsafe-eval'` ve canlı
   yenileme bağlantısı (`ws:`) eklenir; canlı ortamda bulunmaz.

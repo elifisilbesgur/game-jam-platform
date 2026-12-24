@@ -57,7 +57,7 @@ CI (`.github/workflows/ci.yml`, `e2e` işi) her gönderimde şu adımları çal�
 3. boş bir veritabanına geri yükler;
 4. bütün tablolarda satır sayılarını karşılaştırır.
 
-Yerelde aynı deneme 70 tablonun hepsini birebir geri getirdi. Bozulan bir bayt fark edilip reddedildi.
+Yerelde aynı deneme bütün tabloları birebir geri getirdi. Bozulan bir bayt fark edilip reddedildi.
 
 ## Öneriler
 

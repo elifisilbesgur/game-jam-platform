@@ -2,6 +2,18 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.4.0 — 2026-12-24
+
+### Eklenenler
+- Dosya yüklerken yüzde gösterilir; sunucunun kabul edeceğinden büyük dosyalar gönderilmeden uyarı verilir.
+
+### Değişenler
+- Ana sayfa ve arşiv daha hızlı: sahne çizimleri hazır metin olarak basılıyor, ana sayfa yarı boyuta indi. Görüntü aynı.
+- Örnek veride başvurusu açık etkinlik ve yarışması süren etkinlik 30 gün boyunca bu durumda kalır.
+
+### Düzeltilenler
+- 10 MB'tan büyük video, eğitim materyali ve oyun dosyaları yüklenemiyordu; belgelerdeki 25 MB sınırına kadar yükleniyor.
+
 ## 1.3.4 — 2026-12-24
 
 ### Düzeltilenler
