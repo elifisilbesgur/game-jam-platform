@@ -11,7 +11,6 @@ import type { Prisma } from "@/generated/prisma/client";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { prisma } from "@/lib/db";
 import { ForbiddenError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { isAllowedStudentEmail } from "@/modules/accounts/email-domain";
@@ -44,22 +43,21 @@ export const applicantCodeSchema = applicantEmailSchema.extend({
 /** Kod kısa olduğu için kaydın kimliğiyle birlikte özetlenir; aynı kod iki kayıtta aynı özeti vermez. */
 const codeHash = (id: string, code: string) => hashToken(`${id}:${code}`);
 
+/**
+ * Kısa, bağlantısız ve yalnızca düz metin: okul posta filtreleri biçimli HTML'i ve konuda kod taşıyan
+ * e-postaları oltalama sanıp kutuya düşürmeden ayırabiliyor.
+ */
 function codeMail(to: string, eventName: string, code: string) {
   return {
     kind: "application.code",
     to,
-    subject: `${eventName}: doğrulama kodunuz ${code}`,
+    subject: "Game Jam başvuru kodunuz",
     text: [
-      "Merhaba,",
+      `Başvuru kodunuz: ${code}`,
       "",
-      `${eventName} başvurusu için doğrulama kodunuz: ${code}`,
-      "",
-      `Kod ${CODE_TTL_MINUTES} dakika geçerlidir. Bu isteği siz yapmadıysanız e-postayı dikkate almayın ve kodu kimseyle paylaşmayın.`,
+      `Etkinlik: ${eventName}`,
+      `Kod ${CODE_TTL_MINUTES} dakika geçerlidir ve bir kez kullanılır. Bu kodu siz istemediyseniz bu e-postayı yok sayın.`,
     ].join("\n"),
-    html: `<p>Merhaba,</p>
-<p>${escapeHtml(eventName)} başvurusu için doğrulama kodunuz:</p>
-<p style="font-size:24px;letter-spacing:4px"><strong>${code}</strong></p>
-<p>Kod ${CODE_TTL_MINUTES} dakika geçerlidir. Bu isteği siz yapmadıysanız e-postayı dikkate almayın ve kodu kimseyle paylaşmayın.</p>`,
   };
 }
 

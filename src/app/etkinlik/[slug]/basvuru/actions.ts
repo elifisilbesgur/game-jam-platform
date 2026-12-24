@@ -35,7 +35,7 @@ export async function requestCodeAction(eventId: string, _p: FormState, formData
     return errorToFormState(err);
   }
   flushEmailsAfterResponse();
-  return { done: true, message: `Kod e-postanıza gönderildi. ${CODE_TTL_MINUTES} dakika geçerlidir.` };
+  return { done: true, message: `Kod e-postanıza gönderildi. ${CODE_TTL_MINUTES} dakika geçerlidir. Gelmezse gereksiz (spam) klasörüne de bakın.` };
 }
 
 export async function verifyCodeAction(eventId: string, _p: FormState, formData: FormData): Promise<FormState> {

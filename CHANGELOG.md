@@ -2,6 +2,12 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.4.3 — 2026-12-24
+
+### Değişenler
+- Başvuru kodu e-postası sadeleşti: yalnızca düz metin, kod artık konuda değil. Amaç, okul posta filtresine takılma olasılığını azaltmak.
+- Kod gönderilince gereksiz klasörüne de bakılması hatırlatılır.
+
 ## 1.4.2 — 2026-12-24
 
 ### Değişenler
