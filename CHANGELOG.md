@@ -2,6 +2,12 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.4.4 — 2026-12-24
+
+### Değişenler
+- Öğrenci e-posta alan adı ayarına virgülle birden fazla alan adı yazılabilir.
+- Canlıda demo hesapların uydurma (`.local`) adreslerine e-posta gönderilmez.
+
 ## 1.4.3 — 2026-12-24
 
 ### Değişenler

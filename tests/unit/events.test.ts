@@ -137,6 +137,8 @@ describe("ayarlar", () => {
 
   it("geçersiz alan adını ve yüzdeyi reddeder", () => {
     expect(settingsSchema.safeParse({ ...valid, allowedEmailDomain: "ogr balikesir" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ ...valid, allowedEmailDomain: " , " }).success).toBe(false);
+    expect(settingsSchema.parse({ ...valid, allowedEmailDomain: "Ogr.balikesir.edu.tr,balikesir.edu.tr" }).allowedEmailDomain).toBe("ogr.balikesir.edu.tr, balikesir.edu.tr");
     expect(settingsSchema.safeParse({ ...valid, attendancePercent: "120" }).success).toBe(false);
     expect(settingsSchema.safeParse({ ...valid, lateAfterMinutes: "-1" }).success).toBe(false);
     expect(settingsSchema.safeParse({ ...valid, checkInAfterMinutes: "241" }).success).toBe(false);

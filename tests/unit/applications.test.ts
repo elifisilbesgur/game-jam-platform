@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { EventActor } from "@/lib/authz/permissions";
 import { ValidationError } from "@/lib/errors";
+import { isUndeliverable } from "@/lib/mail/mailer";
 import { MAX_EMAIL_ATTEMPTS, SENDING_TIMEOUT_MS, processEmailQueue, retryDelayMs, type QueueRow, type QueueStore } from "@/lib/mail/queue-core";
 import { canAccessFile, type FileAccessContext } from "@/lib/storage/access";
 import { safeFileName, storageKey, validateUpload } from "@/lib/storage/validate";
-import { isAllowedStudentEmail } from "@/modules/accounts/email-domain";
+import { domainsLabel, isAllowedStudentEmail, parseDomains } from "@/modules/accounts/email-domain";
 import { applicationSchema } from "@/modules/applications/application.schema";
 import { fieldName, validateDynamicAnswers, type DynamicField } from "@/modules/applications/dynamic-fields";
 import { applicationBlocker } from "@/modules/applications/eligibility";
@@ -115,6 +116,20 @@ describe("öğrenci e-postası", () => {
   });
 });
 
+describe("izinli alan adları", () => {
+  it("virgülle ayrılmış listeyi okur ve gösterir", () => {
+    expect(parseDomains(" Ogr.balikesir.edu.tr, balikesir.edu.tr ,,ogr.balikesir.edu.tr")).toEqual(["ogr.balikesir.edu.tr", "balikesir.edu.tr"]);
+    expect(parseDomains(null)).toEqual([]);
+    expect(domainsLabel(["a.edu.tr", "b.edu.tr"])).toBe("@a.edu.tr ya da @b.edu.tr");
+  });
+
+  it("demo adreslerine gerçek e-posta gönderilmeyeceğini ayırt eder", () => {
+    expect(isUndeliverable("basvuru@ogr.gamejam.local")).toBe(true);
+    expect(isUndeliverable("ali@ogr.balikesir.edu.tr")).toBe(false);
+    expect(isUndeliverable("ali@local.edu.tr")).toBe(false);
+  });
+});
+
 describe("başvuru formu", () => {
   const valid = {
     fullName: "Ayşe Yılmaz",
@@ -188,7 +203,7 @@ describe("başvuru yapılabilirliği", () => {
     applicationPhaseOpen: true,
     emailVerified: true,
     emailDomainAllowed: true,
-    allowedDomain: "ogr.balikesir.edu.tr",
+    allowedDomains: "@ogr.balikesir.edu.tr",
   };
   it("her koşul sağlanınca engel yoktur", () => {
     expect(applicationBlocker(base)).toBeNull();

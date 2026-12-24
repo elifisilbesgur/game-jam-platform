@@ -80,6 +80,7 @@ Hepsi başlangıçta doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 | `JOBS_INTERVAL_MINUTES` | isteğe bağlı | Verilirse sunucu zamanlanmış işleri bu aralıkla kendisi çalıştırır; `CRON_SECRET` de gerekir |
 | `GITHUB_TOKEN` | isteğe bağlı | Başvuru puanlamasında GitHub API sınırını yükseltir (yalnızca okuma izni yeter) |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | isteğe bağlı | Virüs tarayıcı |
+| `SEED_STUDENT_DOMAINS` | yalnızca örnek veri yüklenirken | Örnek etkinliklere başvurabilecek alan adları, virgülle ayrılmış |
 | `DEMO_PASSWORD` | yalnızca örnek veri yüklenirken | Demo hesapların şifresi |
 
 Rastgele gizli değer üretmek için: `openssl rand -base64 48`. Gizli değerler barındırma servisinin

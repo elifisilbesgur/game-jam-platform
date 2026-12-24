@@ -7,6 +7,7 @@ import { getApplicant } from "@/lib/auth/applicant";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import { fileUrl } from "@/lib/storage/files";
+import { domainsLabel, parseDomains } from "@/modules/accounts/email-domain";
 import { CATEGORY_OPTIONS } from "@/modules/applications/application.schema";
 import { fieldName, type DynamicField } from "@/modules/applications/dynamic-fields";
 import { APPLICATION_STATUS_LABELS, canWithdraw, WITHDRAWABLE } from "@/modules/applications/eligibility";
@@ -56,7 +57,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/etkinlik/[slug
             ? "Başvurmak için hesap gerekmez. Öğrenci e-postanıza gelen kodu yazınca form açılır. Kabul edilirseniz hesabınız kendiliğinden açılır. Daha önce başvurduysanız aynı yolla başvurunuzu görürsünüz."
             : "Başvuru dönemi açık değil. Daha önce başvurduysanız, öğrenci e-postanıza gelen kodla başvurunuzun durumunu görebilirsiniz. Başvurusu olmayan adrese kod gönderilmez."}
         </p>
-        <VerifyEmail eventId={event.id} domain={settings?.allowedEmailDomain ?? ""} />
+        <VerifyEmail eventId={event.id} domains={domainsLabel(parseDomains(settings?.allowedEmailDomain))} />
         <p className="text-sm">
           Hesabınız varsa{" "}
           <Link href="/giris" className="font-medium underline">

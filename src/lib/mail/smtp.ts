@@ -3,7 +3,7 @@
 
 import nodemailer from "nodemailer";
 import { env } from "@/lib/env";
-import type { Mailer } from "./mailer";
+import { isUndeliverable, type Mailer } from "./mailer";
 
 const transport = nodemailer.createTransport({
   host: env.SMTP_HOST,
@@ -14,6 +14,12 @@ const transport = nodemailer.createTransport({
 
 export const smtpMailer: Mailer = {
   async send(message) {
+    // Gerçek sunucuda (kimlik doğrulamalı) demo hesaplara e-posta gönderilmez: her biri hata olarak geri
+    // döner ve gönderen adresin güvenilirliğini düşürür. Yerelde Mailpit hepsini alır.
+    if (env.SMTP_USER && isUndeliverable(message.to)) {
+      console.info(`Demo adresine e-posta gönderilmedi: ${message.subject}`);
+      return;
+    }
     await transport.sendMail({ from: env.MAIL_FROM, ...message });
   },
 };

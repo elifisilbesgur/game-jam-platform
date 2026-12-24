@@ -31,6 +31,8 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 - **GitHub puanı herkese açık veriye dayanır.** Özel depolar görülmez. API sınırı aşılırsa puan
   "bekliyor" kalır ve organizatör elle değerlendirir (KT-21).
 - **E-posta teslimi SMTP servisine bağlıdır.** Gönderen alan adının SPF/DKIM kayıtları kurulumu yapana aittir.
+- **Demo hesaplara gerçek e-posta gitmez.** Adresleri `.local` ile bittiği için canlıda bu e-postalar SMTP
+  sunucusuna verilmez; e-posta listesinde yine "Gönderildi" görünür. Yerelde Mailpit'e düşerler.
 
 - **Yüklemeye kaldığı yerden devam edilmez.** Yüzde gösterilir; bağlantı koparsa dosya baştan gönderilir.
   Bir formdaki dosyaların toplamı en fazla 29 MB olabilir.
