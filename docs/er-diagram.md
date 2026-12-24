@@ -507,6 +507,8 @@ erDiagram
     }
 ```
 
+`RateLimitHit` (`key`, `createdAt`; ikisi üzerinde bileşik indeks) hiçbir tabloya bağlı değildir. Oy, yükleme ve yorum gibi işlemlerin sunucular arası ortak hız sınırını tutar; eski satırları zamanlanmış iş siler.
+
 ## Galeri
 
 ```mermaid

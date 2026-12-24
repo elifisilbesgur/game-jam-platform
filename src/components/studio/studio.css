@@ -88,6 +88,7 @@
 
 /* Tema değişince renkler ve ışıklar yavaşça geçer. */
 .studio rect,
+.studio path,
 .studio polygon {
   transition:
     fill 0.9s ease,

@@ -141,6 +141,8 @@ bash scripts/google-cloud.sh butce
    npm run storage:init                      # kovalar yoksa oluşturur
    DEMO_PASSWORD='…' npm run db:seed          # demo hesaplar ve üç örnek etkinlik
    ```
+   Örnek etkinliklerin tarihleri yüklendiği güne göre hesaplanır: başvuru ve yarışma 30 gün açık kalır. Daha uzun
+   gerekirse organizatör hesabıyla etkinliğin **Takvim** sekmesinden uzatılır.
 5. **Alan adlarını** bağlayın: `APP_URL` ve `GAMES_ORIGIN` adresleri. Sertifika barındırma servisinden otomatik alınır (HTTPS).
 6. **Zamanlanmış işleri** kurun. Üç yol var:
    - Depodaki `Zamanlanmış işler` iş akışı (`.github/workflows/zamanlanmis-isler.yml`): GitHub depo
@@ -158,6 +160,7 @@ bash scripts/google-cloud.sh butce
 - [ ] Demo hesaplarla giriş: yönetici, organizatör, eğitmen, jüri, katılımcı
 - [ ] Kayıt → doğrulama e-postası geliyor (zamanlanmış iş çalışıyor)
 - [ ] Başvuru sırasında transkript yükleniyor; organizatör açabiliyor, başka öğrenci açamıyor (404)
+- [ ] Galeriye 10 MB'tan büyük bir video yükleniyor, yüzde ilerliyor, video oynuyor
 - [ ] HTML5 oyun `GAMES_ORIGIN` adresinde açılıyor
 - [ ] Arşiv sayfasındaki fotoğraflar görünüyor (CSP depo kökenine izin veriyor)
 - [ ] `npm run backup` ve `npm run restore -- <klasör> --verify-only` çalışıyor

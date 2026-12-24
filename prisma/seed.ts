@@ -128,11 +128,13 @@ const demoEvents: DemoEvent[] = [
     description: "Programcı ve tasarımcıların birlikte oyun geliştirdiği eğitim kampı ve Game Jam.",
     primaryColor: "#6D28D9",
     secondaryColor: "#F59E0B",
+    // Tarihler örnek verinin yüklendiği güne göredir. Canlı sitede her durumdan bir etkinlik uzun süre
+    // görülebilsin diye başvuru 30 gün açık kalır.
     phases: {
-      APPLICATION: [-7, 14],
-      TRAINING: [21, 35],
-      COMPETITION: [36, 38],
-      RESULTS: [40, 40],
+      APPLICATION: [-7, 30],
+      TRAINING: [37, 51],
+      COMPETITION: [52, 54],
+      RESULTS: [56, 56],
     },
     roles: [
       ["organizer", "ORGANIZER"],
@@ -151,8 +153,9 @@ const demoEvents: DemoEvent[] = [
     phases: {
       APPLICATION: [-60, -40],
       TRAINING: [-30, -5],
-      COMPETITION: [-1, 2],
-      RESULTS: [4, 4],
+      // Aynı nedenle yarışma da 30 gün sürer; gerçek bir jam 2–3 gündür.
+      COMPETITION: [-1, 30],
+      RESULTS: [32, 32],
     },
     roles: [
       ["organizer", "ORGANIZER"],
@@ -737,7 +740,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
   await prisma.jamTheme.upsert({
     where: { eventId: upcoming.id },
     update: {},
-    create: { eventId: upcoming.id, title: "Sınırlar", description: "Gizli tema örneği.", revealAt: days(36), updatedById: users.organizer },
+    create: { eventId: upcoming.id, title: "Sınırlar", description: "Gizli tema örneği.", revealAt: days(52), updatedById: users.organizer },
   });
 }
 

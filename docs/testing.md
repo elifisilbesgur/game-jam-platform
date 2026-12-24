@@ -37,6 +37,7 @@ ve geri yükleme CI'da her gönderimde tatbik edilir ([backup.md](backup.md)).
 - giriş ve çıkış, geçici şifreyle zorunlu şifre değişikliği (KT-05);
 - başkasının transkriptine ve yetkisiz etkinliğe erişim (KT-06, KT-07), başkasının ücreti (KT-18);
 - piksel imleç, döndürülen karakter ve dönen kupa, "hareketi azalt" tercihiyle birlikte;
+- 24 MB'lık videonun yüzde göstererek yüklenmesi ve sınırı aşan dosyanın reddi;
 - başvuru ve galeri akışları, telefonda menü ve taşma kontrolü;
 - güvenlik başlıkları ve sağlık kontrolü ucu.
 

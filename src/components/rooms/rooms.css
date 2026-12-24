@@ -57,6 +57,7 @@
 }
 
 .room-backdrop rect,
+.room-backdrop path,
 .room-backdrop polygon {
   transition: fill 0.9s ease, opacity 0.9s ease;
 }

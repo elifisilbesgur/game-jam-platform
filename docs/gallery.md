@@ -48,4 +48,4 @@
 
 ## Arşiv
 
-Arşiv sayfası, etkinliğin herkese açık ve görünür fotoğraflarını gösterir.
+Arşiv sayfası, etkinliğin herkese açık ve görünür fotoğraflarını (en fazla 12) ve videolarını (en fazla 6) gösterir.

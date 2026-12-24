@@ -55,7 +55,8 @@
   - Giriş isteyen bölümlerin etiketinde kilit durur ve ekran okuyucuya "giriş gerekir" diye söylenir.
   - "Hareketi azalt" tercihinde bütün sürekli animasyonlar ve yürüyüşler durur.
   - Etiketler SVG'nin üstünde HTML katmanıdır ve sahne genişliğine göre ölçeklenir (`cqw`).
-- **Dar ekranlar:** Sahne en az 860 piksel genişlikte kalır ve yana kaydırılır. Sayfanın kendisi yana taşmaz; 360, 390, 768, 1024 ve 1440 piksel genişliklerde test edildi.
+- **Dar ekranlar:** Telefonda sahne etiketsiz olarak ekrana sığar, odalar altında büyük kartlar olarak listelenir. Tablet ve üstünde etiketli sahne görünür. Sayfa yana taşmaz; 360, 390, 768, 1024 ve 1440 piksel genişliklerde test edildi.
+- **Hız:** Değişmeyen çizimler sunucu açılırken bir kez SVG metnine çevrilir ve aynı renkteki komşu kareler tek şekilde birleştirilir (`src/components/pixel/markup.ts`). Görüntü aynı kalır; ana sayfa 2,2 MB'tan 1,1 MB'a (sıkıştırılmış hâlde yaklaşık 140 KB) indi.
 - **Başlık yazı tipi:** Oswald (dar, büyük harf). Metin Lexend ile yazılır.
 
 ## İmleç ve 3 boyutlu karakterler

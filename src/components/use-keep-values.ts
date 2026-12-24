@@ -6,7 +6,8 @@
 
 import { startTransition, useEffect, useRef, type FormEvent } from "react";
 
-export function useKeepValues(formAction: (formData: FormData) => void, state: { done?: boolean }) {
+/** `beforeSend` false dönerse form gönderilmez (ör. dosyalar çok büyükse). */
+export function useKeepValues(formAction: (formData: FormData) => void, state: { done?: boolean }, beforeSend?: (formData: FormData) => boolean) {
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -18,6 +19,7 @@ export function useKeepValues(formAction: (formData: FormData) => void, state: {
     // Basılan düğmenin adı ve değeri de gönderilsin (aynı formda birden fazla düğme olabilir).
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const formData = new FormData(event.currentTarget, submitter);
+    if (beforeSend && !beforeSend(formData)) return;
     startTransition(() => formAction(formData));
   }
 

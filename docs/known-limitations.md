@@ -32,8 +32,8 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
   "bekliyor" kalır ve organizatör elle değerlendirir (KT-21).
 - **E-posta teslimi SMTP servisine bağlıdır.** Gönderen alan adının SPF/DKIM kayıtları kurulumu yapana aittir.
 
-- **Yükleme sırasında yüzde gösterilmez.** Dosya gönderilirken boyutu ve hareketli çubuk görünür; server action
-  isteği tarayıcıya ilerleme bilgisi vermez.
+- **Yüklemeye kaldığı yerden devam edilmez.** Yüzde gösterilir; bağlantı koparsa dosya baştan gönderilir.
+  Bir formdaki dosyaların toplamı en fazla 29 MB olabilir.
 - **İstek sınırları IP başınadır.** Aynı kampüs ağından çok kişi aynı anda işlem yaparsa sınıra takılabilir
   (`src/lib/request-limit.ts`).
 
@@ -50,7 +50,6 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 
 ## Performans ölçümü
 
-- Yük testi sonuçları ([test-report.md](test-report.md)) 2 çekirdekli, uygulama ve veritabanının aynı
-  makinede çalıştığı bir ortamda ölçüldü. Tek kullanıcıda sayfalar 50–120 ms'de açılır. 10 eş zamanlı
-  kullanıcıda gecikme işlemci kuyruğundan gelir (yaklaşık 15–17 istek/sn). Canlı ortamın sonuçları
+- Yük testi sonuçları ([test-report.md](test-report.md)) uygulama ve veritabanının aynı makinede çalıştığı bir
+  ortamda ölçüldü. 10 eş zamanlı kullanıcıda gecikme çoğunlukla işlemci kuyruğundan gelir. Canlı ortamın sonuçları
   makineye göre değişir; `PERF_BASE_URL` ile canlı adrese karşı tekrarlanabilir.

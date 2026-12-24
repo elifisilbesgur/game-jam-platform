@@ -1,5 +1,10 @@
 # Dosya güvenliği
 
+Dosyalar formla birlikte server action isteğinde gönderilir. İstek en fazla 30 MB olabilir; bu sınır `next.config.ts`
+içinde hem server action hem `proxy.ts` için aynıdır (proxy'nin varsayılanı 10 MB'tır ve büyük dosyayı yarıda keser).
+Tarayıcı, dosyaların toplamı 29 MB'ı geçerse formu göndermeden uyarır ve gönderim sırasında yüzdeyi gösterir
+(`src/lib/upload-progress.ts`). Tarayıcıdaki kontrol yalnızca kolaylıktır; asıl denetim sunucudadır.
+
 Her yükleme `storeUpload` içinden geçer ve sırasıyla şu kontrollerden geçer:
 
 1. **İzinli tür ve imza:** Dosyanın uzantısına değil ilk baytlarına (magic bytes) bakılır. Her yükleme türünün kendi izinli biçimleri ve boyut sınırı vardır:

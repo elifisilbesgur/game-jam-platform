@@ -3,7 +3,7 @@
 // sayfaya giden bağlantıdır; üzerine gelince ya da klavyeyle odaklanınca canlanır.
 // Gündüz/gece görünümü sitenin açık/koyu temasını izler.
 
-import type { ReactNode } from "react";
+import { pixelMarkup } from "@/components/pixel/markup";
 import {
   ACTORS,
   BACK,
@@ -24,34 +24,20 @@ import type { StudioZoneLink } from "@/components/site-links";
 
 export type StudioHotspot = StudioZoneLink;
 
-const fill = (f: string) => (f.startsWith("#") ? f : `var(--sc-${f})`);
-
-function render(nodes: readonly SceneNode[], prefix: string): ReactNode[] {
-  return nodes.map((n, i) => {
-    const key = `${prefix}${i}`;
-    if (n.t === "g") {
-      return (
-        <g key={key} className={n.cls}>
-          {render(n.children, `${key}-`)}
-        </g>
-      );
-    }
-    if (n.t === "p") {
-      return <polygon key={key} points={n.points} fill={fill(n.f)} fillOpacity={n.o} className={n.cls} />;
-    }
-    return <rect key={key} x={n.x} y={n.y} width={n.w} height={n.h} fill={fill(n.f)} fillOpacity={n.o} className={n.cls} />;
-  });
-}
-
-// Değişmeyen katmanlar modül yüklenirken bir kez React öğelerine çevrilir.
-const BACK_EL = render(BACK, "b");
-const FAR_EL = render(OUTSIDE.far, "of");
-const MID_EL = render(OUTSIDE.mid, "om");
-const NEAR_EL = render(OUTSIDE.near, "on");
-const MULLION_EL = render(MULLIONS, "m");
-const STRUCTURE_EL = render(STRUCTURE, "s");
-const LAMP_EL = render(LAMPS, "l");
-const ACTOR_EL = render(ACTORS, "a");
+// Değişmeyen katmanlar modül yüklenirken bir kez SVG metnine çevrilir (bkz. pixel/markup.ts).
+const draw = (nodes: readonly SceneNode[]) => pixelMarkup(nodes, "sc");
+const BACK_MARKUP =
+  draw(BACK) +
+  `<g clip-path='url(#studio-window)'><g class='par par-far'>${draw(OUTSIDE.far)}</g>` +
+  `<g class='par par-mid'>${draw(OUTSIDE.mid)}</g><g class='par par-near'>${draw(OUTSIDE.near)}</g></g>` +
+  draw(MULLIONS) +
+  draw(LAMPS) +
+  draw(STRUCTURE);
+const ACTOR_MARKUP = draw(ACTORS);
+const ZONE_MARKUP = Object.fromEntries(Object.entries(ZONES).map(([id, zone]) => [id, draw(zone.nodes)])) as Record<
+  keyof typeof ZONES,
+  string
+>;
 
 /** Program panosunun üstündeki dijital saat: öne çıkan etkinliğin gerçek geri sayımı (GG:SS). */
 function Clock({ text }: { text: string }) {
@@ -59,7 +45,9 @@ function Clock({ text }: { text: string }) {
     <g aria-hidden>
       <rect x={290} y={76} width={28} height={11} fill="#1b1630" />
       <rect x={291} y={77} width={26} height={9} fill="#0f1830" />
-      {render(pixelTextNodes(text, 304 - Math.floor((text.length * 4 - 1) / 2), 79, "#f6c453"), "c")}
+      {pixelTextNodes(text, 304 - Math.floor((text.length * 4 - 1) / 2), 79, "#f6c453").map(
+        (n) => n.t === "r" && <rect key={`${n.x}-${n.y}`} x={n.x} y={n.y} width={n.w} height={n.h} fill={n.f} />,
+      )}
       <rect x={288} y={74} width={32} height={15} fill="#f6c453" fillOpacity={0.08} className="sn fx-glow" />
     </g>
   );
@@ -94,17 +82,7 @@ export function StudioScene({
             </clipPath>
           </defs>
 
-          <g aria-hidden>
-            {BACK_EL}
-            <g clipPath="url(#studio-window)">
-              <g className="par par-far">{FAR_EL}</g>
-              <g className="par par-mid">{MID_EL}</g>
-              <g className="par par-near">{NEAR_EL}</g>
-            </g>
-            {MULLION_EL}
-            {LAMP_EL}
-            {STRUCTURE_EL}
-          </g>
+          <g aria-hidden dangerouslySetInnerHTML={{ __html: BACK_MARKUP }} />
 
           {hotspots.map((h) => {
             const z = ZONES[h.id];
@@ -113,7 +91,7 @@ export function StudioScene({
             return (
               <a key={h.id} href={h.href} className="zone" data-zone={h.id} aria-label={name}>
                 <rect x={a.x} y={a.y} width={a.w} height={a.h} fill="transparent" />
-                <g aria-hidden>{render(z.nodes, `${h.id}-`)}</g>
+                <g aria-hidden dangerouslySetInnerHTML={{ __html: ZONE_MARKUP[h.id] }} />
                 {h.id === "program" && <Clock text={clock} />}
                 <rect className="zone-hl" x={a.x} y={a.y} width={a.w} height={a.h} fill="#ecfccb" fillOpacity={0.08} />
                 <rect
@@ -132,7 +110,7 @@ export function StudioScene({
             );
           })}
 
-          <g aria-hidden>{ACTOR_EL}</g>
+          <g aria-hidden dangerouslySetInnerHTML={{ __html: ACTOR_MARKUP }} />
         </svg>
         {/* Etiketler SVG'nin üstünde HTML katmanıdır (tıklamayı bölüme bırakır); bölümün üzerine gelince parlar. */}
         {hotspots.map((h) => {

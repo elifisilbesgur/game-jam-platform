@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "30mb",
     },
+    // proxy.ts isteği sunucuya aktarırken gövdeyi varsayılan olarak 10 MB'ta keser; bu sınır da aynı olmalı,
+    // yoksa 10 MB'ı aşan video, materyal ve oyun yüklemeleri yarım ulaşır ve hata verir.
+    proxyClientMaxBodySize: "30mb",
   },
   turbopack: {
     rules: {

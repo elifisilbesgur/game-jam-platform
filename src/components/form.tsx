@@ -6,10 +6,11 @@
 // alan hatalarını içindeki <Field>, <TextArea>, <Select> bileşenlerine iletir.
 // Böylece sunucu bileşeni olan sayfalar ayrı bir istemci dosyası yazmadan form kurabilir.
 
-import { createContext, useActionState, useContext, useState, type ReactNode } from "react";
+import { createContext, useActionState, useContext, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormAction, FormState } from "@/lib/form-state";
 import { useKeepValues } from "./use-keep-values";
+import { useUploadProgress, type UploadState } from "./use-upload-progress";
 
 export type { FormState } from "@/lib/form-state";
 
@@ -43,18 +44,39 @@ export function ActionForm({
   /** Başarılı gönderimden sonra alanları temizle (ör. listeye yeni kayıt eklerken). */
   resetOnSuccess?: boolean;
 }) {
-  const [state, formAction] = useActionState(action, {});
-  const keep = useKeepValues(formAction, state);
+  const [state, formAction, pending] = useActionState(action, {});
+  const { upload, tooLarge, begin } = useUploadProgress(pending);
+  const keep = useKeepValues(formAction, state, begin);
   return (
     <form {...keep} action={formAction} className={className} noValidate>
-      <FormAlert message={state.message} tone={state.done ? "success" : "error"} />
+      {tooLarge ? (
+        <FormAlert message="Seçilen dosyalar toplam 29 MB'ı geçiyor. Daha küçük dosya seçin ya da dosyaları ayrı ayrı yükleyin." />
+      ) : (
+        <FormAlert message={state.message} tone={state.done ? "success" : "error"} />
+      )}
       <FieldErrorsContext.Provider value={state.fieldErrors}>
         {/* Başarıdan sonra key değişince form yeniden çizilir ve alanlar temizlenir. */}
         <div key={resetOnSuccess && state.done ? JSON.stringify(state) : "form"} className="contents">
           {children}
         </div>
       </FieldErrorsContext.Provider>
+      {upload && <UploadProgress {...upload} />}
     </form>
+  );
+}
+
+/** Yükleme çubuğu. Yüzde her değiştiğinde değil, yalnızca aşama değişince ekran okuyucuya duyurulur. */
+function UploadProgress({ bytes, percent }: UploadState) {
+  const sent = percent >= 100;
+  const size = (bytes / (1024 * 1024)).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+  return (
+    <div className="col-span-full flex flex-col gap-1 text-xs text-zinc-600 dark:text-zinc-400">
+      <div className="flex items-center gap-3">
+        <progress aria-label="Dosya yükleniyor" value={percent} max={100} className="h-2 w-full appearance-none overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800 [&::-moz-progress-bar]:bg-violet-600 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-violet-600 dark:[&::-moz-progress-bar]:bg-violet-400 dark:[&::-webkit-progress-value]:bg-violet-400" />
+        <span className="w-10 shrink-0 text-right font-medium tabular-nums">%{percent}</span>
+      </div>
+      <p role="status">{sent ? "Dosya gönderildi, kontrol edilip kaydediliyor…" : `Dosya yükleniyor (${size} MB). Sayfayı kapatmayın.`}</p>
+    </div>
   );
 }
 
@@ -241,8 +263,6 @@ export function FileField({
   required?: boolean;
 }) {
   const fieldErrors = useFieldErrors(name);
-  const { pending } = useFormStatus();
-  const [bytes, setBytes] = useState(0);
   return (
     <FieldShell name={name} label={label} hint={hint} errors={fieldErrors}>
       <input
@@ -251,17 +271,10 @@ export function FileField({
         type="file"
         accept={accept}
         required={required}
-        onChange={(e) => setBytes([...(e.target.files ?? [])].reduce((sum, f) => sum + f.size, 0))}
         aria-invalid={Boolean(fieldErrors?.length)}
         aria-describedby={describedBy(name, hint, fieldErrors)}
         className="text-sm file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm dark:file:border-zinc-700 dark:file:bg-zinc-900"
       />
-      {pending && bytes > 0 && (
-        <div role="status" className="flex flex-col gap-1 text-xs text-zinc-600 dark:text-zinc-400">
-          <progress aria-label="Dosya yükleniyor" className="h-2 w-full" />
-          Dosya yükleniyor ({(bytes / (1024 * 1024)).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB). Sayfayı kapatmayın.
-        </div>
-      )}
     </FieldShell>
   );
 }
