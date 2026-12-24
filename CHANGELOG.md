@@ -2,6 +2,11 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.4.2 — 2026-12-24
+
+### Değişenler
+- Google Cloud kurulum betiği e-posta için Gmail'i (uygulama şifresiyle) de destekler; Brevo seçeneği duruyor.
+
 ## 1.4.1 — 2026-12-24
 
 ### Değişenler
