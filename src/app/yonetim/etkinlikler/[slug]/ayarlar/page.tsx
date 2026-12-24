@@ -51,7 +51,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           name="allowedEmailDomain"
           label="Öğrenci e-posta alan adı"
           defaultValue={v.allowedEmailDomain}
-          hint="Yalnızca bu alan adıyla biten adreslerden başvuru kabul edilir."
+          hint="Yalnızca bu alan adındaki adreslerden başvuru kabul edilir. Birden fazlaysa virgülle ayırın."
           disabled={disabled}
         />
         <div className="grid gap-4 sm:grid-cols-3">

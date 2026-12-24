@@ -1,6 +1,7 @@
 // Etkinlik formlarının doğrulama kuralları.
 
 import { z } from "zod";
+import { parseDomains } from "@/modules/accounts/email-domain";
 import type { EventRole } from "@/generated/prisma/client";
 import { SLUG_PATTERN } from "./slug";
 import { FONT_IDS, HEX_COLOR, HOME_BLOCK_IDS, layoutFromOrder, type HomeBlock } from "./theme";
@@ -46,8 +47,12 @@ export const settingsSchema = z
     allowedEmailDomain: z
       .string()
       .trim()
-      .toLowerCase()
-      .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, "Geçerli bir alan adı girin (ör. ogr.balikesir.edu.tr)."),
+      .transform((v) => parseDomains(v))
+      .refine(
+        (list) => list.length > 0 && list.every((d) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)),
+        "Geçerli bir alan adı girin (ör. ogr.balikesir.edu.tr). Birden fazlaysa virgülle ayırın.",
+      )
+      .transform((list) => list.join(", ")),
     programmerQuota: count("Programcı kontenjanı"),
     designerQuota: count("Tasarımcı kontenjanı"),
     reserveCount: count("Yedek sayısı"),

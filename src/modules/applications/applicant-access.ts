@@ -13,7 +13,7 @@ import { prisma } from "@/lib/db";
 import { ForbiddenError, ValidationError } from "@/lib/errors";
 import { emailData } from "@/lib/mail/queue";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { isAllowedStudentEmail } from "@/modules/accounts/email-domain";
+import { domainsLabel, isAllowedStudentEmail, parseDomains } from "@/modules/accounts/email-domain";
 import { isPhaseOpen } from "@/modules/events/queries";
 
 const MINUTE = 60 * 1000;
@@ -63,10 +63,10 @@ function codeMail(to: string, eventName: string, code: string) {
 
 export async function requestCode(eventId: string, email: string, ip: string | null): Promise<void> {
   const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, include: { settings: true } });
-  const domain = event.settings?.allowedEmailDomain ?? "";
+  const domains = parseDomains(event.settings?.allowedEmailDomain);
   if (event.status === "DRAFT") throw new ForbiddenError("Bu etkinlik başvuruya açık değil.");
-  if (!isAllowedStudentEmail(email, domain ? [domain] : [])) {
-    throw new ValidationError("Yalnızca üniversite öğrenci e-postasıyla başvurulabilir.", { email: [`Öğrenci e-postanızı yazın (@${domain}).`] });
+  if (!isAllowedStudentEmail(email, domains)) {
+    throw new ValidationError("Yalnızca üniversite öğrenci e-postasıyla başvurulabilir.", { email: [`Öğrenci e-postanızı yazın (${domainsLabel(domains)}).`] });
   }
   // Süre bittikten sonra yalnızca başvurmuş olanlar sonucunu görmek için kod alır; diğerlerine de aynı cevap verilir.
   await consumeRateLimit(`apply-code:${eventId}:${email}`, { limit: MAX_CODES_PER_HOUR, windowMs: 60 * MINUTE });

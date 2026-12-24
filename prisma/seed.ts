@@ -213,7 +213,8 @@ async function seedEvents(users: Record<DemoKey, string>) {
       update: {},
       create: {
         eventId: event.id,
-        allowedEmailDomain: "ogr.gamejam.local",
+        // Canlıda gerçek öğrenci adresleri de başvurabilsin diye virgülle ayrılmış ek alan adları verilebilir.
+        allowedEmailDomain: process.env.SEED_STUDENT_DOMAINS || "ogr.gamejam.local",
         scoringWeights: DEFAULT_SCORING_CONFIG.weights,
       },
     });

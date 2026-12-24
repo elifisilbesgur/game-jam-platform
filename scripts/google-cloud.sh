@@ -211,6 +211,7 @@ ornek_veri() {
   env_flags
   IMAGE=$(gcloud run services describe "$APP" --region="$REGION" --format='value(spec.template.spec.containers[0].image)' 2>/dev/null) ||
     fail "Önce şunu çalıştır: bash scripts/google-cloud.sh yayinla"
+  ENV_VARS+="##SEED_STUDENT_DOMAINS=ogr.balikesir.edu.tr, ogr.gamejam.local"
   run_job gamejam-ornek-veri "npm run db:seed" "DEMO_PASSWORD=$(secret_name DEMO_PASSWORD):latest"
   echo "Örnek veri yüklendi."
 }

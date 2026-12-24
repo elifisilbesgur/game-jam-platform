@@ -12,7 +12,7 @@ import { ConflictError, ValidationError } from "@/lib/errors";
 import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { newPasswordField } from "@/modules/auth/password.schema";
-import { emailDomain, isAllowedStudentEmail } from "./email-domain";
+import { domainsLabel, emailDomain, isAllowedStudentEmail, parseDomains } from "./email-domain";
 
 export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_VERIFY_MAILS_PER_HOUR = 3;
@@ -35,7 +35,7 @@ export async function allowedStudentDomains(): Promise<string[]> {
     select: { allowedEmailDomain: true },
     distinct: ["allowedEmailDomain"],
   });
-  return rows.map((r) => r.allowedEmailDomain);
+  return [...new Set(rows.flatMap((r) => parseDomains(r.allowedEmailDomain)))];
 }
 
 function verifyMail(to: string, name: string, link: string) {
@@ -62,7 +62,7 @@ function verifyMail(to: string, name: string, link: string) {
 export async function registerStudent(input: RegisterInput, appUrl: string): Promise<{ userId: string }> {
   const domains = await allowedStudentDomains();
   if (!isAllowedStudentEmail(input.email, domains)) {
-    const hint = domains.length ? ` (@${domains.join(", @")})` : "";
+    const hint = domains.length ? ` (${domainsLabel(domains)})` : "";
     throw new ValidationError("Yalnızca üniversite öğrenci e-posta adresiyle kayıt olunabilir.", {
       email: [`Öğrenci e-posta adresinizi kullanın${hint}.`],
     });

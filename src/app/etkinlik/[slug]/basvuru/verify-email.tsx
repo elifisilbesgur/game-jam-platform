@@ -11,7 +11,7 @@ interface CodeState extends FormState {
 }
 
 /** Hesapsız başvurunun ilk adımı: öğrenci e-postası, sonra adrese gelen kod. */
-export function VerifyEmail({ eventId, domain }: { eventId: string; domain: string }) {
+export function VerifyEmail({ eventId, domains }: { eventId: string; domains: string }) {
   const [changing, setChanging] = useState(false);
   const [state, action] = useActionState(async (previous: CodeState, formData: FormData): Promise<CodeState> => {
     const result = await requestCodeAction(eventId, {}, formData);
@@ -55,7 +55,7 @@ export function VerifyEmail({ eventId, domain }: { eventId: string; domain: stri
               label="Öğrenci e-postası"
               type="email"
               autoComplete="email"
-              hint={domain ? `@${domain} uzantılı adresiniz` : undefined}
+              hint={domains ? `${domains} uzantılı adresiniz` : undefined}
               errors={state.fieldErrors?.email}
             />
             <SubmitButton pendingText="Gönderiliyor…">Kod gönder</SubmitButton>

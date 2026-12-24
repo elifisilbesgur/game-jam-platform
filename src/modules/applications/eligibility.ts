@@ -18,7 +18,8 @@ export interface EligibilityInput {
   applicationPhaseOpen: boolean;
   emailVerified: boolean;
   emailDomainAllowed: boolean;
-  allowedDomain: string;
+  /** Gösterilecek biçimde: "@ogr.balikesir.edu.tr". */
+  allowedDomains: string;
 }
 
 /** Başvuru yapılamıyorsa nedenini, yapılabiliyorsa null döner. */
@@ -26,7 +27,7 @@ export function applicationBlocker(input: EligibilityInput): string | null {
   if (input.eventStatus !== "PUBLISHED") return "Bu etkinlik başvuruya açık değil.";
   if (!input.applicationPhaseOpen) return "Başvuru dönemi açık değil.";
   if (!input.emailDomainAllowed) {
-    return `Bu etkinliğe yalnızca @${input.allowedDomain} uzantılı öğrenci e-postasıyla başvurulabilir.`;
+    return `Bu etkinliğe yalnızca ${input.allowedDomains} uzantılı öğrenci e-postasıyla başvurulabilir.`;
   }
   if (!input.emailVerified) return "Başvurmadan önce e-posta adresinizi doğrulamalısınız. Panelinizden doğrulama bağlantısı isteyebilirsiniz.";
   return null;

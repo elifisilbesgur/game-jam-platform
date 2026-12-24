@@ -5,7 +5,7 @@ import { auditData } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { isFilled, storeUpload } from "@/lib/storage/files";
-import { isAllowedStudentEmail } from "@/modules/accounts/email-domain";
+import { domainsLabel, isAllowedStudentEmail, parseDomains } from "@/modules/accounts/email-domain";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { isPhaseOpen } from "@/modules/events/queries";
 import { queueTemplatedEmail } from "@/modules/notify/service";
@@ -56,13 +56,13 @@ export async function loadApplyContext(eventId: string, applicant: Applicant) {
     }),
   ]);
 
-  const allowedDomain = event.settings?.allowedEmailDomain ?? "";
+  const allowedDomains = parseDomains(event.settings?.allowedEmailDomain);
   const blocker = account && !account.isActive ? "Bu e-postaya ait hesap pasif. Organizatöre başvurun." : applicationBlocker({
     eventStatus: event.status,
     applicationPhaseOpen: phaseOpen,
     emailVerified,
-    emailDomainAllowed: isAllowedStudentEmail(applicant.email, allowedDomain ? [allowedDomain] : []),
-    allowedDomain,
+    emailDomainAllowed: isAllowedStudentEmail(applicant.email, allowedDomains),
+    allowedDomains: domainsLabel(allowedDomains),
   });
   // Kabul/ret kararı verildikten sonra başvuru değiştirilemez.
   const editable = !blocker && (!existing || existing.status === "SUBMITTED");

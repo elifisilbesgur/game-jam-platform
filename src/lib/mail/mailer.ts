@@ -12,6 +12,11 @@ export interface Mailer {
   send(message: MailMessage): Promise<void>;
 }
 
+/** `.local` gerçek bir posta adresi olamaz; örnek verideki demo hesaplar bunu kullanır. */
+export function isUndeliverable(address: string): boolean {
+  return address.trim().toLowerCase().endsWith(".local");
+}
+
 /** E-posta gövdesine yazılan kullanıcı verisinin HTML olarak yorumlanmasını engeller. */
 export function escapeHtml(value: string): string {
   return value

@@ -4,7 +4,7 @@
 
 Ödevin 05. maddesi hesabın **kabul edilen öğrenciye** kendiliğinden açılmasını ister. Bu yüzden başvurmak için hesap gerekmez.
 
-1. Öğrenci `/etkinlik/[slug]/basvuru` sayfasında öğrenci e-postasını yazar. Yalnızca etkinliğin alan adı (ör. `ogr.balikesir.edu.tr`) kabul edilir; eşleşme tamdır, `kotu-ogr.balikesir.edu.tr` geçmez.
+1. Öğrenci `/etkinlik/[slug]/basvuru` sayfasında öğrenci e-postasını yazar. Yalnızca etkinliğin alan adları (ör. `ogr.balikesir.edu.tr`; virgülle birden fazla yazılabilir) kabul edilir; eşleşme tamdır, `kotu-ogr.balikesir.edu.tr` geçmez.
 2. Adrese 10 dakika geçerli, tek kullanımlık 6 haneli kod gider. Bir kod en fazla 5 kez denenir, bir adres saatte en fazla 5 kod alır (`applicant-access.ts`).
 3. Doğru kod, tarayıcıya yalnızca o etkinlik ve o e-posta için 4 saatlik erişim verir (`httpOnly` çerez). Form açılır, başvuru `userId` boş olarak kaydedilir.
 4. "Başvurunuz alındı" e-postasındaki bağlantı (`/basvuru-takip?token=...`) başvuruyu yeniden açar. Öğrenci durumunu görür, süre bitene kadar günceller ya da geri çeker. Bağlantısını bulamayan yeni kod ister.
