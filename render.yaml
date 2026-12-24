@@ -24,11 +24,11 @@ envVarGroups:
       - key: S3_SECRET_KEY
         sync: false
       - key: S3_BUCKET_PUBLIC
-        value: gamejam-public
+        value: gamejam-dosyalar
       - key: S3_BUCKET_PRIVATE
-        value: gamejam-private
+        value: gamejam-dosyalar
       - key: S3_BUCKET_GAMES
-        value: gamejam-games
+        value: gamejam-dosyalar
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT

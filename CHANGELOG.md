@@ -2,6 +2,11 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.4.1 — 2026-12-24
+
+### Değişenler
+- Google Cloud ve Render kurulumu üç kova yerine tek özel kova (`gamejam-dosyalar`) kullanır; yedekleme aynı kovayı bir kez alır.
+
 ## 1.4.0 — 2026-12-24
 
 ### Eklenenler

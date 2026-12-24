@@ -18,6 +18,8 @@ REGION=europe-west1
 APP=gamejam
 GAMES=gamejam-oyun
 REPO=gamejam
+# Tek özel kova yeter: anahtarlar türe göre ayrı ön ek ve rastgele ad taşır, erişimi uygulama denetler.
+BUCKET=gamejam-dosyalar
 RUNTIME=gamejam-calisma
 BUILDER=gamejam-derleme
 SECRETS=(DATABASE_URL S3_ACCESS_KEY S3_SECRET_KEY SMTP_PASS QR_SECRET GAME_TOKEN_SECRET CRON_SECRET DEMO_PASSWORD)
@@ -141,7 +143,7 @@ ayarla() {
 }
 
 env_flags() {
-  ENV_VARS="^##^NODE_ENV=production##APP_URL=$APP_URL##GAMES_ORIGIN=$GAMES_ORIGIN##S3_REGION=auto##S3_BUCKET_PUBLIC=gamejam-public##S3_BUCKET_PRIVATE=gamejam-private##S3_BUCKET_GAMES=gamejam-games"
+  ENV_VARS="^##^NODE_ENV=production##APP_URL=$APP_URL##GAMES_ORIGIN=$GAMES_ORIGIN##S3_REGION=auto##S3_BUCKET_PUBLIC=$BUCKET##S3_BUCKET_PRIVATE=$BUCKET##S3_BUCKET_GAMES=$BUCKET"
   local key
   for key in "${CONFIG_KEYS[@]}"; do ENV_VARS+="##$key=${!key}"; done
   SECRET_VARS=""

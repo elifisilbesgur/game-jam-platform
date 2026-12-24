@@ -28,9 +28,9 @@ export function s3Client(): S3Client {
 }
 
 export function backupBuckets(): string[] {
-  return [process.env.S3_BUCKET_PUBLIC, process.env.S3_BUCKET_PRIVATE, process.env.S3_BUCKET_GAMES || "gamejam-games"].filter(
-    (b): b is string => Boolean(b),
-  );
+  // Üç değişken aynı kovayı gösterebilir (canlı kurulum); kova bir kez yedeklenir.
+  const names = [process.env.S3_BUCKET_PUBLIC, process.env.S3_BUCKET_PRIVATE, process.env.S3_BUCKET_GAMES || "gamejam-games"];
+  return [...new Set(names.filter((b): b is string => Boolean(b)))];
 }
 
 /** Tablo başına satır sayısı (yedek ile geri yüklenen veritabanını karşılaştırmak için). */
