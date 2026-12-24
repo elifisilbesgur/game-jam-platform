@@ -1,7 +1,7 @@
 # Güvenlik raporu
 
-- **Tarih:** 23 Aralık 2026
-- **Sürüm:** `main` @ `ae76ed2`
+- **Tarih:** 24 Aralık 2026 (ilk denetim 23 Aralık; testler bu sürümde yeniden çalıştırıldı)
+- **Sürüm:** `main` @ `9a2808a`
 - **Kapsam:** web uygulaması, HTTP uçları, sunucu eylemleri, dosya yükleme ve sunma, HTML5 oyun yalıtımı,
   veritabanı kuralları, bağımlılıklar, depo ve CI
 
@@ -24,7 +24,7 @@ Tehditlerin tek tek listesi [threat-model.md](threat-model.md), kontrollerin ayr
 | Sızan anahtar taraması (gitleaks, bütün git geçmişi) | **Temiz** (CI `security` işi) |
 | Yetki ve erişim kabul testleri | KT-05, 06, 07, 11, 14, 16, 18, 19, 22, 23 **geçti** |
 | Güvenlik başlıkları (canlı ölçüm) | Hepsi mevcut |
-| Toplam otomatik test | 490 test, 0 başarısız ([test-report.md](test-report.md)) |
+| Toplam otomatik test | 516 test, 0 başarısız ([test-report.md](test-report.md)) |
 
 ## Denetim yöntemi
 
