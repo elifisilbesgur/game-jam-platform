@@ -2,6 +2,14 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.3.3 — 2026-12-24
+
+### Eklenenler
+- README'ye animasyonlar ve sayfaların ekran görüntüleri (`docs/img`).
+
+### Düzeltilenler
+- Yönetimdeki "Jüri ve sonuçlar" sayfasında kriter tablosu kartın dışına taşmıyor; sıralama tablosu telefonda kendi içinde kayıyor.
+
 ## 1.3.2 — 2026-12-24
 
 ### Eklenenler

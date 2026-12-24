@@ -238,6 +238,18 @@ Görüntüler uygulamanın örnek verisiyle alındı; kişiler ve etkinlikler ge
       <sub>Ödüller ve jüri sıralaması.</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/img/juri-kriterleri.webp"><img src="docs/img/juri-kriterleri.webp" alt="Jüri kriterleri"></a><br>
+      <b>Jüri kriterleri</b><br>
+      <sub>Etkinliğe özel puan aralıkları ve ağırlıklar.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/img/oyunlar.webp"><img src="docs/img/oyunlar.webp" alt="Oyun vitrini"></a><br>
+      <b>Oyun vitrini</b><br>
+      <sub>Yayınlanan bütün oyunlar.</sub>
+    </td>
+  </tr>
 </table>
 
 ### Galeri ve arşiv
