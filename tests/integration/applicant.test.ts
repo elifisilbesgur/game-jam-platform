@@ -65,7 +65,11 @@ describeDb("E-posta kodu", () => {
     const [e, other] = [await event(), await event()];
     const email = newEmail();
     await requestCode(e.id, email, null);
-    const code = codeIn((await mail(email, "application.code")).text);
+    const message = await mail(email, "application.code");
+    const code = codeIn(message.text);
+    // Okul filtresine takılmaması için düz metin; kod konuda görünmez.
+    expect(message.html).toBeNull();
+    expect(message.subject).not.toContain(code);
     const access = await verifyCode(e.id, email, code);
     expect(await findApplicantSession(e.id, access.token)).toBe(email);
     expect(await findApplicantSession(other.id, access.token)).toBeNull();
