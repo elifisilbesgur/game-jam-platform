@@ -202,7 +202,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   {award.kind === "JURY_RANK" ? ` (${award.rank}.)` : ""} → {winner ? `${winner.title} (${winner.teamName})` : "—"}
                 </span>
                 {editable && award.kind === "MANUAL" && (
-                  <ActionForm action={manualWinnerAction.bind(null, event.id, award.id)} className="flex items-end gap-2">
+                  <ActionForm action={manualWinnerAction.bind(null, event.id, award.id)} className="flex flex-wrap items-end gap-2">
                     <Select name="gameId" label="Kazanan" options={gameOptions} defaultValue={award.gameId ?? ""} />
                     <SubmitButton variant="secondary">Kaydet</SubmitButton>
                   </ActionForm>

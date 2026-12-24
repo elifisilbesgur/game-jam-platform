@@ -56,36 +56,38 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           </a>
           <PrintButton />
         </div>
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-zinc-500">
-            <tr>
-              <th className="py-1 pr-3">Eğitmen</th>
-              <th className="py-1 pr-3">Onaylı süre</th>
-              <th className="py-1 pr-3">Onay bekleyen</th>
-              <th className="py-1 pr-3">Hakediş</th>
-              <th className="py-1 pr-3">Ödenen</th>
-              <th className="py-1 pr-3">Kalan</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-            {report.people.map((p) => (
-              <tr key={p.userId}>
-                <td className="py-1 pr-3">{p.name}</td>
-                <td className="py-1 pr-3">{formatMinutes(p.minutes)}</td>
-                <td className="py-1 pr-3">{p.pendingMinutes ? formatMinutes(p.pendingMinutes) : "—"}</td>
-                <td className="py-1 pr-3 tabular-nums">{formatMoney(p.approved)}</td>
-                <td className="py-1 pr-3 tabular-nums">{formatMoney(p.paid)}</td>
-                <td className="py-1 pr-3 tabular-nums">{formatMoney(Math.round((p.approved - p.paid) * 100) / 100)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-zinc-500">
+              <tr>
+                <th className="py-1 pr-3">Eğitmen</th>
+                <th className="py-1 pr-3">Onaylı süre</th>
+                <th className="py-1 pr-3">Onay bekleyen</th>
+                <th className="py-1 pr-3">Hakediş</th>
+                <th className="py-1 pr-3">Ödenen</th>
+                <th className="py-1 pr-3">Kalan</th>
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="font-medium">
-              <td className="py-2 pr-3" colSpan={3}>Toplam eğitim maliyeti</td>
-              <td className="py-2 pr-3 tabular-nums" colSpan={3}>{formatMoney(report.totalCost)}</td>
-            </tr>
-          </tfoot>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+              {report.people.map((p) => (
+                <tr key={p.userId}>
+                  <td className="py-1 pr-3">{p.name}</td>
+                  <td className="py-1 pr-3">{formatMinutes(p.minutes)}</td>
+                  <td className="py-1 pr-3">{p.pendingMinutes ? formatMinutes(p.pendingMinutes) : "—"}</td>
+                  <td className="py-1 pr-3 tabular-nums">{formatMoney(p.approved)}</td>
+                  <td className="py-1 pr-3 tabular-nums">{formatMoney(p.paid)}</td>
+                  <td className="py-1 pr-3 tabular-nums">{formatMoney(Math.round((p.approved - p.paid) * 100) / 100)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="font-medium">
+                <td className="py-2 pr-3" colSpan={3}>Toplam eğitim maliyeti</td>
+                <td className="py-2 pr-3 tabular-nums" colSpan={3}>{formatMoney(report.totalCost)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
         {report.people.length === 0 && <p className="text-sm text-zinc-500">Henüz hakediş yok.</p>}
       </Section>
 
@@ -93,30 +95,32 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         title="Ücret tarifeleri"
         description="Öncelik: kişi + oturum > oturum > kişi > rolün genel tarifesi. Tarife değiştirilmez; yenisi eklenir ve en yenisi geçerli olur. Onaylı hakediş, onay anındaki tarifeyle kalır."
       >
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-zinc-500">
-            <tr>
-              <th className="py-1 pr-3">Rol</th>
-              <th className="py-1 pr-3">Kişi</th>
-              <th className="py-1 pr-3">Oturum</th>
-              <th className="py-1 pr-3">Saatlik</th>
-              <th className="py-1 pr-3">Eklenme</th>
-              <th className="py-1 pr-3">Not</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-            {cards.map((c) => (
-              <tr key={c.id}>
-                <td className="py-1 pr-3">{STAFF_ROLE_LABELS[c.role]}</td>
-                <td className="py-1 pr-3">{c.user?.name ?? "Herkes"}</td>
-                <td className="py-1 pr-3">{c.session?.title ?? "Tüm oturumlar"}</td>
-                <td className="py-1 pr-3 tabular-nums">{formatMoney(Number(c.hourlyRate))}</td>
-                <td className="py-1 pr-3">{formatDateTime(c.createdAt)}</td>
-                <td className="py-1 pr-3">{c.note}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-zinc-500">
+              <tr>
+                <th className="py-1 pr-3">Rol</th>
+                <th className="py-1 pr-3">Kişi</th>
+                <th className="py-1 pr-3">Oturum</th>
+                <th className="py-1 pr-3">Saatlik</th>
+                <th className="py-1 pr-3">Eklenme</th>
+                <th className="py-1 pr-3">Not</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+              {cards.map((c) => (
+                <tr key={c.id}>
+                  <td className="py-1 pr-3">{STAFF_ROLE_LABELS[c.role]}</td>
+                  <td className="py-1 pr-3">{c.user?.name ?? "Herkes"}</td>
+                  <td className="py-1 pr-3">{c.session?.title ?? "Tüm oturumlar"}</td>
+                  <td className="py-1 pr-3 tabular-nums">{formatMoney(Number(c.hourlyRate))}</td>
+                  <td className="py-1 pr-3">{formatDateTime(c.createdAt)}</td>
+                  <td className="py-1 pr-3">{c.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {cards.length === 0 && <p className="text-sm text-zinc-500">Tarife yok. Onaydan önce en az rol bazında tarife ekleyin.</p>}
         {editable && (
           <ActionForm action={addRateCardAction.bind(null, event.id)} className="grid gap-3 sm:grid-cols-2 print:hidden" resetOnSuccess>

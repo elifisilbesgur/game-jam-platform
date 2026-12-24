@@ -232,27 +232,29 @@ function Lines({ title, lines, total }: { title: string; lines: CostLine[]; tota
       {lines.length === 0 ? (
         <p className="text-sm text-zinc-500">Kalem yok.</p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-            {lines.map((l) => (
-              <tr key={l.category}>
-                <td className="py-1.5 pr-3">
-                  {l.category}
-                  {l.automatic && (
-                    <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
-                      otomatik
-                    </span>
-                  )}
-                </td>
-                <td className="py-1.5 text-right tabular-nums">{formatMoney(l.amount)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+              {lines.map((l) => (
+                <tr key={l.category}>
+                  <td className="py-1.5 pr-3">
+                    {l.category}
+                    {l.automatic && (
+                      <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
+                        otomatik
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-1.5 text-right tabular-nums">{formatMoney(l.amount)}</td>
+                </tr>
+              ))}
+              <tr className="font-medium">
+                <td className="py-1.5 pr-3">Toplam</td>
+                <td className="py-1.5 text-right tabular-nums">{formatMoney(total)}</td>
               </tr>
-            ))}
-            <tr className="font-medium">
-              <td className="py-1.5 pr-3">Toplam</td>
-              <td className="py-1.5 text-right tabular-nums">{formatMoney(total)}</td>
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

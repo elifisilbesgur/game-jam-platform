@@ -149,19 +149,19 @@ async function UserLinks() {
           </span>
         )}
       </Link>
-      <Link href="/belgelerim" className={`${navLink} hidden sm:block`}>
+      <Link href="/belgelerim" className={`${navLink} hidden md:block`}>
         Belgelerim
       </Link>
       {/* Dar ekranda yalnızca baş harf (yer kazanmak için); geniş ekranda ad. */}
       <Link
         href="/panel"
         aria-label={`Panel: ${session.user.name}`}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-400/60 bg-violet-500/15 text-sm font-semibold uppercase text-violet-700 hover:bg-violet-500/25 sm:size-auto sm:max-w-40 sm:rounded-md sm:px-3 sm:py-1.5 sm:normal-case dark:text-violet-100"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-400/60 bg-violet-500/15 text-sm font-semibold uppercase text-violet-700 hover:bg-violet-500/25 md:size-auto md:max-w-40 md:rounded-md md:px-3 md:py-1.5 md:normal-case dark:text-violet-100"
       >
-        <span aria-hidden className="sm:hidden">
+        <span aria-hidden className="md:hidden">
           {session.user.name.trim().charAt(0) || "?"}
         </span>
-        <span className="hidden truncate sm:block">{session.user.name}</span>
+        <span className="hidden truncate md:block">{session.user.name}</span>
       </Link>
     </>
   );

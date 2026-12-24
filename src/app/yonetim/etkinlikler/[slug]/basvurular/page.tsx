@@ -68,7 +68,7 @@ async function Content({
     const sp = new URLSearchParams(Object.entries({ ...f, sayfa: String(p) }).filter(([, v]) => v) as [string, string][]);
     return `?${sp.toString()}`;
   };
-  const selectClass = "rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900";
+  const selectClass = "max-w-full rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900";
 
   return (
     <Section title={`Başvurular (${filtered.length}/${rows.length})`} description="Puanlar her organizatörün bağımsız puanının ortalaması ve bonuslardır.">
