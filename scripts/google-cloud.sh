@@ -122,7 +122,7 @@ ayarla() {
   ask sender "Gönderen e-posta adresi" "$sender"
   case "$sender" in *@*.*) ;; *) fail "Gönderen adresi geçerli değil." ;; esac
   [ -n "$SMTP_USER" ] || fail "SMTP kullanıcı adı boş bırakılamaz."
-  MAIL_FROM="BAUN Game Jam <$sender>"
+  MAIL_FROM="BAÜN Game Jam <$sender>"
   ask_hidden DEMO_PASSWORD "Demo hesaplar için belirlediğin şifre (en az 12 karakter)"
   [ -z "$DEMO_PASSWORD" ] || [ "${#DEMO_PASSWORD}" -ge 12 ] || fail "Demo şifresi en az 12 karakter olmalı."
 
