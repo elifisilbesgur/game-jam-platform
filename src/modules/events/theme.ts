@@ -83,10 +83,6 @@ export function readableTextOn(background: string): string {
   return contrastRatio(background, LIGHT_TEXT) >= contrastRatio(background, DARK_TEXT) ? LIGHT_TEXT : DARK_TEXT;
 }
 
-/** Eski adlar (yazı rengi artık renge göre seçilir; bkz. readableTextOn). */
-export const TEXT_ON_PRIMARY = LIGHT_TEXT;
-export const TEXT_ON_SECONDARY = DARK_TEXT;
-
 /**
  * Tema renkleri okunabilir değilse uyarı mesajları döner. Yazı rengi otomatik seçildiği için uyarı yalnızca
  * renk ne beyaz ne koyu yazıyla yeterli kontrast veremiyorsa (orta tonlar) çıkar.

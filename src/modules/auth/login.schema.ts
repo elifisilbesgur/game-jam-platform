@@ -11,5 +11,3 @@ export const loginSchema = z.object({
     .min(1, "Şifrenizi girin.")
     .max(200, "Şifre en fazla 200 karakter olabilir."),
 });
-
-export type LoginInput = z.infer<typeof loginSchema>;

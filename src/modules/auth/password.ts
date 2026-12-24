@@ -148,5 +148,3 @@ export function createPasswordService(deps: PasswordDeps) {
     },
   };
 }
-
-export type PasswordService = ReturnType<typeof createPasswordService>;

@@ -3,7 +3,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { auditData } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ConflictError, ForbiddenError, ValidationError } from "@/lib/errors";
 import { isFilled, storeUpload } from "@/lib/storage/files";
 import { domainsLabel, isAllowedStudentEmail, parseDomains } from "@/modules/accounts/email-domain";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -209,10 +209,4 @@ export function listMyApplications(userId: string) {
     include: { event: { select: { name: true, slug: true, year: true } } },
     orderBy: { submittedAt: "desc" },
   });
-}
-
-export async function getEventIdBySlug(slug: string): Promise<string> {
-  const event = await prisma.event.findUnique({ where: { slug }, select: { id: true } });
-  if (!event) throw new NotFoundError("Etkinlik bulunamadı.");
-  return event.id;
 }

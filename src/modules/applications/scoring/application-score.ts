@@ -33,12 +33,6 @@ export function extraWeightTotal(extra: readonly ExtraCriterion[] | undefined, c
   return (extra ?? []).reduce((sum, c) => sum + c.weights[category], 0);
 }
 
-export function validateConfig(cfg: ScoringConfig): string[] {
-  return (Object.keys(cfg.weights) as Category[]).flatMap((cat) =>
-    validateWeights(cfg.weights[cat], extraWeightTotal(cfg.extra, cat)).map((e) => `${cat}: ${e}`),
-  );
-}
-
 // ---------- Girdi tipleri ----------
 
 export type RubricScores = Record<RubricKey, number>;

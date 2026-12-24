@@ -91,10 +91,6 @@ const GLYPHS: Record<string, { rows: string[]; dy?: number }> = {
   " ": { rows: ["00", "00", "00", "00", "00"] },
 };
 
-export function textWidth(text: string, scale = 1) {
-  return [...text].reduce((w, ch) => w + ((GLYPHS[ch] ?? GLYPHS[" "]).rows[0].length + 1) * scale, -scale);
-}
-
 /** Piksel yazıyı şekil listesi olarak üretir (geri sayım gibi sunucuda değişen metinler için de kullanılır). */
 export function pixelTextNodes(text: string, x: number, y: number, f: string, scale = 1, cls?: string): SceneNode[] {
   const out: SceneNode[] = [];
@@ -777,7 +773,6 @@ export const ZONES = zones as Record<
   "archive" | "gallery" | "jury" | "arcade" | "desks" | "program" | "stage",
   ZoneDef
 >;
-export type ZoneId = keyof typeof ZONES;
 
 /* ======================= DOLAŞAN İNSANLAR ======================= */
 
