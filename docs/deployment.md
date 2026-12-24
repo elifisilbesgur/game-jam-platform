@@ -30,7 +30,7 @@ elle çalıştırmak için `npm run jobs:run` kullanılır.
 ```
                 ┌──────────── uygulama.ornek.com ───────────┐
 Tarayıcı ──HTTPS┤  Next.js kapsayıcısı (Dockerfile)         ├── PostgreSQL 17 (yönetilen, TLS)
-                └──────────── oyun.ornek.com ───────────────┘── S3 uyumlu depo (3 özel kova)
+                └──────────── oyun.ornek.com ───────────────┘── S3 uyumlu depo (özel kova)  
                         ▲                                    └─ SMTP
                         └── zamanlayıcı: POST /api/cron/jobs (10 dakikada bir)
 ```
@@ -42,11 +42,13 @@ birkaç MB'tır, uygulama ise 25 MB'a kadar eğitim materyali ve oyun zip'i kabu
 **Veritabanı:** Yönetilen PostgreSQL 17, otomatik yedekli ve TLS bağlantılı (ör. Neon, Supabase,
 Render PostgreSQL). Bağlantı adresine `?sslmode=require` eklenir.
 
-**Dosya deposu:** S3 uyumlu herhangi bir servis olur (Cloudflare R2, AWS S3, Backblaze B2). Üç kova da
-**özel** kalabilir:
+**Dosya deposu:** S3 uyumlu herhangi bir servis olur (Cloudflare R2, AWS S3, Backblaze B2). Kovalar
+**özel** kalır:
 - tarayıcı dosyalara 5 dakikalık imzalı bağlantıyla erişir;
 - yükleme uygulama sunucusu üzerinden yapılır, kovaya doğrudan yazılmaz;
-- bu yüzden genel erişim ve CORS ayarı gerekmez.
+- bu yüzden genel erişim ve CORS ayarı gerekmez;
+- Google Cloud ve Render kurulumunda üç değişken tek kovayı gösterir. Dosya anahtarları türe göre ayrı ön ek ve rastgele ad
+  taşıdığı için karışmaz; kovaların ayrı olması ek bir düzen katmanıdır, erişim denetimi uygulamadadır.
 
 **HTML5 oyunlar için ikinci adres:** Oyunlar güvenlik için uygulamadan ayrı bir kökende çalışır.
 - Aynı kapsayıcıya ikinci bir alan adı bağlanır (ör. `oyun.ornek.com`) ve `GAMES_ORIGIN` bu adres yapılır.
@@ -69,7 +71,7 @@ Hepsi başlangıçta doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 | `APP_URL` | evet | Uygulamanın https adresi. E-posta bağlantıları ve HSTS buna göre. |
 | `DATABASE_URL` | evet | PostgreSQL adresi, `?sslmode=require` ile |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | evet | Depo bağlantısı (R2 için bölge `auto`). Anahtar yalnızca bu kovalara yetkili olmalı. |
-| `S3_BUCKET_PUBLIC`, `S3_BUCKET_PRIVATE`, `S3_BUCKET_GAMES` | evet | Üç ayrı kova |
+| `S3_BUCKET_PUBLIC`, `S3_BUCKET_PRIVATE`, `S3_BUCKET_GAMES` | evet | Kova adları. Üçü ayrı olabilir ya da aynı özel kovayı gösterebilir. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | evet | E-posta |
 | `QR_SECRET` | canlıda evet | Yoklama QR imzası, en az 32 rastgele karakter |
 | `GAME_TOKEN_SECRET` | canlıda evet | Oyun dosyası bağlantısı imzası, en az 32 rastgele karakter |
@@ -99,8 +101,8 @@ Site **Cloud Run**'da, aynı imajdan iki servis olarak çalışır: `gamejam` (u
 İmaj Cloud Build'de derlenir, Artifact Registry'de durur. Gizli değerler Secret Manager'dadır. Zamanlanmış
 işleri Cloud Scheduler tetikler. Bölge `europe-west1`. Kurulumun tamamı `scripts/google-cloud.sh` betiğindedir.
 
-Önce şunlar hazır olmalı: Neon veritabanı (bağlantı adresi), R2'de `gamejam-public`, `gamejam-private` ve
-`gamejam-games` adında üç özel kova ile yalnızca bunlara yetkili bir anahtar, Brevo'da doğrulanmış gönderen
+Önce şunlar hazır olmalı: Neon veritabanı (bağlantı adresi), R2'de `gamejam-dosyalar`
+adında, genel erişimi kapalı bir kova ile yalnızca ona yetkili bir anahtar (Object Read & Write), Brevo'da doğrulanmış gönderen
 adresi ve SMTP anahtarı.
 
 [Cloud Shell](https://shell.cloud.google.com)'de depo klasöründe sırayla:
