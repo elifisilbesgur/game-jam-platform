@@ -2,6 +2,15 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.3.2 — 2026-12-24
+
+### Eklenenler
+- Google Cloud Run kurulum betiği (`scripts/google-cloud.sh`) ve belgesi: derleme, migrasyon, iki servis, zamanlayıcı, gizli değerler ve bütçe uyarısı.
+- CI, canlıda kullanılan üretim imajını her değişiklikte derleyip çalıştırır.
+
+### Kaldırılanlar
+- Azure App Service kurulumu ve imaj iş akışı; site Google Cloud'da yayınlanıyor.
+
 ## 1.3.1 — 2026-12-23
 
 ### Değişenler
