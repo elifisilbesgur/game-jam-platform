@@ -112,11 +112,14 @@ ayarla() {
   case "$S3_ENDPOINT" in https://*) ;; *) fail "R2 uç adresi https:// ile başlamalı." ;; esac
   ask_hidden S3_ACCESS_KEY "R2 Access Key ID"
   ask_hidden S3_SECRET_KEY "R2 Secret Access Key"
-  ask SMTP_HOST "SMTP sunucusu" "${SMTP_HOST:-smtp-relay.brevo.com}"
+  ask SMTP_HOST "SMTP sunucusu (Gmail: smtp.gmail.com, Brevo: smtp-relay.brevo.com)" "${SMTP_HOST:-smtp.gmail.com}"
   ask SMTP_PORT "SMTP kapısı" "${SMTP_PORT:-587}"
-  ask SMTP_USER "Brevo SMTP kullanıcı adı (Login)" "$SMTP_USER"
-  ask_hidden SMTP_PASS "Brevo SMTP anahtarı"
-  ask sender "Gönderen e-posta adresi (Brevo'da doğruladığın)" "$sender"
+  ask SMTP_USER "SMTP kullanıcı adı (Gmail'de adresin tamamı, Brevo'da Login değeri)" "$SMTP_USER"
+  ask_hidden SMTP_PASS "SMTP şifresi (Gmail'de uygulama şifresi, Brevo'da SMTP anahtarı)"
+  # Google uygulama şifresini dörtlü gruplar hâlinde, boşluklu gösterir.
+  [ "$SMTP_HOST" != smtp.gmail.com ] || SMTP_PASS=${SMTP_PASS//[[:space:]]/}
+  [ -n "$sender" ] || [ "$SMTP_HOST" != smtp.gmail.com ] || sender=$SMTP_USER
+  ask sender "Gönderen e-posta adresi" "$sender"
   case "$sender" in *@*.*) ;; *) fail "Gönderen adresi geçerli değil." ;; esac
   [ -n "$SMTP_USER" ] || fail "SMTP kullanıcı adı boş bırakılamaz."
   MAIL_FROM="BAUN Game Jam <$sender>"

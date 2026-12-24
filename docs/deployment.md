@@ -55,7 +55,7 @@ Render PostgreSQL). Bağlantı adresine `?sslmode=require` eklenir.
 - Ya da aynı imajdan ikinci bir servis çalıştırılır.
 - `GAMES_ORIGIN` uygulama adresiyle aynıysa oyunlar hiç gösterilmez, bağlantı ve indirme seçenekleri kalır.
 
-**E-posta:** Herhangi bir SMTP servisi (ör. Brevo, Resend, Mailgun). Gönderen alan adı için SPF ve DKIM
+**E-posta:** Herhangi bir SMTP servisi (ör. Gmail, Brevo, Resend, Mailgun). Gönderen alan adı için SPF ve DKIM
 kaydı eklenmezse e-postalar spam klasörüne düşebilir.
 
 **Virüs taraması:** `CLAMAV_HOST` verilirse her yükleme taranır. Yönetilen barındırmada ClamAV ayrı bir
@@ -102,8 +102,9 @@ Site **Cloud Run**'da, aynı imajdan iki servis olarak çalışır: `gamejam` (u
 işleri Cloud Scheduler tetikler. Bölge `europe-west1`. Kurulumun tamamı `scripts/google-cloud.sh` betiğindedir.
 
 Önce şunlar hazır olmalı: Neon veritabanı (bağlantı adresi), R2'de `gamejam-dosyalar`
-adında, genel erişimi kapalı bir kova ile yalnızca ona yetkili bir anahtar (Object Read & Write), Brevo'da doğrulanmış gönderen
-adresi ve SMTP anahtarı.
+adında, genel erişimi kapalı bir kova ile yalnızca ona yetkili bir anahtar (Object Read & Write), bir SMTP hesabı: iki adımlı
+doğrulaması açık bir Gmail hesabının uygulama şifresi (`smtp.gmail.com`, 587) ya da Brevo'da doğrulanmış
+gönderen adresi ve SMTP anahtarı.
 
 [Cloud Shell](https://shell.cloud.google.com)'de depo klasöründe sırayla:
 
