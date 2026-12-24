@@ -64,7 +64,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
             {Array.from({ length: CRITERIA_SLOTS }, (_, i) => {
               const c = criteria[i];
               return (
-                <div key={i} className="grid gap-2 sm:grid-cols-[2fr_3fr_1fr_1fr_1fr]">
+                <div key={i} className="grid gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_repeat(3,minmax(0,1fr))]">
                   <Field name={`name_${i}`} label={`Kriter ${i + 1}`} defaultValue={c?.name ?? ""} disabled={!editable || criteriaLocked} />
                   <Field name={`description_${i}`} label="Açıklama" defaultValue={c?.description ?? ""} disabled={!editable || criteriaLocked} />
                   <Field name={`min_${i}`} label="En düşük" type="number" defaultValue={c?.minScore ?? ""} disabled={!editable || criteriaLocked} />
@@ -143,38 +143,40 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {ranking.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz onaylanmış değerlendirme yok.</p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-zinc-500">
-              <tr>
-                <th className="py-1 pr-3">Sıra</th>
-                <th className="py-1 pr-3">Oyun</th>
-                <th className="py-1 pr-3">Puan</th>
-                <th className="py-1 pr-3">Jüri</th>
-                {criteria.map((c) => (
-                  <th key={c.id} className="py-1 pr-3">
-                    {c.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-              {ranking.map((r) => (
-                <tr key={r.gameId}>
-                  <td className="py-1 pr-3">{r.rank}</td>
-                  <td className="py-1 pr-3">
-                    {r.title} <span className="text-xs text-zinc-500">({r.teamName})</span>
-                  </td>
-                  <td className="py-1 pr-3 font-medium tabular-nums">{r.score.toFixed(2)}</td>
-                  <td className="py-1 pr-3">{r.evaluationCount}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-zinc-500">
+                <tr>
+                  <th className="py-1 pr-3">Sıra</th>
+                  <th className="py-1 pr-3">Oyun</th>
+                  <th className="py-1 pr-3">Puan</th>
+                  <th className="py-1 pr-3">Jüri</th>
                   {criteria.map((c) => (
-                    <td key={c.id} className="py-1 pr-3 tabular-nums">
-                      {r.criterionAverages[c.id]?.toFixed(1)}
-                    </td>
+                    <th key={c.id} className="py-1 pr-3">
+                      {c.name}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                {ranking.map((r) => (
+                  <tr key={r.gameId}>
+                    <td className="py-1 pr-3">{r.rank}</td>
+                    <td className="py-1 pr-3">
+                      {r.title} <span className="text-xs text-zinc-500">({r.teamName})</span>
+                    </td>
+                    <td className="py-1 pr-3 font-medium tabular-nums">{r.score.toFixed(2)}</td>
+                    <td className="py-1 pr-3">{r.evaluationCount}</td>
+                    {criteria.map((c) => (
+                      <td key={c.id} className="py-1 pr-3 tabular-nums">
+                        {r.criterionAverages[c.id]?.toFixed(1)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <div className="text-sm">
           <p className="font-medium">Halk oyları</p>
