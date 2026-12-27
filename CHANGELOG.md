@@ -10,7 +10,6 @@ Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayı
 ### Değişenler
 - Örnek etkinlik, takım, oyun, kişi, sponsor ve metinler özgün içerikle yenilendi; etkinlik ve oyun adresleri de değişti.
 - README görselleri yeni örnek veriyle çekildi.
-- Yayındaki eski örnek veri, derleme sırasında kayıt silinmeden bir kez güncellenir (`scripts/ornek-veri-yenile.ts`).
 
 ### Düzeltilenler
 - Örnek etkinliklerde Takvim ve Organizatörler bölümleri görünür; ana sayfadaki "Etkinlik Takvimini İncele" düğmesi takvime gider.
