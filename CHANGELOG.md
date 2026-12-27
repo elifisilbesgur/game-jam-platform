@@ -2,6 +2,19 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.6.0 — 2026-12-27
+
+### Eklenenler
+- Arşivdeki örnek oyun "Fener Bekçisi" ve yayındaki "Ateş Böceği Nöbeti" tarayıcıda oynanır.
+
+### Değişenler
+- Örnek etkinlik, takım, oyun, kişi, sponsor ve metinler özgün içerikle yenilendi; etkinlik ve oyun adresleri de değişti.
+- README görselleri yeni örnek veriyle çekildi.
+- Yayındaki eski örnek veri, derleme sırasında kayıt silinmeden bir kez güncellenir (`scripts/ornek-veri-yenile.ts`).
+
+### Düzeltilenler
+- Örnek etkinliklerde Takvim ve Organizatörler bölümleri görünür; ana sayfadaki "Etkinlik Takvimini İncele" düğmesi takvime gider.
+
 ## 1.5.2 — 2026-12-27
 
 ### Düzeltilenler

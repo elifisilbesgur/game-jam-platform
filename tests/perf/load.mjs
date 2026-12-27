@@ -20,11 +20,11 @@ const ERROR_LIMIT = Number(process.env.PERF_ERROR_RATE ?? 0.01);
 
 const PAGES = [
   { name: "Stüdyo (ana sayfa)", path: "/" },
-  { name: "Etkinlik sayfası", path: "/etkinlik/jam-2026-guz" },
-  { name: "Eğitim programı", path: "/etkinlik/jam-2026-guz/program" },
-  { name: "Galeri", path: "/etkinlik/jam-2026-guz/galeri" },
+  { name: "Etkinlik sayfası", path: "/etkinlik/gece-vardiyasi-2026" },
+  { name: "Eğitim programı", path: "/etkinlik/gece-vardiyasi-2026/program" },
+  { name: "Galeri", path: "/etkinlik/gece-vardiyasi-2026/galeri" },
   { name: "Arşiv", path: "/arsiv" },
-  { name: "Arşiv detayı", path: "/arsiv/jam-2025" },
+  { name: "Arşiv detayı", path: "/arsiv/ilk-kivilcim-2025" },
   { name: "Giriş", path: "/giris" },
   { name: "Sağlık kontrolü", path: "/api/health" },
 ];

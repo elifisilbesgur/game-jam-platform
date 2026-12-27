@@ -31,7 +31,7 @@ const phases: PhaseRange[] = [
 
 describe("etkinlik adresi (slug)", () => {
   it("Türkçe harfleri dönüştürür ve boşlukları tireye çevirir", () => {
-    expect(slugify("Oyun Geliştirme Kampı 2027 Bahar")).toBe("oyun-gelistirme-kampi-2027-bahar");
+    expect(slugify("Işıklı Çizim Kampı 2027")).toBe("isikli-cizim-kampi-2027");
     expect(slugify("  İZMİR Çağış  Şölen!! ")).toBe("izmir-cagis-solen");
   });
 

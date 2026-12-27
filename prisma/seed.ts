@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { putObject } from "../src/lib/storage/s3";
 import { strToU8, zipSync } from "fflate";
 import { extractHtml5Game } from "../src/modules/games/extract";
+import { demoPhoto, FIREFLY_GAME_JS, gameHtml, LIGHTHOUSE_GAME_JS, SHADOW_GAME_JS } from "./demo-content";
 import { generateTeams, seededRng, type Candidate } from "../src/modules/teams/rules";
 
 const prisma = new PrismaClient({
@@ -57,24 +58,24 @@ async function seedFaculties() {
 
 const demoUsers = [
   { key: "admin", email: "admin@gamejam.local", name: "Sistem Yöneticisi", isSystemAdmin: true },
-  { key: "organizer", email: "organizator@gamejam.local", name: "Demo Organizatör" },
-  { key: "instructor", email: "egitmen@gamejam.local", name: "Demo Eğitmen" },
-  { key: "assistant", email: "yardimci@gamejam.local", name: "Demo Yardımcı Eğitmen" },
-  { key: "jury", email: "juri@gamejam.local", name: "Demo Jüri" },
+  { key: "organizer", email: "organizator@gamejam.local", name: "Defne Akın" },
+  { key: "instructor", email: "egitmen@gamejam.local", name: "Onur Tekin" },
+  { key: "assistant", email: "yardimci@gamejam.local", name: "Pelin Uçar" },
+  { key: "jury", email: "juri@gamejam.local", name: "Cem Sarıca" },
   {
     key: "participant",
     email: "katilimci@ogr.gamejam.local",
-    name: "Demo Katılımcı",
+    name: "Kaan Ersoy",
     studentNumber: "202700001",
   },
   {
     key: "applicant",
     email: "basvuru@ogr.gamejam.local",
-    name: "Demo Başvuru Sahibi",
+    name: "Buse Yalın",
     studentNumber: "202700002",
   },
   // İlk girişte şifresini değiştirmek zorunda olan hesap (zorunlu şifre değişikliğini göstermek için).
-  { key: "newcomer", email: "yeni@gamejam.local", name: "Demo Yeni Hesap", mustChangePassword: true },
+  { key: "newcomer", email: "yeni@gamejam.local", name: "Tuna Berk", mustChangePassword: true },
 ] as const;
 
 type DemoKey = (typeof demoUsers)[number]["key"];
@@ -121,11 +122,11 @@ interface DemoEvent {
 const demoEvents: DemoEvent[] = [
   {
     // Başvuru aşamasında olan etkinlik
-    slug: "kamp-2027-bahar",
-    name: "Oyun Geliştirme Kampı 2027 Bahar",
+    slug: "piksel-kampi-2027",
+    name: "Piksel Kampı 2027",
     year: 2027,
     status: "PUBLISHED",
-    description: "Programcı ve tasarımcıların birlikte oyun geliştirdiği eğitim kampı ve Game Jam.",
+    description: "İki haftalık eğitim, ardından 48 saatlik jam. Fikri olan programcılarla çizgisi olan tasarımcılar aynı takımda buluşuyor.",
     primaryColor: "#6D28D9",
     secondaryColor: "#F59E0B",
     // Tarihler örnek verinin yüklendiği güne göredir. Canlı sitede her durumdan bir etkinlik uzun süre
@@ -143,11 +144,11 @@ const demoEvents: DemoEvent[] = [
   },
   {
     // Yarışma aşamasında olan etkinlik
-    slug: "jam-2026-guz",
-    name: "Game Jam 2026 Güz",
+    slug: "gece-vardiyasi-2026",
+    name: "Gece Vardiyası Jam 2026",
     year: 2026,
     status: "PUBLISHED",
-    description: "Güz dönemi kampı: eğitimler tamamlandı, takımlar yarışıyor.",
+    description: "Kampüs uyurken stüdyonun ışıkları açık: eğitimler bitti, takımlar oyunlarını yetiştiriyor.",
     primaryColor: "#0F766E",
     secondaryColor: "#E11D48",
     phases: {
@@ -167,11 +168,11 @@ const demoEvents: DemoEvent[] = [
   },
   {
     // Tamamlanmış ve arşivlenmiş etkinlik
-    slug: "jam-2025",
-    name: "Game Jam 2025",
+    slug: "ilk-kivilcim-2025",
+    name: "İlk Kıvılcım Jam 2025",
     year: 2025,
     status: "ARCHIVED",
-    description: "Tamamlanmış etkinlik; arşiv sayfası için örnek.",
+    description: "Stüdyonun ilk jam'i. Takımlar, oyunlar, kazananlar ve fotoğraflar bu rafta saklanıyor.",
     primaryColor: "#1D4ED8",
     secondaryColor: "#FACC15",
     phases: {
@@ -201,9 +202,9 @@ async function seedEvents(users: Record<DemoKey, string>) {
         status: e.status,
         description: e.description,
         location: "Balıkesir Üniversitesi Çağış Yerleşkesi",
-        contactEmail: "gamejam@gamejam.local",
+        contactEmail: "studyo@gamejam.local",
         rules:
-          "Takımlar etkinlik süresince birlikte çalışır.\nOyunlar yarışma aşaması bitmeden teslim edilmelidir.\nHazır oyun şablonu kullanılabilir; kullanılan varlıkların kaynağı belirtilmelidir.",
+          "Oyunun fikri jam başladıktan sonra doğar; önceden hazırlanmış oyun getirilmez.\nHazır görsel, ses ve kod parçası serbesttir; kaynağını oyun sayfasına yazın.\nSon sürümü süre dolmadan yükleyin. Süre bitince teslim ekranı kapanır.\nTakımdan ayrılacaksanız organizatöre haber verin; yeriniz yeniden düzenlenir.",
         archivedAt: e.status === "ARCHIVED" ? days(-330) : null,
       },
     });
@@ -239,7 +240,7 @@ async function seedEvents(users: Record<DemoKey, string>) {
         primaryColor: e.primaryColor,
         secondaryColor: e.secondaryColor,
         fontFamily: "Inter",
-        homeLayout: ["hero", "countdown", "about", "trainers", "sponsors", "faq"],
+        homeLayout: ["hero", "countdown", "about", "timeline", "organizers", "trainers", "sponsors", "faq"],
         createdById: users.organizer,
         publishedAt: new Date(),
       },
@@ -251,8 +252,8 @@ async function seedEvents(users: Record<DemoKey, string>) {
     if ((await prisma.eventSponsor.count({ where: { eventId: event.id } })) === 0) {
       await prisma.eventSponsor.createMany({
         data: [
-          { eventId: event.id, name: "Demo Teknoloji A.Ş.", url: "https://example.com", tier: "Ana sponsor", order: 0 },
-          { eventId: event.id, name: "Demo Oyun Stüdyosu", tier: "Destekçi", order: 1 },
+          { eventId: event.id, name: "Mavi Fener Yazılım (örnek)", url: "https://example.com", tier: "Ana sponsor", order: 0 },
+          { eventId: event.id, name: "Zeytindalı Atölyesi (örnek)", tier: "Destekçi", order: 1 },
         ],
       });
     }
@@ -261,15 +262,21 @@ async function seedEvents(users: Record<DemoKey, string>) {
         data: [
           {
             eventId: event.id,
-            question: "Kimler başvurabilir?",
-            answer: "Üniversitemizin öğrenci e-posta adresine sahip tüm öğrenciler başvurabilir.",
+            question: "Takımım yok, tek başıma başvurabilir miyim?",
+            answer: "Evet, herkes tek başına başvurur. Takımlar eğitimlerden sonra programcı ve tasarımcı dengesi gözetilerek kurulur.",
             order: 0,
           },
           {
             eventId: event.id,
-            question: "Oyun geliştirme deneyimi gerekli mi?",
-            answer: "Hayır. Eğitim aşamasında temel konular anlatılır.",
+            question: "Hiç oyun yapmadım, zorlanır mıyım?",
+            answer: "Eğitimler sıfırdan başlar ve her oturumda birlikte küçük bir parça yapılır. Merak etmeniz yeterli.",
             order: 1,
+          },
+          {
+            eventId: event.id,
+            question: "Geceyi kampüste geçirebilir miyim?",
+            answer: "Evet. Jam boyunca laboratuvarlar açık kalır, gece ikramı olur. İsteyen evinden de çalışabilir.",
+            order: 2,
           },
         ],
       });
@@ -316,16 +323,16 @@ const DEMO_PDF = Buffer.from(
 );
 
 const demoApplicants = [
-  { n: 1, name: "Deniz Aydın", category: "PROGRAMMER", grade: 2, gpa: 3.4, github: "torvalds", rubric: [4, 4, 4, 5] },
-  { n: 2, name: "Ece Kaya", category: "PROGRAMMER", grade: 3, gpa: 3.1, github: null, rubric: [3, 5, 3, 4] },
-  { n: 3, name: "Mert Şahin", category: "PROGRAMMER", grade: 4, gpa: 2.8, github: null, rubric: [2, 3, 4, 3] },
-  { n: 4, name: "Zeynep Arslan", category: "PROGRAMMER", grade: 1, gpa: 3.7, github: null, rubric: [3, 2, 3, 4] },
-  { n: 5, name: "Can Yıldız", category: "DESIGNER", grade: 2, gpa: 3.0, github: null, rubric: [5, 4, 4, 4] },
-  { n: 6, name: "Elif Demir", category: "DESIGNER", grade: 3, gpa: 2.9, github: null, rubric: [4, 3, 3, 5] },
+  { n: 1, name: "Ada Korkut", category: "PROGRAMMER", grade: 2, gpa: 3.4, github: "torvalds", rubric: [4, 4, 4, 5] },
+  { n: 2, name: "Berk Olgun", category: "PROGRAMMER", grade: 3, gpa: 3.1, github: null, rubric: [3, 5, 3, 4] },
+  { n: 3, name: "Hazal Ateş", category: "PROGRAMMER", grade: 4, gpa: 2.8, github: null, rubric: [2, 3, 4, 3] },
+  { n: 4, name: "Doruk Işık", category: "PROGRAMMER", grade: 1, gpa: 3.7, github: null, rubric: [3, 2, 3, 4] },
+  { n: 5, name: "Lara Çetin", category: "DESIGNER", grade: 2, gpa: 3.0, github: null, rubric: [5, 4, 4, 4] },
+  { n: 6, name: "Mira Soysal", category: "DESIGNER", grade: 3, gpa: 2.9, github: null, rubric: [4, 3, 3, 5] },
 ] as const;
 
 async function seedApplications(users: Record<DemoKey, string>) {
-  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "kamp-2027-bahar" } });
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "piksel-kampi-2027" } });
   if ((await prisma.application.count({ where: { eventId: event.id } })) > 0) return;
 
   try {
@@ -337,7 +344,7 @@ async function seedApplications(users: Record<DemoKey, string>) {
 
   const departments = await prisma.department.findMany({ orderBy: { name: "asc" } });
   const passwordHash = await hashPassword(process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027");
-  const pastEvent = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
+  const pastEvent = await prisma.event.findUniqueOrThrow({ where: { slug: "ilk-kivilcim-2025" } });
 
   for (const a of demoApplicants) {
     const email = `aday${a.n}@ogr.gamejam.local`;
@@ -380,7 +387,7 @@ async function seedApplications(users: Record<DemoKey, string>) {
         grade: a.grade,
         gpa: a.gpa,
         githubUrl: a.github ? `https://github.com/${a.github}` : null,
-        motivation: "Oyun geliştirmeyi öğrenmek ve bir takımla oyun çıkarmak istiyorum.",
+        motivation: "Defterimde biriken oyun fikirlerinden birini bir takımla bitirmek istiyorum.",
         transcriptFileId: file.id,
       },
     });
@@ -431,10 +438,10 @@ async function seedApplications(users: Record<DemoKey, string>) {
   }
 }
 
-// ── Eğitim oturumları ve yoklama (Game Jam 2026 Güz) ───────────
+// ── Eğitim oturumları ve yoklama (Gece Vardiyası Jam 2026) ───────────
 
 async function seedTrainings(users: Record<DemoKey, string>) {
-  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
   if ((await prisma.trainingSession.count({ where: { eventId: event.id } })) > 0) return;
 
   const hour = 60 * 60 * 1000;
@@ -445,11 +452,11 @@ async function seedTrainings(users: Record<DemoKey, string>) {
   };
   const now = Date.now();
   const sessions = [
-    { title: "Oyun motoruna giriş: Godot", start: at(-25, 10), hours: 3, status: "PRESENT" as const },
-    { title: "2D sanat ve sprite hazırlama", start: at(-18, 10), hours: 3, status: "LATE" as const },
-    { title: "Oyun tasarımı ve seviye kurgusu", start: at(-11, 10), hours: 3, status: "ABSENT" as const },
+    { title: "Godot ile ilk sahnen", start: at(-25, 10), hours: 3, status: "PRESENT" as const },
+    { title: "Piksel piksel: 2D karakter çizimi", start: at(-18, 10), hours: 3, status: "LATE" as const },
+    { title: "Oyuncuyu merakta bırakmak: seviye tasarımı", start: at(-11, 10), hours: 3, status: "ABSENT" as const },
     // QR yoklamayı denemek için şu an süren oturum
-    { title: "Ek atölye: oyunu yayına hazırlama", start: new Date(now - 30 * 60 * 1000), hours: 2, status: null },
+    { title: "Gece atölyesi: oyunu yayına hazırlama", start: new Date(now - 30 * 60 * 1000), hours: 2, status: null },
   ];
 
   for (const s of sessions) {
@@ -458,7 +465,7 @@ async function seedTrainings(users: Record<DemoKey, string>) {
       data: {
         eventId: event.id,
         title: s.title,
-        description: "Uygulamalı oturum; bilgisayarınızı getirin.",
+        description: "Dinlemekten çok yaptığımız bir oturum. Bilgisayarınızı ve şarj aletinizi unutmayın.",
         location: "Mühendislik Fakültesi, Lab 3",
         startsAt: s.start,
         endsAt,
@@ -510,7 +517,7 @@ async function seedPayoutsAndCreative(users: Record<DemoKey, string>) {
     });
   }
 
-  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
   if ((await prisma.rateCard.count({ where: { eventId: event.id } })) > 0) return;
 
   await prisma.rateCard.createMany({
@@ -557,32 +564,32 @@ async function seedPayoutsAndCreative(users: Record<DemoKey, string>) {
   const byKind = (kind: "CONCEPT" | "COLOR" | "SENTENCE") => types.find((t) => t.kind === kind)!.id;
   await prisma.creativeInput.createMany({
     data: [
-      { eventId: event.id, userId: users.participant, typeId: byKind("CONCEPT"), position: 1, value: "zaman döngüsü" },
-      { eventId: event.id, userId: users.participant, typeId: byKind("COLOR"), position: 1, value: "#FF8800" },
+      { eventId: event.id, userId: users.participant, typeId: byKind("CONCEPT"), position: 1, value: "uykusuz müze" },
+      { eventId: event.id, userId: users.participant, typeId: byKind("COLOR"), position: 1, value: "#38BDF8" },
       { eventId: event.id, userId: users.participant, typeId: byKind("SENTENCE"), position: 1, value: "Işıklar söndüğünde gölgeler konuşmaya başlar." },
     ],
   });
 }
 
-// ── Takımlar ve Game Jam (Game Jam 2026 Güz) ───────────────────
+// ── Takımlar ve Game Jam (Gece Vardiyası Jam 2026) ───────────────────
 
 const jamPeople = [
-  { n: 1, name: "Arda Yılmaz", category: "PROGRAMMER" },
-  { n: 2, name: "Zeynep Kaya", category: "PROGRAMMER" },
-  { n: 3, name: "Mert Demir", category: "PROGRAMMER" },
-  { n: 4, name: "Elif Şahin", category: "PROGRAMMER" },
-  { n: 5, name: "Can Öztürk", category: "PROGRAMMER" },
-  { n: 6, name: "Deniz Aydın", category: "PROGRAMMER" },
+  { n: 1, name: "Yağız Toprak", category: "PROGRAMMER" },
+  { n: 2, name: "Naz Erdem", category: "PROGRAMMER" },
+  { n: 3, name: "Umut Karaca", category: "PROGRAMMER" },
+  { n: 4, name: "Sude Yener", category: "PROGRAMMER" },
+  { n: 5, name: "Bora Güneş", category: "PROGRAMMER" },
+  { n: 6, name: "Ilgın Soylu", category: "PROGRAMMER" },
   // Devamı eşiğin altında: takımlara dağıtılmaz.
-  { n: 7, name: "Burak Arslan", category: "PROGRAMMER", lowAttendance: true },
-  { n: 8, name: "Selin Koç", category: "DESIGNER" },
-  { n: 9, name: "Ece Polat", category: "DESIGNER" },
-  { n: 10, name: "Kerem Çelik", category: "DESIGNER" },
-  { n: 11, name: "İrem Aksoy", category: "DESIGNER", lowAttendance: true },
+  { n: 7, name: "Emir Kılıç", category: "PROGRAMMER", lowAttendance: true },
+  { n: 8, name: "Melis Aydemir", category: "DESIGNER" },
+  { n: 9, name: "Derin Tan", category: "DESIGNER" },
+  { n: 10, name: "Alp Sezer", category: "DESIGNER" },
+  { n: 11, name: "Nehir Duman", category: "DESIGNER", lowAttendance: true },
 ] as const;
 
 async function seedTeamsAndJam(users: Record<DemoKey, string>) {
-  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
   if ((await prisma.team.count({ where: { eventId: event.id } })) > 0) return;
 
   const settings = { teamCount: 3, programmersPerTeam: 2, designersPerTeam: 1, maxTeamSize: 4 };
@@ -597,7 +604,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
   });
 
   const people: { userId: string; name: string; category: "PROGRAMMER" | "DESIGNER"; low: boolean; n: number; email: string }[] = [
-    { userId: users.participant, email: "katilimci@ogr.gamejam.local", name: "Demo Katılımcı", category: "PROGRAMMER", low: false, n: 0 },
+    { userId: users.participant, email: "katilimci@ogr.gamejam.local", name: "Kaan Ersoy", category: "PROGRAMMER", low: false, n: 0 },
   ];
   for (const p of jamPeople) {
     const email = `jam${p.n}@ogr.gamejam.local`;
@@ -655,7 +662,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
         departmentId: department.id,
         grade: 2 + (p.n % 3),
         gpa: 3.1,
-        motivation: "Takımla oyun geliştirmek istiyorum.",
+        motivation: "Bir oyunu baştan sona bitirmenin nasıl bir şey olduğunu görmek istiyorum.",
         transcriptFileId: file.id,
         decidedAt: days(-35),
         decidedById: users.organizer,
@@ -669,7 +676,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
   const run = await prisma.teamGenerationRun.create({
     data: { eventId: event.id, status: "APPLIED", settings, result: JSON.parse(JSON.stringify(result.teams)), createdById: users.organizer, appliedAt: new Date() },
   });
-  const names = ["Piksel Korsanları", "Bug Avcıları", "Kayıp Sprite"];
+  const names = ["Gece Kuşları", "Sıcak Çikolata", "Üçüncü Vardiya"];
   let demoTeamId = "";
   for (const [i, t] of result.teams.entries()) {
     const hasDemo = t.members.some((m) => m.userId === users.participant);
@@ -678,7 +685,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
         eventId: event.id,
         name: names[i] ?? t.name,
         runId: run.id,
-        githubUrl: hasDemo ? "https://github.com/ornek-takim/dongu-oyunu" : null,
+        githubUrl: hasDemo ? "https://github.com/ornek-takim/uykusuz-golge" : null,
         members: { create: t.members.map((m) => ({ eventId: event.id, userId: m.userId, category: m.category })) },
       },
     });
@@ -690,8 +697,8 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
   await prisma.teamTask.createMany({
     data: [
       { teamId: demoTeam.id, title: "Oyun fikrini netleştir", status: "DONE", assigneeId: users.participant, createdById: users.participant },
-      { teamId: demoTeam.id, title: "Karakter hareketi ve zıplama", status: "DOING", assigneeId: users.participant, createdById: users.participant },
-      { teamId: demoTeam.id, title: "Ana karakter sprite'ları", status: "DOING", assigneeId: mate, createdById: users.participant },
+      { teamId: demoTeam.id, title: "Bekçinin yürüyüşü ve gölge gecikmesi", status: "DOING", assigneeId: users.participant, createdById: users.participant },
+      { teamId: demoTeam.id, title: "Bekçi ve müze çizimleri", status: "DOING", assigneeId: mate, createdById: users.participant },
       { teamId: demoTeam.id, title: "Ses efektleri", status: "TODO", createdById: users.participant },
     ],
   });
@@ -699,8 +706,8 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
     data: {
       teamId: demoTeam.id,
       authorId: users.participant,
-      title: "1. gün: fikir belli oldu",
-      body: "Temayı zaman döngüsü üzerine kurduk. Oyuncu her öldüğünde bir önceki denemesinin gölgesiyle birlikte oynuyor.",
+      title: "İlk gece: bekçi ve gölgesi",
+      body: "Temadan yola çıkıp boş bir müzede nöbet tutan bekçiyi seçtik. Gölgesi iki saniye geriden geliyor ve bazı kapıları yalnızca o açabiliyor.",
     },
   });
   await prisma.supportTicket.create({
@@ -729,78 +736,26 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
   await prisma.jamTheme.create({
     data: {
       eventId: event.id,
-      title: "Döngüler",
-      description: "Tekrar eden bir şey oyununuzun merkezinde olsun: zaman, mevsim, hayat ya da bir hata.",
+      title: "Saat 03.00",
+      description: "Herkes uyurken olup biten bir şey oyununuzun merkezinde olsun.",
       revealAt: days(-1),
       notifiedAt: new Date(),
       updatedById: users.organizer,
     },
   });
   // Henüz açıklanmamış tema: organizatör dışında kimse göremez (kabul testi 11).
-  const upcoming = await prisma.event.findUniqueOrThrow({ where: { slug: "kamp-2027-bahar" } });
+  const upcoming = await prisma.event.findUniqueOrThrow({ where: { slug: "piksel-kampi-2027" } });
   await prisma.jamTheme.upsert({
     where: { eventId: upcoming.id },
     update: {},
-    create: { eventId: upcoming.id, title: "Sınırlar", description: "Gizli tema örneği.", revealAt: days(52), updatedById: users.organizer },
+    create: { eventId: upcoming.id, title: "Yarım kalan", description: "Gizli tema örneği.", revealAt: days(52), updatedById: users.organizer },
   });
 }
 
-// ── Oyun teslimleri (Game Jam 2026 Güz) ────────────────────────
-
-const DEMO_GAME_HTML = `<!doctype html>
-<html lang="tr">
-<head><meta charset="utf-8"><title>Gölge Döngüsü</title>
-<style>html,body{margin:0;height:100%;background:#0f172a;color:#e2e8f0;font-family:sans-serif}canvas{display:block;margin:auto}</style>
-</head>
-<body><canvas id="oyun" width="640" height="360"></canvas><script src="game.js"></script></body>
-</html>`;
-
-// Küçük örnek oyun: ok tuşlarıyla kare hareket eder, geçmiş denemelerin gölgesi peşinden gelir.
-const DEMO_GAME_JS = `const c = document.getElementById("oyun");
-const g = c.getContext("2d");
-const p = { x: 40, y: 300 }, keys = {}, trail = [];
-addEventListener("keydown", (e) => (keys[e.key] = true));
-addEventListener("keyup", (e) => (keys[e.key] = false));
-function frame() {
-  if (keys.ArrowLeft) p.x -= 3;
-  if (keys.ArrowRight) p.x += 3;
-  if (keys.ArrowUp) p.y -= 3;
-  if (keys.ArrowDown) p.y += 3;
-  p.x = (p.x + 640) % 640; p.y = Math.max(0, Math.min(340, p.y));
-  trail.push({ ...p }); if (trail.length > 120) trail.shift();
-  g.fillStyle = "#0f172a"; g.fillRect(0, 0, 640, 360);
-  trail.forEach((t, i) => { g.fillStyle = "rgba(148,163,184," + i / 240 + ")"; g.fillRect(t.x, t.y, 20, 20); });
-  g.fillStyle = "#f59e0b"; g.fillRect(p.x, p.y, 20, 20);
-  g.fillStyle = "#e2e8f0"; g.fillText("Ok tuşlarıyla hareket et — gölgen seni takip ediyor", 12, 20);
-  requestAnimationFrame(frame);
-}
-frame();`;
-
-// Yayındaki örnek oyun: ekranda beliren hatalara (kırmızı kareler) süre bitmeden tıklanır.
-const BUG_GAME_JS = `const c = document.getElementById("oyun");
-const g = c.getContext("2d");
-let score = 0, left = 0, played = false, bug = null, last = performance.now();
-const spawn = () => (bug = { x: 20 + Math.random() * 580, y: 50 + Math.random() * 280, vx: (1 + score / 5) * (Math.random() < 0.5 ? -1 : 1) });
-c.addEventListener("pointerdown", (e) => {
-  const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (left <= 0) { score = 0; left = 30; played = true; spawn(); return; }
-  if (Math.abs(x - bug.x - 12) < 22 && Math.abs(y - bug.y - 12) < 22) { score++; spawn(); }
-});
-function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.1); last = now;
-  if (left > 0) { left -= dt; bug.x += bug.vx; if (bug.x < 0 || bug.x > 616) bug.vx *= -1; }
-  g.fillStyle = "#0f172a"; g.fillRect(0, 0, 640, 360);
-  g.fillStyle = "#e2e8f0"; g.font = "16px sans-serif";
-  g.fillText("Yakalanan hata: " + score + "   Süre: " + Math.max(0, Math.ceil(left)), 12, 26);
-  if (left > 0) { g.fillStyle = "#ef4444"; g.fillRect(bug.x, bug.y, 24, 24); }
-  else g.fillText(played ? "Süre bitti. Yeniden başlamak için tıkla." : "Kırmızı hataları yakala. Başlamak için tıkla.", 170, 180);
-  requestAnimationFrame(frame);
-}
-spawn();
-requestAnimationFrame(frame);`;
+// ── Oyun teslimleri (Gece Vardiyası Jam 2026) ────────────────────────
 
 async function seedGames(users: Record<DemoKey, string>) {
-  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
   if ((await prisma.game.count({ where: { eventId: event.id } })) > 0) return;
   const teams = await prisma.team.findMany({ where: { eventId: event.id }, include: { members: true }, orderBy: { createdAt: "asc" } });
   const demoTeam = teams.find((t) => t.members.some((m) => m.userId === users.participant));
@@ -812,13 +767,13 @@ async function seedGames(users: Record<DemoKey, string>) {
     data: {
       eventId: event.id,
       teamId: demoTeam.id,
-      slug: "golge-dongusu",
-      title: "Gölge Döngüsü",
-      description: "Her denemende bir önceki denemenin gölgesiyle birlikte oynadığın bir bulmaca-platform oyunu.",
-      genre: "Bulmaca / platform",
+      slug: "uykusuz-golge",
+      title: "Uykusuz Gölge",
+      description: "Gece bekçisiyle gölgesinin iki saniye arayla dolaştığı, kapıları birlikte açtıkları bir müze bulmacası.",
+      genre: "Bulmaca",
       engine: "Saf JavaScript (canvas)",
       technologies: "HTML5, Canvas API",
-      howToPlay: "Ok tuşlarıyla hareket et. Gölgen 2 saniye önceki konumunu izler.",
+      howToPlay: "Ok tuşlarıyla yürü. Gölgen iki saniye önce durduğun yerden geçer.",
       githubUrl: demoTeam.githubUrl,
       credits: {
         create: demoTeam.members.map((m) => ({ userId: m.userId, role: m.userId === users.participant ? "Oynanış programlama" : m.category === "DESIGNER" ? "Görsel tasarım" : "Seviye tasarımı" })),
@@ -827,8 +782,8 @@ async function seedGames(users: Record<DemoKey, string>) {
   });
   try {
     for (const [i, note] of ["İlk oynanabilir sürüm", "Gölge efekti eklendi"].entries()) {
-      const js = i === 0 ? DEMO_GAME_JS.replace("trail.forEach", "[].forEach") : DEMO_GAME_JS;
-      const zip = zipSync({ "index.html": strToU8(DEMO_GAME_HTML), "game.js": strToU8(js) });
+      const js = i === 0 ? SHADOW_GAME_JS.replace("trail.forEach", "[].forEach") : SHADOW_GAME_JS;
+      const zip = zipSync({ "index.html": strToU8(gameHtml(game.title)), "game.js": strToU8(js) });
       const extracted = await extractHtml5Game(zip);
       await prisma.gameVersion.create({
         data: { gameId: game.id, number: i + 1, kind: "HTML5", note, createdById: users.participant, ...extracted },
@@ -843,23 +798,23 @@ async function seedGames(users: Record<DemoKey, string>) {
     data: {
       eventId: event.id,
       teamId: others[0].id,
-      slug: "bug-avi",
-      title: "Bug Avı",
-      description: "Kodun içinde saklanan hataları zamana karşı yakaladığın hızlı bir arcade oyunu.",
-      genre: "Arcade",
+      slug: "ates-bocegi-nobeti",
+      title: "Ateş Böceği Nöbeti",
+      description: "Gece yarısı kavanozdan kaçan ateş böceklerini gün doğmadan topladığın, otuz saniyelik bir nöbet.",
+      genre: "Refleks",
       engine: "Saf JavaScript (canvas)",
       technologies: "HTML5, Canvas API",
-      howToPlay: "Fareyle hataların üzerine tıkla; her döngüde hız artar.",
+      howToPlay: "Işığı gördüğün yere tıkla. Yakaladıkça böcekler hızlanır; telefonda dokunarak da oynanır.",
     },
   });
   const versionBase = { gameId: published.id, number: 1, note: "Jam sürümü", createdById: others[0].members[0].userId };
   let final: { id: string };
   try {
-    const extracted = await extractHtml5Game(zipSync({ "index.html": strToU8(DEMO_GAME_HTML), "game.js": strToU8(BUG_GAME_JS) }));
+    const extracted = await extractHtml5Game(zipSync({ "index.html": strToU8(gameHtml(published.title)), "game.js": strToU8(FIREFLY_GAME_JS) }));
     final = await prisma.gameVersion.create({ data: { ...versionBase, kind: "HTML5", ...extracted } });
   } catch (err) {
     console.warn("Yayındaki HTML5 oyun yüklenemedi, bağlantı türüyle eklendi:", (err as Error).message);
-    final = await prisma.gameVersion.create({ data: { ...versionBase, kind: "LINK", linkUrl: "https://example.com/bug-avi" } });
+    final = await prisma.gameVersion.create({ data: { ...versionBase, kind: "LINK", linkUrl: "https://example.com/ates-bocegi-nobeti" } });
   }
   await prisma.game.update({
     where: { id: published.id },
@@ -868,10 +823,10 @@ async function seedGames(users: Record<DemoKey, string>) {
   // Üçüncü takım henüz teslim etmedi (organizatör panelinde "teslim yok" görünür).
 }
 
-// ── Jüri, ödüller ve halk oyları (Game Jam 2026 Güz) ───────────
+// ── Jüri, ödüller ve halk oyları (Gece Vardiyası Jam 2026) ───────────
 
 async function seedJury(users: Record<DemoKey, string>) {
-  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const event = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
   if ((await prisma.juryCriterion.count({ where: { eventId: event.id } })) > 0) return;
 
   const criteria = [
@@ -896,7 +851,7 @@ async function seedJury(users: Record<DemoKey, string>) {
   const finalized = games.find((g) => g.status !== "DRAFT");
   if (finalized) {
     const evaluation = await prisma.juryEvaluation.create({
-      data: { eventId: event.id, gameId: finalized.id, juryUserId: users.jury, comment: "Kontroller akıcı, tema yorumu yaratıcı. Ses efektleri eklenirse çok daha iyi olur." },
+      data: { eventId: event.id, gameId: finalized.id, juryUserId: users.jury, comment: "Karanlık ve ışık çok iyi kullanılmış, tema hemen anlaşılıyor. Kavanoz doldukça çalan bir ses eklenirse nöbet daha da canlanır." },
     });
     const scores = [8, 7, 6, 8, 9];
     await prisma.juryScore.createMany({ data: created.map((c, i) => ({ evaluationId: evaluation.id, criterionId: c.id, score: scores[i] })) });
@@ -922,7 +877,7 @@ async function seedJury(users: Record<DemoKey, string>) {
 // ── Duyurular, bildirimler, arşiv ve belgeler ──────────────────
 
 async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
-  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
   if ((await prisma.announcement.count({ where: { eventId: jam.id } })) > 0) return;
 
   // Yayınlanmış duyuru ve bildirimleri; bir de ileri tarihe planlanmış duyuru.
@@ -930,8 +885,8 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
   await prisma.announcement.create({
     data: {
       eventId: jam.id,
-      title: "Game Jam başladı!",
-      body: "Tema açıklandı. Takım çalışma alanınızdan görev panosunu kullanmayı ve devlog yazmayı unutmayın.",
+      title: "Vardiya başladı!",
+      body: "Tema çalışma alanınızda. Görevleri panoya dağıtın, her gecenin sonunda devlog'a birkaç satır bırakın.",
       audience: [],
       publishAt: days(-1),
       publishedAt: days(-1),
@@ -943,17 +898,17 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
     data: [...new Set(members.map((m) => m.userId))].map((userId) => ({
       userId,
       eventId: jam.id,
-      title: "Game Jam başladı!",
-      body: "Tema açıklandı. Takım çalışma alanınızdan görev panosunu kullanmayı ve devlog yazmayı unutmayın.",
-      link: "/etkinlik/jam-2026-guz/jam",
+      title: "Vardiya başladı!",
+      body: "Tema çalışma alanınızda. Görevleri panoya dağıtın, her gecenin sonunda devlog'a birkaç satır bırakın.",
+      link: "/etkinlik/gece-vardiyasi-2026/jam",
       createdAt: days(-1),
     })),
   });
   await prisma.announcement.create({
     data: {
       eventId: jam.id,
-      title: "Jüri sunumları",
-      body: "Teslimden sonra her takım 3 dakikalık bir sunum yapacak.",
+      title: "Üç dakikada oyununu anlat",
+      body: "Teslimden sonra her takım oyununu jüriye üç dakikada gösterecek. Sunum sırası çalışma alanında duyurulur.",
       audience: ["PARTICIPANT", "JURY"],
       sendEmail: true,
       publishAt: days(1),
@@ -961,17 +916,17 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
     },
   });
 
-  // Arşivlenmiş etkinlik (Game Jam 2025): tema, eğitim, takımlar, yayınlanmış oyun, ödül.
-  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
+  // Arşivlenmiş etkinlik (İlk Kıvılcım Jam 2025): tema, eğitim, takımlar, yayınlanmış oyun, ödül.
+  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "ilk-kivilcim-2025" } });
   if ((await prisma.team.count({ where: { eventId: past.id } })) === 0) {
     const competition = await prisma.eventPhase.findUniqueOrThrow({ where: { eventId_type: { eventId: past.id, type: "COMPETITION" } } });
     await prisma.jamTheme.create({
-      data: { eventId: past.id, title: "Tek tuş", description: "Oyun yalnızca tek bir tuşla oynanmalı.", revealAt: competition.startsAt, notifiedAt: competition.startsAt, updatedById: users.organizer },
+      data: { eventId: past.id, title: "Tek ışık", description: "Ekranda yalnızca bir ışık kaynağı olabilir; oyun onun etrafında dönmeli.", revealAt: competition.startsAt, notifiedAt: competition.startsAt, updatedById: users.organizer },
     });
     await prisma.trainingSession.create({
       data: {
         eventId: past.id,
-        title: "Unity ile hızlı prototipleme",
+        title: "Kâğıttan ekrana: bir günde prototip",
         startsAt: days(-365),
         endsAt: new Date(days(-365).getTime() + 3 * 60 * 60 * 1000),
         plannedMinutes: 180,
@@ -989,7 +944,7 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
     const teamA = await prisma.team.create({
       data: {
         eventId: past.id,
-        name: "Tek Tık Stüdyo",
+        name: "Kıyı Ekibi",
         members: {
           create: [
             { eventId: past.id, userId: users.participant, category: "PROGRAMMER" },
@@ -1000,23 +955,31 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
     });
     if (pastPeople[1]) {
       await prisma.team.create({
-        data: { eventId: past.id, name: "Yavaş Çekim", members: { create: [{ eventId: past.id, userId: pastPeople[1].id, category: "PROGRAMMER" }] } },
+        data: { eventId: past.id, name: "Kum Saati", members: { create: [{ eventId: past.id, userId: pastPeople[1].id, category: "PROGRAMMER" }] } },
       });
     }
     const game = await prisma.game.create({
       data: {
         eventId: past.id,
         teamId: teamA.id,
-        slug: "tek-tik-kahraman",
-        title: "Tek Tık Kahraman",
-        description: "Yalnızca boşluk tuşuyla oynanan, ritim tabanlı bir macera oyunu.",
-        genre: "Ritim",
-        engine: "Unity",
+        slug: "fener-bekcisi",
+        title: "Fener Bekçisi",
+        description: "Denizi tarayan ışık tam geminin üstündeyken boşluğa basıp kayalara çarpmasını önlediğin bir zamanlama oyunu.",
+        genre: "Zamanlama",
+        engine: "Saf JavaScript (canvas)",
+        technologies: "HTML5, Canvas API",
+        howToPlay: "Işık geminin üstüne geldiğinde boşluk tuşuna bas ya da ekrana dokun. Üç gemi kayalara çarparsa fener söner.",
       },
     });
-    const version = await prisma.gameVersion.create({
-      data: { gameId: game.id, number: 1, kind: "LINK", linkUrl: "https://example.com/tek-tik-kahraman", note: "Jam sürümü", createdById: users.participant, createdAt: competition.endsAt },
-    });
+    const pastVersion = { gameId: game.id, number: 1, note: "Jam sürümü", createdById: users.participant, createdAt: competition.endsAt };
+    let version: { id: string };
+    try {
+      const extracted = await extractHtml5Game(zipSync({ "index.html": strToU8(gameHtml(game.title)), "game.js": strToU8(LIGHTHOUSE_GAME_JS) }));
+      version = await prisma.gameVersion.create({ data: { ...pastVersion, kind: "HTML5", ...extracted } });
+    } catch (err) {
+      console.warn("Arşivdeki HTML5 oyun yüklenemedi, bağlantı türüyle eklendi:", (err as Error).message);
+      version = await prisma.gameVersion.create({ data: { ...pastVersion, kind: "LINK", linkUrl: "https://example.com/fener-bekcisi" } });
+    }
     await prisma.game.update({
       where: { id: game.id },
       data: { status: "PUBLISHED", finalVersionId: version.id, finalizedAt: competition.endsAt, publishedAt: competition.endsAt, publishedById: users.organizer },
@@ -1051,35 +1014,25 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
 
 // ── Galeri (örnek fotoğraflar sharp ile üretilir) ──────────────
 
-async function demoPhoto(title: string, color: string): Promise<Buffer> {
-  const sharp = (await import("sharp")).default;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800">
-    <rect width="100%" height="100%" fill="${color}"/>
-    <circle cx="950" cy="200" r="140" fill="rgba(255,255,255,0.15)"/>
-    <text x="60" y="700" font-family="sans-serif" font-size="72" font-weight="bold" fill="#fff">${title}</text>
-  </svg>`;
-  return sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toBuffer();
-}
-
 async function seedGallery(users: Record<DemoKey, string>) {
-  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
   if ((await prisma.mediaPost.count({ where: { eventId: jam.id } })) > 0) return;
   // Depolama çalışmıyorsa fotoğraflar eklenemez ama albüm kalır; tekrar çalıştırmada yeniden oluşturulmaz.
   const album = await prisma.mediaAlbum.upsert({
-    where: { eventId_name: { eventId: jam.id, name: "Jam 1. gün" } },
+    where: { eventId_name: { eventId: jam.id, name: "İlk vardiya" } },
     update: {},
-    create: { eventId: jam.id, name: "Jam 1. gün" },
+    create: { eventId: jam.id, name: "İlk vardiya" },
   });
 
   const items = [
-    { eventId: jam.id, title: "Açılış konuşması", color: "#0F766E", visibility: "PUBLIC" as const, author: users.organizer },
-    { eventId: jam.id, title: "Takımlar iş başında", color: "#7C3AED", visibility: "PUBLIC" as const, author: users.participant },
-    { eventId: jam.id, title: "Gece kodlaması", color: "#1E293B", visibility: "EVENT" as const, author: users.participant },
+    { eventId: jam.id, title: "Stüdyonun kapıları açıldı", color: "#0F766E", visibility: "PUBLIC" as const, author: users.organizer },
+    { eventId: jam.id, title: "Ekranlar hâlâ açık", color: "#7C3AED", visibility: "PUBLIC" as const, author: users.participant },
+    { eventId: jam.id, title: "Kahve molası", color: "#1E293B", visibility: "EVENT" as const, author: users.participant },
   ];
-  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
+  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "ilk-kivilcim-2025" } });
   const created: { id: string }[] = [];
   try {
-    for (const item of [...items, { eventId: past.id, title: "Ödül töreni 2025", color: "#1D4ED8", visibility: "PUBLIC" as const, author: users.organizer }]) {
+    for (const item of [...items, { eventId: past.id, title: "İlk kupa sahibini buldu", color: "#1D4ED8", visibility: "PUBLIC" as const, author: users.organizer }]) {
       const bytes = await demoPhoto(item.title, item.color);
       const key = `image/demo/${createHash("sha256").update(item.title).digest("hex").slice(0, 16)}-${Date.now()}.jpg`;
       await putObject("PRIVATE", key, bytes, "image/jpeg");
@@ -1099,7 +1052,7 @@ async function seedGallery(users: Record<DemoKey, string>) {
 
   const [opening, teams] = created;
   await prisma.mediaLike.createMany({ data: [{ postId: opening.id, userId: users.participant }, { postId: teams.id, userId: users.organizer }] });
-  await prisma.mediaComment.create({ data: { postId: teams.id, authorId: users.instructor, body: "Harika bir enerji var!" } });
+  await prisma.mediaComment.create({ data: { postId: teams.id, authorId: users.instructor, body: "Saat üç buçuk ve kimse uyumuyor, tebrikler!" } });
   await prisma.mediaTag.create({ data: { postId: teams.id, userId: users.participant, createdById: users.participant } });
   // Moderasyon kuyruğunda bekleyen bir bildirim.
   await prisma.mediaReport.create({ data: { postId: teams.id, reporterId: users.assistant, reason: "Arka planda bir katılımcının ekranındaki kişisel bilgi okunuyor." } });
@@ -1111,8 +1064,8 @@ async function seedGallery(users: Record<DemoKey, string>) {
  * Tekrar çalıştırıldığında kayıtları çoğaltmaz.
  */
 async function seedBudget(users: Record<DemoKey, string>) {
-  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
-  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
+  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
+  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "ilk-kivilcim-2025" } });
   const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
   // Sponsorlar: ilki nakdi, ikincisi ayni katkı.
@@ -1197,7 +1150,7 @@ async function seedBudget(users: Record<DemoKey, string>) {
 
 /** Çalışma alanları: iki laboratuvar; takımlar dengeli dağıtılır, sonuncusu atanmamış bırakılır (demo için). */
 async function seedWorkspaces() {
-  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
+  const jam = await prisma.event.findUniqueOrThrow({ where: { slug: "gece-vardiyasi-2026" } });
   const labs = [
     { name: "Bilgisayar Lab 1", location: "Mühendislik Fakültesi B blok, zemin kat", capacity: 8, notes: "Projeksiyon ve uzatma kabloları var." },
     { name: "Bilgisayar Lab 2", location: "Mühendislik Fakültesi B blok, 1. kat", capacity: 6, notes: "" },

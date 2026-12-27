@@ -424,9 +424,9 @@ Hepsinin şifresi `GameJam-Demo-2027`. Canlı ortamda bu şifre `DEMO_PASSWORD` 
 
 | Etkinlik | Adres | Durum |
 | --- | --- | --- |
-| Oyun Geliştirme Kampı 2027 Bahar | `/etkinlik/kamp-2027-bahar` | Başvurusu açık |
-| Game Jam 2026 Güz | `/etkinlik/jam-2026-guz` | Eğitim ve yarışma aşamasında: takımlar, teslimler, jüri |
-| Game Jam 2025 | `/arsiv/jam-2025` | Tamamlanmış ve arşivlenmiş: sonuçlar, galeri, sertifikalar |
+| Piksel Kampı 2027 | `/etkinlik/piksel-kampi-2027` | Başvurusu açık |
+| Gece Vardiyası Jam 2026 | `/etkinlik/gece-vardiyasi-2026` | Eğitim ve yarışma aşamasında: takımlar, teslimler, jüri |
+| İlk Kıvılcım Jam 2025 | `/arsiv/ilk-kivilcim-2025` | Tamamlanmış ve arşivlenmiş: sonuçlar, galeri, sertifikalar |
 
 ## Komutlar
 

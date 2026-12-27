@@ -162,7 +162,7 @@ describe("oyun dosyası bağlantısı", () => {
 });
 
 describe("oyun formu", () => {
-  const valid = { title: "Gölge Döngüsü", description: "Gölgenle birlikte oynadığın bir bulmaca oyunu." };
+  const valid = { title: "Uykusuz Gölge", description: "Gölgenle birlikte oynadığın bir bulmaca oyunu." };
 
   it("zorunlu alanları ve adres biçimlerini kontrol eder", () => {
     expect(gameSchema.safeParse(valid).success).toBe(true);

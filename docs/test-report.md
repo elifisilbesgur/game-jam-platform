@@ -60,11 +60,11 @@ HTTP yük testi: 10 eş zamanlı kullanıcı, 20.1 sn, 804 istek, 40.1 istek/sn,
 | Sayfa | İstek | Hata | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|
 | Stüdyo (ana sayfa) (`/`) | 102 | 0 | 376 ms | 453 ms | 526 ms |
-| Etkinlik sayfası (`/etkinlik/jam-2026-guz`) | 100 | 0 | 258 ms | 323 ms | 427 ms |
-| Eğitim programı (`/etkinlik/jam-2026-guz/program`) | 100 | 0 | 244 ms | 300 ms | 331 ms |
-| Galeri (`/etkinlik/jam-2026-guz/galeri`) | 101 | 0 | 236 ms | 332 ms | 396 ms |
+| Etkinlik sayfası (`/etkinlik/gece-vardiyasi-2026`) | 100 | 0 | 258 ms | 323 ms | 427 ms |
+| Eğitim programı (`/etkinlik/gece-vardiyasi-2026/program`) | 100 | 0 | 244 ms | 300 ms | 331 ms |
+| Galeri (`/etkinlik/gece-vardiyasi-2026/galeri`) | 101 | 0 | 236 ms | 332 ms | 396 ms |
 | Arşiv (`/arsiv`) | 100 | 0 | 322 ms | 435 ms | 531 ms |
-| Arşiv detayı (`/arsiv/jam-2025`) | 100 | 0 | 263 ms | 344 ms | 374 ms |
+| Arşiv detayı (`/arsiv/ilk-kivilcim-2025`) | 100 | 0 | 263 ms | 344 ms | 374 ms |
 | Giriş (`/giris`) | 100 | 0 | 210 ms | 300 ms | 327 ms |
 | Sağlık kontrolü (`/api/health`) | 101 | 0 | 46 ms | 83 ms | 158 ms |
 
