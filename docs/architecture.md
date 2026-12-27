@@ -18,7 +18,7 @@ flowchart LR
   M --> DB[(PostgreSQL<br/>kısıtlar, tetikleyiciler)]
   M --> S3[(S3 depo<br/>genel / özel / oyun kovaları)]
   M --> Q[EmailMessage kuyruğu]
-  C[Zamanlayıcı] -->|Bearer CRON_SECRET| J[/api/cron/jobs/]
+  C[Zamanlayıcı] -->|Bearer kimlik| J[/api/cron/jobs/]
   J --> Q --> SMTP[SMTP]
   J --> M
   M -. tarama .-> AV[ClamAV]

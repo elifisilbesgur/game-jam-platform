@@ -87,7 +87,7 @@ Ortam: üretim derlemesi, `http://localhost:3000`, örnek veriyle.
 | `GET /api/etkinlik/gece-vardiyasi-2026/hakedisler/{id}` | 401 `UNAUTHORIZED` | ✔ |
 | `GET /api/etkinlik/gece-vardiyasi-2026/tema` | 401 `UNAUTHORIZED` | ✔ |
 | `GET /api/dosyalar/{id}` (var olmayan ya da yetkisiz) | 404 `NOT_FOUND` | ✔ (varlık sızmaz) |
-| `POST /api/cron/jobs` (anahtarsız) | 503, `CRON_SECRET` tanımlı değilken kapalı | ✔ |
+| `POST /api/cron/jobs` (anahtarsız) | 401 `UNAUTHORIZED` (1.6.1 öncesinde `CRON_SECRET` yokken 503) | ✔ |
 | `GET /oyun-dosyasi/...` (uygulamanın kendi adresinden) | 404 | ✔ (oyunlar yalnızca ayrı kökende) |
 
 Oturumlu senaryolar (başka öğrencinin transkripti, başka eğitmenin hakedişi, başka etkinliğin yönetimi,

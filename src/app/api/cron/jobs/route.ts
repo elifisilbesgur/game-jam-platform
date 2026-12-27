@@ -1,5 +1,6 @@
 // Zamanlanmış işler. Canlı ortamda bir zamanlayıcı (ör. her 5 dakikada) bu adrese istek atar:
 //   Authorization: Bearer <CRON_SECRET>
+// ya da GitHub'daki "Zamanlanmış işler" akışının imzalı kimliği (lib/auth/github-actions.ts).
 // - Süresi geçmiş hız sınırı sayaçlarını temizler.
 // - Saklama süresi dolan kişisel veriyi siler (transkript, iletişim, eski e-postalar; docs/data-retention.md).
 // - E-posta kuyruğundaki bekleyen ve başarısız e-postaları gönderir.
@@ -10,6 +11,7 @@
 
 import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/app-url";
+import { isScheduledWorkflowToken } from "@/lib/auth/github-actions";
 import { sendQueuedEmails } from "@/lib/mail/queue";
 import { pruneRateLimitHits } from "@/lib/rate-limit";
 import { smtpMailer } from "@/lib/mail/smtp";
@@ -22,12 +24,16 @@ import { sendReminders } from "@/modules/notify/reminders";
 import { publishDueAnnouncements } from "@/modules/notify/service";
 import { purgeExpiredData } from "@/modules/retention/service";
 
-export async function POST(request: Request) {
+async function isAuthorized(request: Request): Promise<boolean> {
+  const token = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!token) return false;
   const secret = process.env.CRON_SECRET;
-  if (!secret) {
-    return NextResponse.json({ error: { code: "DISABLED", message: "CRON_SECRET tanımlı değil." } }, { status: 503 });
-  }
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (secret && token === secret) return true;
+  return isScheduledWorkflowToken(token, appUrl());
+}
+
+export async function POST(request: Request) {
+  if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Yetkisiz." } }, { status: 401 });
   }
   const invitations = await expireInvitations(appUrl());
