@@ -31,4 +31,12 @@ describe("ortam değişkenleri", () => {
     expect(() => parseEnv({ ...valid, SMTP_PORT: "abc" })).toThrow(/SMTP_PORT/);
     expect(() => parseEnv({ ...valid, APP_URL: "localhost" })).toThrow(/APP_URL/);
   });
+
+  it("boşluklarla yapıştırılan Google uygulama şifresini düzeltir, diğer şifrelere dokunmaz", () => {
+    const pass = (value: string) => parseEnv({ ...valid, SMTP_PASS: value }).SMTP_PASS;
+    expect(pass("abcd\u00a0efgh\u00a0ijkl\u00a0mnop\n")).toBe("abcdefghijklmnop");
+    expect(pass("abcd efgh ijkl mnop")).toBe("abcdefghijklmnop");
+    expect(pass(" iki kelime ")).toBe("iki kelime");
+    expect(parseEnv(valid).SMTP_PASS).toBeUndefined();
+  });
 });

@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+/**
+ * Google uygulama şifresini dörtlü gruplar hâlinde, kırılmaz boşluklarla gösterir; böyle yapıştırılınca giriş
+ * reddedilir. 16 harflik şifrede bütün boşluklar, diğerlerinde yalnızca baştaki ve sondaki boşluklar atılır.
+ */
+export function cleanSmtpPassword(value: string): string {
+  const compact = value.replace(/\s/g, "");
+  return /^[a-z]{16}$/i.test(compact) ? compact : value.trim();
+}
+
 // Uygulamanın ihtiyaç duyduğu tüm ortam değişkenleri ve kuralları.
 // Yeni bir değişken eklendiğinde hem burası hem .env.example güncellenir.
 export const envSchema = z.object({
@@ -15,8 +24,8 @@ export const envSchema = z.object({
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive(),
   /** Canlı ortamdaki SMTP sunucusu kimlik doğrulaması ister; yerelde Mailpit istemez. */
-  SMTP_USER: z.string().optional(),
-  SMTP_PASS: z.string().optional(),
+  SMTP_USER: z.string().trim().optional(),
+  SMTP_PASS: z.string().transform(cleanSmtpPassword).optional(),
   MAIL_FROM: z.string().min(1),
   GITHUB_TOKEN: z.string().optional(),
   /** Zamanlanmış işleri (e-posta kuyruğu, süresi dolan davetler) tetikleyen gizli anahtar. */
