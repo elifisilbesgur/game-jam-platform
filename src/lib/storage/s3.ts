@@ -5,6 +5,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -74,16 +75,22 @@ export async function getObject(bucket: FileBucket, key: string): Promise<Uint8A
   }
 }
 
+/** Verilen ön ekle başlayan dosyalar (tek seferde en fazla 1000). */
+export async function listObjects(bucket: FileBucket, prefix: string): Promise<{ key: string; modifiedAt: Date }[]> {
+  const result = await s3().send(new ListObjectsV2Command({ Bucket: bucketName(bucket), Prefix: prefix }));
+  return (result.Contents ?? []).flatMap((o) => (o.Key && o.LastModified ? [{ key: o.Key, modifiedAt: o.LastModified }] : []));
+}
+
 /** Oyun kovasına dosya yazar (HTML5 oyunun açılmış dosyaları). */
 export async function putGameObject(key: string, body: Uint8Array, contentType: string) {
   await s3().send(new PutObjectCommand({ Bucket: config().games, Key: key, Body: body, ContentType: contentType }));
 }
 
-/** Oyun kovasından dosya okur; yoksa null. */
-export async function getGameObject(key: string): Promise<Uint8Array | null> {
+/** Oyun kovasından dosyayı akış olarak okur; yoksa null. Akış, Vercel'in 4,5 MB'lık yanıt sınırına takılmaz. */
+export async function getGameObject(key: string): Promise<ReadableStream | null> {
   try {
     const result = await s3().send(new GetObjectCommand({ Bucket: config().games, Key: key }));
-    return result.Body ? await result.Body.transformToByteArray() : null;
+    return result.Body ? result.Body.transformToWebStream() : null;
   } catch (err) {
     const name = (err as { name?: string } | null)?.name;
     if (name === "NoSuchKey" || name === "NotFound") return null;

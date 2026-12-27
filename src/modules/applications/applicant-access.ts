@@ -120,6 +120,11 @@ export async function findApplicantSession(eventId: string, token: string): Prom
   return record.email;
 }
 
+export async function hasLiveApplicantSession(token: string): Promise<boolean> {
+  const record = await prisma.applicantToken.findUnique({ where: { tokenHash: hashToken(token) } });
+  return record?.type === "SESSION" && record.expiresAt > new Date();
+}
+
 export async function endApplicantSession(token: string): Promise<void> {
   await prisma.applicantToken.deleteMany({ where: { tokenHash: hashToken(token), type: "SESSION" } });
 }

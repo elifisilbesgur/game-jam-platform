@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireEventPermission } from "@/lib/authz/server";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
+import { restorePartedFiles } from "@/lib/storage/parts";
 import { commentSchema, reportSchema, uploadSchema } from "@/modules/gallery/rules";
 import { processThumbnails } from "@/modules/gallery/jobs";
 import { addComment, addTag, createPost, removeTag, reportPost, toggleLike } from "@/modules/gallery/service";
@@ -21,6 +22,7 @@ async function run(work: () => Promise<string>): Promise<FormState> {
 export async function uploadAction(eventId: string, _p: FormState, formData: FormData): Promise<FormState> {
   return run(async () => {
     const actor = await requireEventPermission(eventId, "gallery.post");
+    await restorePartedFiles(formData);
     await createPost(actor, parseForm(uploadSchema, formData), formData.get("file"));
     // Küçük görsel hemen üretilmeye çalışılır; olmazsa zamanlanmış iş üretir.
     await processThumbnails(5).catch(() => 0);

@@ -1,4 +1,5 @@
-// Büyük dosya yükleme: proxy ve server action sınırları gerçek istekle denenir, yüzde ekranda izlenir.
+// Büyük dosya yükleme: dosya parça parça gider ve sunucuda birleşir, yüzde ekranda izlenir.
+// Hiçbir istek Vercel'in 4,5 MB'lık sınırını aşmamalıdır.
 
 import { expect, test } from "@playwright/test";
 import { ACCOUNTS, EVENTS, login } from "./helpers";
@@ -18,6 +19,11 @@ test("24 MB'lık video yüklenirken yüzde ilerler ve paylaşım kaydedilir", as
   await page.locator('input[name="file"]').setInputFiles(mp4(24));
   await page.locator('input[name="caption"]').fill(caption);
 
+  const sizes: number[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") void r.headerValue("content-length").then((n) => sizes.push(Number(n)), () => undefined);
+  });
+
   // Yavaş bağlantı (yaklaşık 8 MB/sn): çubuğun ara değerleri görülebilsin.
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");
@@ -35,6 +41,9 @@ test("24 MB'lık video yüklenirken yüzde ilerler ve paylaşım kaydedilir", as
   await expect(page.getByText("Paylaşıldı.")).toBeVisible({ timeout: 20_000 });
   await expect(bar).toHaveCount(0);
   await expect(page.getByText(caption)).toBeVisible();
+  // 24 MB yedi parça eder; ayrıca başlatma ve form isteği vardır.
+  expect(sizes.filter((n) => n > 1_000_000)).toHaveLength(7);
+  expect(Math.max(...sizes)).toBeLessThan(4_500_000);
 });
 
 test("sınırı aşan dosya gönderilmeden anlaşılır mesajla reddedilir", async ({ page }) => {

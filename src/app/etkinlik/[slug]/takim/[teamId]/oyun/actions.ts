@@ -5,6 +5,7 @@ import type { EventActor } from "@/lib/authz/permissions";
 import { requireEventPermission } from "@/lib/authz/server";
 import { prisma } from "@/lib/db";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
+import { restorePartedFiles } from "@/lib/storage/parts";
 import { finalizeSchema, gameSchema, linkVersionSchema, parseCredits, versionNoteSchema } from "@/modules/games/rules";
 import { addHtml5Version, addLinkVersion, finalizeGame, saveGame } from "@/modules/games/service";
 
@@ -23,6 +24,7 @@ async function run(eventId: string, work: (actor: EventActor) => Promise<string>
 
 export async function saveGameAction(eventId: string, teamId: string, _p: FormState, formData: FormData): Promise<FormState> {
   return run(eventId, async (actor) => {
+    await restorePartedFiles(formData);
     const members = await prisma.teamMember.findMany({ where: { teamId }, select: { userId: true } });
     const credits = parseCredits((name) => {
       const v = formData.get(name);
@@ -40,6 +42,7 @@ export async function saveGameAction(eventId: string, teamId: string, _p: FormSt
 
 export async function uploadHtml5Action(eventId: string, teamId: string, _p: FormState, formData: FormData): Promise<FormState> {
   return run(eventId, async (actor) => {
+    await restorePartedFiles(formData);
     const { note } = parseForm(versionNoteSchema, formData);
     const version = await addHtml5Version(actor, teamId, formData.get("zip"), note);
     return `Sürüm ${version.number} yüklendi (${version.fileCount} dosya).`;

@@ -8,6 +8,7 @@ import type { EventActor } from "@/lib/authz/permissions";
 import { requireEventPermission } from "@/lib/authz/server";
 import { ValidationError } from "@/lib/errors";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
+import { restorePartedFiles } from "@/lib/storage/parts";
 import {
   assignmentSchema,
   budgetItemSchema,
@@ -49,6 +50,7 @@ export async function removeBudgetItemAction(eventId: string, itemId: string) {
 
 export async function updateSponsorFinanceAction(eventId: string, sponsorId: string, _p: FormState, formData: FormData) {
   return run(eventId, async (actor) => {
+    await restorePartedFiles(formData);
     await budget.updateSponsorFinance(actor, sponsorId, parseForm(sponsorFinanceSchema, formData), formData.get("logo"));
     return "Sponsorluk bilgisi kaydedildi.";
   });

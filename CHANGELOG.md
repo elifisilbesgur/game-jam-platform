@@ -2,6 +2,16 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.5.0 — 2026-12-27
+
+### Eklenenler
+- Site Vercel'de yayınlanabilir (`vercel.json`, `npm run build:vercel`): migrasyonlar derlemede uygulanır, istenirse örnek veri yüklenir.
+- Toplam 4 MB'ı geçen dosyalar parça parça yüklenir; bağlantı koparsa yalnızca kopan parça yeniden gönderilir. Sınırlar ve denetimler aynı.
+
+### Değişenler
+- HTML5 oyun dosyaları akış olarak sunulur; büyük oyun dosyaları da Vercel'in yanıt sınırına takılmaz.
+- GitHub'daki zamanlanmış işler 20 dakikada bir çalışır.
+
 ## 1.4.4 — 2026-12-24
 
 ### Değişenler

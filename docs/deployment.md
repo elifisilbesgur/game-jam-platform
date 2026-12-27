@@ -36,8 +36,8 @@ Tarayıcı ──HTTPS┤  Next.js kapsayıcısı (Dockerfile)         ├──
 ```
 
 **Barındırma:** Uygulama bir Docker kapsayıcısı olarak çalışır; Google Cloud Run, Render, Railway, Fly.io ya da bir VPS
-olabilir. Sunucusuz (serverless) platformlar önerilmez. Bu platformlarda istek gövdesi sınırı genellikle
-birkaç MB'tır, uygulama ise 25 MB'a kadar eğitim materyali ve oyun zip'i kabul eder.
+olabilir. Vercel'de kapsayıcı olmadan da çalışır ([Vercel kurulumu](#vercel-kurulumu)): büyük dosyalar parça
+parça yüklendiği için Vercel'in 4,5 MB'lık istek sınırına takılmaz.
 
 **Veritabanı:** Yönetilen PostgreSQL 17, otomatik yedekli ve TLS bağlantılı (ör. Neon, Supabase,
 Render PostgreSQL). Bağlantı adresine `?sslmode=require` eklenir.
@@ -81,10 +81,32 @@ Hepsi başlangıçta doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 | `GITHUB_TOKEN` | isteğe bağlı | Başvuru puanlamasında GitHub API sınırını yükseltir (yalnızca okuma izni yeter) |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | isteğe bağlı | Virüs tarayıcı |
 | `SEED_STUDENT_DOMAINS` | yalnızca örnek veri yüklenirken | Örnek etkinliklere başvurabilecek alan adları, virgülle ayrılmış |
+| `ORNEK_VERI` | yalnızca Vercel'de, örnek veri yüklenirken | `1` ise derleme sırasında demo hesaplar ve örnek etkinlikler yüklenir |
 | `DEMO_PASSWORD` | yalnızca örnek veri yüklenirken | Demo hesapların şifresi |
 
 Rastgele gizli değer üretmek için: `openssl rand -base64 48`. Gizli değerler barındırma servisinin
 "environment / secrets" ayarına girilir. Depoya, imaja ya da istemci koduna girmez.
+
+## Vercel kurulumu
+
+Ücretsiz (Hobby) plan yeterlidir; ticari olmayan kullanım içindir. Veritabanı Neon'da, dosyalar Cloudflare R2'de,
+e-posta Gmail ya da Brevo SMTP'dedir. Ayarlar `vercel.json` dosyasındadır: bölge Frankfurt, yalnızca `main` dalı
+yayınlanır, derleme `npm run build:vercel` ile yapılır.
+
+1. Vercel'de depoyu içe aktarın (Add New > Project). Proje adı site adresini belirler: `<ad>.vercel.app`.
+2. Ortam değişkenlerini yukarıdaki tablodan girin. `GAMES_ORIGIN` ikinci bir adrestir, ör. `https://<ad>-oyun.vercel.app`.
+   Üç kova değişkeni aynı özel kovayı gösterebilir. `JOBS_INTERVAL_MINUTES` Vercel'de çalışmaz, verilmez.
+3. İlk yayında örnek veri isteniyorsa `ORNEK_VERI=1` ve `DEMO_PASSWORD` da girilir. Kayıtlar ikinci kez eklenmez;
+   yayından sonra bu iki değişken silinir.
+4. Yayınlayın. Derleme önce bekleyen migrasyonları uygular, sonra siteyi derler.
+5. Settings > Domains bölümünde ikinci adresi (`<ad>-oyun.vercel.app`) aynı projeye yönlendirmesiz ekleyin.
+
+- **Güncelleme:** `main` dalına gönderilen her değişiklik kendiliğinden yayınlanır. Ortam değişkeni değişirse
+  yeniden yayınlamak (Redeploy) gerekir.
+- **Zamanlanmış işler:** Ücretsiz planda zamanlayıcı günde bir kez çalışır. Davet süresi, tema açıklanması ve hatırlatma
+  e-postalarının gün içinde de ilerlemesi için GitHub'daki "Zamanlanmış işler" akışına `APP_URL` ve `CRON_SECRET`
+  tanımlanır. Başvuru kodu gibi e-postalar bunu beklemez, işlemden hemen sonra gönderilir.
+- **Migrasyon:** Neon'un havuzlu (`-pooler`) adresi verilirse migrasyon için doğrudan adres kendiliğinden kullanılır.
 
 ## Yedek kurulum: Render + Neon + Cloudflare R2
 
@@ -94,7 +116,7 @@ rastgele üretilir. Veritabanı Neon'da (PostgreSQL 17), dosyalar Cloudflare R2'
 servis 15 dakika istek almazsa uyur; sonraki ilk açılış yaklaşık bir dakika sürer. Sunumdan önce adresi
 bir kez açmak yeterlidir.
 
-Render yedek seçenektir; asıl kurulum aşağıdaki Google Cloud kurulumudur.
+Render ve aşağıdaki Google Cloud kurulumu yedek seçeneklerdir; asıl kurulum Vercel'dir.
 
 ## Google Cloud Run kurulumu
 

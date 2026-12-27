@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { findApplicantSession, type Applicant } from "@/modules/applications/applicant-access";
+import { findApplicantSession, hasLiveApplicantSession, type Applicant } from "@/modules/applications/applicant-access";
 import { getCurrentSession } from "./server";
 
 const APPLICANT_COOKIE = "gj_basvuru";
@@ -18,6 +18,12 @@ export async function clearApplicantCookie(): Promise<string | null> {
   const token = store.get(APPLICANT_COOKIE)?.value ?? null;
   store.set(APPLICANT_COOKIE, "", { ...options, maxAge: 0 });
   return token;
+}
+
+/** Hesabı olmayan başvuru sahibinin, hangi etkinlik için olursa olsun geçerli bir erişimi var mı? */
+export async function hasApplicantAccess(): Promise<boolean> {
+  const token = (await cookies()).get(APPLICANT_COOKIE)?.value;
+  return token ? hasLiveApplicantSession(token) : false;
 }
 
 export async function getApplicant(eventId: string): Promise<Applicant | null> {

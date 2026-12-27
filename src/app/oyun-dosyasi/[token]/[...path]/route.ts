@@ -29,9 +29,7 @@ export async function GET(request: Request, context: RouteContext<"/oyun-dosyasi
   const version = await findVersionForServing(check.versionId);
   if (!version || version.kind !== "HTML5" || !version.storagePrefix) return notFound();
 
-  const bytes = await getGameObject(`${version.storagePrefix}/${relative}`);
-  if (!bytes) return notFound();
-  const body = new Uint8Array(bytes.length);
-  body.set(bytes);
+  const body = await getGameObject(`${version.storagePrefix}/${relative}`);
+  if (!body) return notFound();
   return new Response(body, { headers: gameFileHeaders(relative, appOrigin()) });
 }
