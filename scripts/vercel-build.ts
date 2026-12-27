@@ -18,7 +18,6 @@ if (!url) {
 const direct = { DATABASE_URL: directDatabaseUrl(url) };
 
 run("prisma migrate deploy", direct);
-run("tsx scripts/ornek-veri-yenile.ts", direct);
 if (process.env.ORNEK_VERI === "1") {
   if ((process.env.DEMO_PASSWORD ?? "").length < 12) {
     console.error("ORNEK_VERI=1 için DEMO_PASSWORD de verilmeli (en az 12 karakter).");
