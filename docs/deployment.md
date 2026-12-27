@@ -106,6 +106,9 @@ yayınlanır, derleme `npm run build:vercel` ile yapılır.
 - **Zamanlanmış işler:** Ücretsiz planda zamanlayıcı günde bir kez çalışır. Davet süresi, tema açıklanması ve hatırlatma
   e-postalarının gün içinde de ilerlemesi için GitHub'daki "Zamanlanmış işler" akışına `APP_URL` ve `CRON_SECRET`
   tanımlanır. Başvuru kodu gibi e-postalar bunu beklemez, işlemden hemen sonra gönderilir.
+- **E-posta gitmiyorsa:** Vercel'de Logs sayfasında `posta` diye arayın; hata nedeni orada yazar. `535 Username and
+  Password not accepted` görülüyorsa `SMTP_PASS` yanlıştır: Gmail'den yeni bir uygulama şifresi alınır, değişken
+  güncellenir ve site yeniden yayınlanır. Bekleyen e-postalar sonraki gönderimde yeniden denenir (en fazla 5 kez).
 - **Migrasyon:** Neon'un havuzlu (`-pooler`) adresi verilirse migrasyon için doğrudan adres kendiliğinden kullanılır.
 
 ## Yedek kurulum: Render + Neon + Cloudflare R2
