@@ -2,6 +2,11 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.5.2 — 2026-12-27
+
+### Düzeltilenler
+- Google uygulama şifresi aradaki boşluklarla yapıştırılırsa da e-posta gönderimi çalışır.
+
 ## 1.5.1 — 2026-12-27
 
 ### Değişenler
