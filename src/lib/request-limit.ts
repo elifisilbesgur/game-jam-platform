@@ -28,6 +28,8 @@ const MAX_KEYS = 20_000;
  * Başlığı hiç göndermeyen istemciler (betikler, botlar) sıkı sayfa sınırına düşer.
  */
 export function requestKind(method: string, pathname: string, headers: Headers): RequestKind {
+  // Büyük dosyanın parçaları: dosya başına en fazla 7 istek; yüklemenin başlatılması ayrıca sınırlıdır.
+  if (method === "PUT" && pathname === "/api/yukleme") return "api";
   if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") return "write";
   if (pathname.startsWith("/api/")) return "api";
   const mode = headers.get("sec-fetch-mode");

@@ -1,15 +1,16 @@
 name: Zamanlanmış işler
 
 # Canlı uygulamanın arka plan işlerini (e-posta kuyruğu, süresi dolan davetler, hatırlatmalar, sertifika
-# PDF'leri, veri saklama) 10 dakikada bir tetikler. Depo ayarlarında iki gizli değer tanımlanmalıdır:
+# PDF'leri, veri saklama) 20 dakikada bir tetikler. Depo ayarlarında iki gizli değer tanımlanmalıdır:
 #   APP_URL      canlı adres (ör. https://gamejam.ornek.com)
 #   CRON_SECRET  uygulamadaki CRON_SECRET ile aynı değer
 # Tanımlı değilse iş hiçbir şey yapmadan biter. Barındırma servisinin kendi zamanlayıcısı varsa
-# (Render Cron Job, Railway Cron) bu iş akışı yerine o da kullanılabilir.
+# (Render Cron Job, Railway Cron) bu iş akışı yerine o da kullanılabilir. Daha sık çalıştırılmaz: Neon'un aylık
+# ücretsiz işlem saatini bitirebilir.
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/20 * * * *"
   workflow_dispatch:
 
 permissions:

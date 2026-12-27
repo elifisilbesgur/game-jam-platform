@@ -16,7 +16,7 @@ Bütün uçlar `proxy.ts` üzerinden geçer: güvenlik başlıkları eklenir, IP
 | Kimlik | `gj_session` çerezi: HttpOnly, Secure (https), SameSite=Lax. Çerezde rastgele bir değer, veritabanında onun SHA-256 özeti tutulur. |
 | Yetki | Her istekte sunucuda kontrol edilir: rol → izin (`can`) ve kaynak sahipliği. Başkasının kaydı istenirse **404** döner; kaydın varlığı sızmaz. |
 | Doğrulama | Girdi Zod şemasıyla doğrulanır; geçersiz alanlar alan adıyla döner. |
-| CSRF | Sunucu eylemleri yalnızca aynı kökenden gelen POST isteklerini kabul eder (Next.js köken denetimi). Çerez SameSite=Lax. Veri değiştiren route handler yoktur; tek istisna, gizli anahtarla korunan `POST /api/cron/jobs`. |
+| CSRF | Sunucu eylemleri yalnızca aynı kökenden gelen POST isteklerini kabul eder (Next.js köken denetimi). Çerez SameSite=Lax. Veri değiştiren route handler yoktur; iki istisna: gizli anahtarla korunan `/api/cron/jobs` ve yalnızca geçici parça yazan `/api/yukleme`. |
 | Hız sınırı | IP başına dakikada sayfa 240, API 300, yazma (POST) 60 istek. Aşılırsa **429** ve `Retry-After`. Giriş ve şifre sıfırlama ayrıca e-posta ve IP başına sınırlıdır. |
 | Önbellek | Kişiye özel yanıtlar `Cache-Control: private, no-store`. |
 
@@ -43,7 +43,9 @@ Sunucu eylemlerinde aynı hatalar form üzerinde Türkçe mesaj olarak gösteril
 | Yöntem ve adres | Kim | Ne döner |
 | --- | --- | --- |
 | `GET /api/health` | Herkes | `{ status, database, latencyMs }`. Veritabanına ulaşılamazsa 503. Barındırma servisinin sağlık kontrolü içindir. |
-| `POST /api/cron/jobs` | `Authorization: Bearer <CRON_SECRET>` | Zamanlanmış işleri çalıştırır: e-posta kuyruğu, süresi dolan davetler, tema bildirimi, duyurular, hatırlatmalar, sertifika PDF'leri, küçük görseller, hız sınırı temizliği, veri saklama. Her işin sonucunu JSON olarak döner. `CRON_SECRET` yoksa 503. |
+| `GET` ya da `POST /api/cron/jobs` | `Authorization: Bearer <CRON_SECRET>` | Zamanlanmış işleri çalıştırır: e-posta kuyruğu, süresi dolan davetler, tema bildirimi, duyurular, hatırlatmalar, sertifika PDF'leri, küçük görseller, hız sınırı temizliği, veri saklama. Her işin sonucunu JSON olarak döner. `CRON_SECRET` yoksa 503. |
+| `POST /api/yukleme` | Giriş yapmış kişi ya da kodu doğrulanmış başvuru sahibi | Gövde `{ size }`. Büyük dosya yüklemesini başlatır, `{ token }` döner. |
+| `PUT /api/yukleme?parca={n}` | `X-Yukleme: <token>` | Dosyanın bir parçasını yazar, 204 döner ([file-security.md](file-security.md)). |
 | `GET /api/dosyalar/{id}` | Dosyanın yetkilisi | 5 dakikalık imzalı depo bağlantısına 302 yönlendirme. Transkript: yükleyen kişi, o etkinliğin organizatörü, sistem yöneticisi (KT-06). Eğitim materyali: etkinlik üyeleri. Genel dosya: herkes. |
 | `GET /api/galeri/{postId}/{variant}` | Gönderiyi görebilen | `orijinal` ya da `kucuk` (küçük kopya). Görünürlük (herkese açık ya da etkinlik üyeleri) her istekte denetlenir. |
 | `GET /api/etkinlik/{slug}/duvar` | Etkinlik sayfasını görebilen | Canlı paylaşım duvarı: `{ posts: [...] }`, en yeniler. |

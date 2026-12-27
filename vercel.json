@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run build:vercel",
+  "regions": ["fra1"],
+  "git": { "deploymentEnabled": { "**": false, "main": true } },
+  "crons": [{ "path": "/api/cron/jobs", "schedule": "0 5 * * *" }]
+}

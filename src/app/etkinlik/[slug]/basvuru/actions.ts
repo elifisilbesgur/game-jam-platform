@@ -8,6 +8,7 @@ import { ForbiddenError } from "@/lib/errors";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
 import { getClientIp } from "@/lib/http/client-ip";
 import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
+import { restorePartedFiles } from "@/lib/storage/parts";
 import { applicationSchema } from "@/modules/applications/application.schema";
 import {
   applicantCodeSchema,
@@ -62,6 +63,7 @@ export async function submitApplicationAction(eventId: string, _p: FormState, fo
   let githubUser: string | null = null;
   try {
     const applicant = await requireApplicant(eventId);
+    await restorePartedFiles(formData);
     const input = parseForm(applicationSchema, formData);
     ({ created } = await submitApplication({ applicant, eventId, input, formData, appUrl: appUrl() }));
     githubUser = githubUsernameOf(input.githubUrl);

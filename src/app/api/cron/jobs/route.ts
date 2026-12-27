@@ -5,6 +5,7 @@
 // - E-posta kuyruğundaki bekleyen ve başarısız e-postaları gönderir.
 // - Onay süresi dolan davetleri EXPIRED yapar ve yerine sıradaki yedeği çağırır.
 // - Açıklanma zamanı gelen jam temalarını katılımcılara e-postayla bildirir.
+// - Yarıda bırakılmış büyük yüklemelerin parçalarını siler.
 // - Zamanı gelen duyuruları yayınlar, hatırlatmaları gönderir, sertifika PDF kuyruğunu işler.
 
 import { NextResponse } from "next/server";
@@ -12,6 +13,7 @@ import { appUrl } from "@/lib/app-url";
 import { sendQueuedEmails } from "@/lib/mail/queue";
 import { pruneRateLimitHits } from "@/lib/rate-limit";
 import { smtpMailer } from "@/lib/mail/smtp";
+import { purgeStaleParts } from "@/lib/storage/parts";
 import { expireInvitations } from "@/modules/applications/selection-service";
 import { processCertificateQueue } from "@/modules/certificates/service";
 import { processThumbnails } from "@/modules/gallery/jobs";
@@ -37,5 +39,9 @@ export async function POST(request: Request) {
   const emails = await sendQueuedEmails(smtpMailer, { limit: 100 });
   const rateLimitPruned = await pruneRateLimitHits();
   const retention = await purgeExpiredData();
-  return NextResponse.json({ rateLimitPruned, retention, invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails });
+  const uploadParts = await purgeStaleParts();
+  return NextResponse.json({ rateLimitPruned, retention, uploadParts, invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails });
 }
+
+/** Vercel'in zamanlayıcısı aynı anahtarla GET isteği gönderir (vercel.json). */
+export const GET = POST;

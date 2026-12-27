@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { EventActor, EventPermission } from "@/lib/authz/permissions";
 import { requireEventPermission } from "@/lib/authz/server";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
+import { restorePartedFiles } from "@/lib/storage/parts";
 import { assignSchema, devlogSchema, taskSchema, taskStatusSchema, ticketSchema } from "@/modules/jam/rules";
 import { openTicket } from "@/modules/jam/service";
 import { teamProfileSchema } from "@/modules/teams/rules";
@@ -25,6 +26,7 @@ async function run(eventId: string, permission: EventPermission, work: (actor: E
 
 export async function updateTeamAction(eventId: string, teamId: string, _p: FormState, formData: FormData): Promise<FormState> {
   return run(eventId, "teams.view", async (actor) => {
+    await restorePartedFiles(formData);
     await updateTeamProfile(actor, teamId, parseForm(teamProfileSchema, formData), formData.get("logo"));
     return "Takım profili güncellendi.";
   });

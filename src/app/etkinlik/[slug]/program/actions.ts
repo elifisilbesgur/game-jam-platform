@@ -8,6 +8,7 @@ import type { EventActor, EventPermission } from "@/lib/authz/permissions";
 import { requireEventPermission } from "@/lib/authz/server";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
 import { isFilled } from "@/lib/storage/files";
+import { restorePartedFiles } from "@/lib/storage/parts";
 import { createQrToken, nextRefreshAt, qrSecret } from "@/modules/trainings/qr-token";
 import { answerSchema, materialLinkSchema, questionSchema, ratingSchema } from "@/modules/trainings/rules";
 import { addMaterial, answerQuestion, askQuestion, rateSession, setAttendance } from "@/modules/trainings/service";
@@ -30,6 +31,7 @@ async function run(
 
 export async function addMaterialAction(eventId: string, sessionId: string, _p: FormState, formData: FormData) {
   return run(eventId, "trainings.materials.upload", async (actor) => {
+    await restorePartedFiles(formData);
     const input = parseForm(materialLinkSchema, formData);
     const file = formData.get("file");
     await addMaterial(actor, sessionId, { ...input, file: isFilled(file) ? file : null });

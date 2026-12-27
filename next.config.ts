@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   partialPrefetching: true,
   agentRules: false,
+  // Belge PDF'lerinin yazı tipleri çalışırken okunur; Vercel'de sunucu paketine açıkça eklenmeleri gerekir.
+  outputFileTracingIncludes: { "/**": ["./assets/fonts/**"] },
   experimental: {
     agentUpgrade: false,
     // En büyük yükleme eğitim materyali (25 MB); form alanlarıyla birlikte sınır 30 MB.

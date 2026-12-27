@@ -8,6 +8,7 @@ import type { EventActor } from "@/lib/authz/permissions";
 import { requireEventPermission } from "@/lib/authz/server";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
 import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
+import { restorePartedFiles } from "@/lib/storage/parts";
 import { CERTIFICATE_TYPE_LABELS } from "@/modules/certificates/rules";
 import { defineCertificates, processCertificateQueue, revokeCertificate, saveTemplate, setRequiresSubmission } from "@/modules/certificates/service";
 
@@ -36,6 +37,7 @@ const templateSchema = z.object({
 export async function saveCertificateTemplateAction(eventId: string, type: string, _p: FormState, formData: FormData): Promise<FormState> {
   return run(eventId, async (actor) => {
     if (!Object.hasOwn(CERTIFICATE_TYPE_LABELS, type)) throw new Error("Geçersiz belge türü");
+    await restorePartedFiles(formData);
     await saveTemplate(actor, type as CertificateType, parseForm(templateSchema, formData), formData.get("background"));
     return "Şablon kaydedildi. Yeni üretilen belgelerde kullanılır.";
   });

@@ -34,15 +34,18 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 - **Demo hesaplara gerçek e-posta gitmez.** Adresleri `.local` ile bittiği için canlıda bu e-postalar SMTP
   sunucusuna verilmez; e-posta listesinde yine "Gönderildi" görünür. Yerelde Mailpit'e düşerler.
 
-- **Yüklemeye kaldığı yerden devam edilmez.** Yüzde gösterilir; bağlantı koparsa dosya baştan gönderilir.
+- **Yarım kalan yükleme sonradan sürdürülemez.** 4 MB'ı geçen dosyalar parça parça gider ve kopan parça kendiliğinden
+  üç kez denenir; sayfa kapanırsa dosya baştan gönderilir.
   Bir formdaki dosyaların toplamı en fazla 29 MB olabilir.
 - **İstek sınırları IP başınadır.** Aynı kampüs ağından çok kişi aynı anda işlem yaparsa sınıra takılabilir
   (`src/lib/request-limit.ts`).
 
 ## Barındırma
 
-- **Sunucusuz platformlar önerilmez.** İstek gövdesi sınırları (birkaç MB) 25 MB'lık materyal ve oyun
-  yüklemesine yetmez. Uygulama bir Docker kapsayıcısı olarak çalışacak şekilde hazırlandı ([deployment.md](deployment.md)).
+- **Vercel'in ücretsiz planında zamanlayıcı günde bir kez çalışır.** Davet süresi, tema bildirimi ve hatırlatmaların gün
+  içinde ilerlemesi için GitHub'daki zamanlanmış iş akışı da tanımlanmalıdır ([deployment.md](deployment.md)).
+- **Genel istek sınırı sunucu başınadır.** Vercel birden fazla sunucu açarsa her biri kendi sayacını tutar. Giriş, oylama ve
+  yükleme gibi hassas işlemlerin sınırı veritabanındadır, bütün sunucularda ortaktır.
 - **HTML5 oyunlar ikinci bir alan adı gerektirir.** Verilmezse oyunlar güvenlik için hiç oynatılmaz;
   bağlantı ve indirme seçenekleri çalışır.
 - **Arka plan işleri bir zamanlayıcıya bağlıdır.** E-posta, davet süresi, hatırlatma ve PDF işleri

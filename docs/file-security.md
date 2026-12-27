@@ -1,9 +1,20 @@
 # Dosya güvenliği
 
-Dosyalar formla birlikte server action isteğinde gönderilir. İstek en fazla 30 MB olabilir; bu sınır `next.config.ts`
+Küçük dosyalar formla birlikte server action isteğinde gönderilir. İstek en fazla 30 MB olabilir; bu sınır `next.config.ts`
 içinde hem server action hem `proxy.ts` için aynıdır (proxy'nin varsayılanı 10 MB'tır ve büyük dosyayı yarıda keser).
 Tarayıcı, dosyaların toplamı 29 MB'ı geçerse formu göndermeden uyarır ve gönderim sırasında yüzdeyi gösterir
 (`src/lib/upload-progress.ts`). Tarayıcıdaki kontrol yalnızca kolaylıktır; asıl denetim sunucudadır.
+
+**Büyük dosyalar parça parça gider.** Vercel tek istekte en fazla 4,5 MB kabul ettiği için, dosyaları toplam 4 MB'ı
+geçen form şöyle gönderilir:
+
+1. Tarayıcı `POST /api/yukleme` ile imzalı, 1 saat geçerli bir anahtar alır. Giriş yapmış ya da başvuru kodunu
+   doğrulamış olmak gerekir; kişi başına saatte 60 dosya sınırı vardır.
+2. Dosya 4 MB'lık parçalarla `PUT /api/yukleme` adresine gider, depoda `gecici/` altında durur. Parçanın sırası ve boyutu
+   anahtardaki dosya boyutuyla karşılaştırılır; parçalar hiçbir adresten sunulmaz.
+3. Formda dosyanın yerine anahtar gider. Sunucu parçaları birleştirir (`restorePartedFiles`), siler ve aşağıdaki
+   denetimlerin hepsini birleşmiş dosyaya uygular.
+4. Formu gönderilmeyen parçaları zamanlanmış iş bir gün sonra siler.
 
 Her yükleme `storeUpload` içinden geçer ve sırasıyla şu kontrollerden geçer:
 
