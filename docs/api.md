@@ -43,7 +43,7 @@ Sunucu eylemlerinde aynı hatalar form üzerinde Türkçe mesaj olarak gösteril
 | Yöntem ve adres | Kim | Ne döner |
 | --- | --- | --- |
 | `GET /api/health` | Herkes | `{ status, database, latencyMs }`. Veritabanına ulaşılamazsa 503. Barındırma servisinin sağlık kontrolü içindir. |
-| `GET` ya da `POST /api/cron/jobs` | `Authorization: Bearer <CRON_SECRET>` | Zamanlanmış işleri çalıştırır: e-posta kuyruğu, süresi dolan davetler, tema bildirimi, duyurular, hatırlatmalar, sertifika PDF'leri, küçük görseller, hız sınırı temizliği, veri saklama. Her işin sonucunu JSON olarak döner. `CRON_SECRET` yoksa 503. |
+| `GET` ya da `POST /api/cron/jobs` | `Authorization: Bearer <CRON_SECRET>` ya da depodaki zamanlayıcı akışının GitHub kimliği | Zamanlanmış işleri çalıştırır: e-posta kuyruğu, süresi dolan davetler, tema bildirimi, duyurular, hatırlatmalar, sertifika PDF'leri, küçük görseller, hız sınırı temizliği, veri saklama. Her işin sonucunu JSON olarak döner. Kimlik geçersizse 401. |
 | `POST /api/yukleme` | Giriş yapmış kişi ya da kodu doğrulanmış başvuru sahibi | Gövde `{ size }`. Büyük dosya yüklemesini başlatır, `{ token }` döner. |
 | `PUT /api/yukleme?parca={n}` | `X-Yukleme: <token>` | Dosyanın bir parçasını yazar, 204 döner ([file-security.md](file-security.md)). |
 | `GET /api/dosyalar/{id}` | Dosyanın yetkilisi | 5 dakikalık imzalı depo bağlantısına 302 yönlendirme. Transkript: yükleyen kişi, o etkinliğin organizatörü, sistem yöneticisi (KT-06). Eğitim materyali: etkinlik üyeleri. Genel dosya: herkes. |

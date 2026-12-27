@@ -43,7 +43,7 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 ## Barındırma
 
 - **Vercel'in ücretsiz planında zamanlayıcı günde bir kez çalışır.** Davet süresi, tema bildirimi ve hatırlatmaların gün
-  içinde ilerlemesi için GitHub'daki zamanlanmış iş akışı da tanımlanmalıdır ([deployment.md](deployment.md)).
+  içinde ilerlemesi için GitHub'daki zamanlanmış iş akışı da çalışır; GitHub onu saatlerce geciktirebilir ([deployment.md](deployment.md)).
 - **Genel istek sınırı sunucu başınadır.** Vercel birden fazla sunucu açarsa her biri kendi sayacını tutar. Giriş, oylama ve
   yükleme gibi hassas işlemlerin sınırı veritabanındadır, bütün sunucularda ortaktır.
 - **HTML5 oyunlar ikinci bir alan adı gerektirir.** Verilmezse oyunlar güvenlik için hiç oynatılmaz;

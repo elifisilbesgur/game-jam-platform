@@ -1,12 +1,11 @@
 name: Zamanlanmış işler
 
 # Canlı uygulamanın arka plan işlerini (e-posta kuyruğu, süresi dolan davetler, hatırlatmalar, sertifika
-# PDF'leri, veri saklama) 20 dakikada bir tetikler. Depo ayarlarında iki gizli değer tanımlanmalıdır:
-#   APP_URL      canlı adres (ör. https://gamejam.ornek.com)
-#   CRON_SECRET  uygulamadaki CRON_SECRET ile aynı değer
-# Tanımlı değilse iş hiçbir şey yapmadan biter. Barındırma servisinin kendi zamanlayıcısı varsa
-# (Render Cron Job, Railway Cron) bu iş akışı yerine o da kullanılabilir. Daha sık çalıştırılmaz: Neon'un aylık
-# ücretsiz işlem saatini bitirebilir.
+# PDF'leri, veri saklama) 20 dakikada bir tetikler. GitHub yoğunken çalışmaları geciktirir ya da atlar.
+# Gizli değer gerekmez: GitHub her çalışmada birkaç dakika geçerli, imzalı bir kimlik verir; uygulama bunun
+# bu deponun main dalındaki bu akıştan geldiğini doğrular (src/lib/auth/github-actions.ts).
+# Site adresi değişirse aşağıdaki APP_URL, uygulamadaki APP_URL ile aynı yapılır.
+# Daha sık çalıştırılmaz: Neon'un aylık ücretsiz işlem saatini bitirebilir.
 
 on:
   schedule:
@@ -14,21 +13,25 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  id-token: write
+
+concurrency:
+  group: zamanlanmis-isler
 
 jobs:
   tetikle:
+    # Çatallanan depolarda çalışmaz.
+    if: github.repository == 'elifisilbesgur/game-jam-platform' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      APP_URL: https://baun-gamejam-lac.vercel.app
     steps:
       - name: İşleri çalıştır
-        env:
-          APP_URL: ${{ secrets.APP_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "APP_URL ya da CRON_SECRET tanımlı değil; atlandı."
-            exit 0
-          fi
-          curl --fail-with-body --silent --show-error --max-time 120 \
-            -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/jobs"
+          token=$(curl --fail --silent --show-error --max-time 30 \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$APP_URL" | jq -er .value)
+          echo "::add-mask::$token"
+          curl --fail-with-body --silent --show-error --max-time 200 \
+            -X POST -H "Authorization: Bearer $token" "$APP_URL/api/cron/jobs"

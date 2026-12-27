@@ -76,7 +76,7 @@ Hepsi başlangıçta doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 | `QR_SECRET` | canlıda evet | Yoklama QR imzası, en az 32 rastgele karakter |
 | `GAME_TOKEN_SECRET` | canlıda evet | Oyun dosyası bağlantısı imzası, en az 32 rastgele karakter |
 | `GAMES_ORIGIN` | önerilir | HTML5 oyunların ayrı adresi |
-| `CRON_SECRET` | önerilir | Zamanlanmış işleri tetikleyen anahtar. Yoksa `/api/cron/jobs` kapalıdır. |
+| `CRON_SECRET` | önerilir | Zamanlanmış işleri tetikleyen anahtar. Yoksa `/api/cron/jobs` yalnızca GitHub'daki zamanlayıcı akışını kabul eder. |
 | `JOBS_INTERVAL_MINUTES` | isteğe bağlı | Verilirse sunucu zamanlanmış işleri bu aralıkla kendisi çalıştırır; `CRON_SECRET` de gerekir |
 | `GITHUB_TOKEN` | isteğe bağlı | Başvuru puanlamasında GitHub API sınırını yükseltir (yalnızca okuma izni yeter) |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | isteğe bağlı | Virüs tarayıcı |
@@ -104,8 +104,9 @@ yayınlanır, derleme `npm run build:vercel` ile yapılır.
 - **Güncelleme:** `main` dalına gönderilen her değişiklik kendiliğinden yayınlanır. Ortam değişkeni değişirse
   yeniden yayınlamak (Redeploy) gerekir.
 - **Zamanlanmış işler:** Ücretsiz planda zamanlayıcı günde bir kez çalışır. Davet süresi, tema açıklanması ve hatırlatma
-  e-postalarının gün içinde de ilerlemesi için GitHub'daki "Zamanlanmış işler" akışına `APP_URL` ve `CRON_SECRET`
-  tanımlanır. Başvuru kodu gibi e-postalar bunu beklemez, işlemden hemen sonra gönderilir.
+  e-postaları gün içinde de ilerlesin diye GitHub'daki "Zamanlanmış işler" akışı aynı adresi çağırır. Gizli değer
+  gerekmez: uygulama GitHub'ın imzalı kimliğini doğrular. Site adresi değişirse akıştaki `APP_URL` de değiştirilir.
+  Akış 20 dakikaya ayarlıdır, ama GitHub çalışmaları geciktirebilir. Başvuru kodu gibi e-postalar bunu beklemez, işlemden hemen sonra gönderilir.
 - **E-posta gitmiyorsa:** Vercel'de Logs sayfasında `posta` diye arayın; hata nedeni orada yazar. `535 Username and
   Password not accepted` görülüyorsa `SMTP_PASS` yanlıştır: Gmail'den yeni bir uygulama şifresi alınır, değişken
   güncellenir ve site yeniden yayınlanır. Bekleyen e-postalar sonraki gönderimde yeniden denenir (en fazla 5 kez).
@@ -174,8 +175,8 @@ bash scripts/google-cloud.sh butce
    gerekirse organizatör hesabıyla etkinliğin **Takvim** sekmesinden uzatılır.
 5. **Alan adlarını** bağlayın: `APP_URL` ve `GAMES_ORIGIN` adresleri. Sertifika barındırma servisinden otomatik alınır (HTTPS).
 6. **Zamanlanmış işleri** kurun. Üç yol var:
-   - Depodaki `Zamanlanmış işler` iş akışı (`.github/workflows/zamanlanmis-isler.yml`): GitHub depo
-     ayarlarında `APP_URL` ve `CRON_SECRET` gizli değerlerini tanımlayın. GitHub sık çalışan iş akışlarını geciktirir (bu depoda 3–10 saat arayla çalıştığı
+   - Depodaki `Zamanlanmış işler` iş akışı (`.github/workflows/zamanlanmis-isler.yml`): dosyadaki
+     `APP_URL` sitenin adresi olmalıdır, gizli değer gerekmez. GitHub sık çalışan iş akışlarını geciktirir (bu depoda 3–10 saat arayla çalıştığı
      görüldü); canlıda tek başına yeterli değildir, yedek olarak kalabilir;
    - (önerilen, sunucu hiç uyumuyorsa) `JOBS_INTERVAL_MINUTES=20`: sunucu işleri kendisi çalıştırır;
    - barındırma servisinin kendi zamanlayıcısı (Google Cloud'da betik kurar):
