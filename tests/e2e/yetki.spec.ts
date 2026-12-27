@@ -53,7 +53,7 @@ test("KT-18: eğitmen hakediş sayfasında yalnızca kendi kaydını görür", a
   await page.goto(`/etkinlik/${EVENTS.jam}/hakedis`);
   const main = page.locator("main");
   await expect(main).toBeVisible();
-  await expect(main).not.toContainText("Demo Yardımcı Eğitmen");
+  await expect(main).not.toContainText("Pelin Uçar");
 });
 
 test("yönetici olmayan kullanıcı listesine erişemez", async ({ page }) => {

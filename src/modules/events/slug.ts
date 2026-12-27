@@ -1,4 +1,4 @@
-// Etkinlik adresleri (slug): /etkinlik/kamp-2027-bahar
+// Etkinlik adresleri (slug): /etkinlik/piksel-kampi-2027
 
 const TURKISH: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
 

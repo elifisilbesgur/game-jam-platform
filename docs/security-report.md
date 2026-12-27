@@ -83,9 +83,9 @@ Ortam: üretim derlemesi, `http://localhost:3000`, örnek veriyle.
 
 | İstek (oturumsuz) | Yanıt | Beklenen |
 | --- | --- | --- |
-| `GET /panel`, `/yonetim`, `/yonetim/kullanicilar`, `/yonetim/etkinlikler/jam-2026-guz/basvurular` | 307 → `/giris` | ✔ |
-| `GET /api/etkinlik/jam-2026-guz/hakedisler/{id}` | 401 `UNAUTHORIZED` | ✔ |
-| `GET /api/etkinlik/jam-2026-guz/tema` | 401 `UNAUTHORIZED` | ✔ |
+| `GET /panel`, `/yonetim`, `/yonetim/kullanicilar`, `/yonetim/etkinlikler/gece-vardiyasi-2026/basvurular` | 307 → `/giris` | ✔ |
+| `GET /api/etkinlik/gece-vardiyasi-2026/hakedisler/{id}` | 401 `UNAUTHORIZED` | ✔ |
+| `GET /api/etkinlik/gece-vardiyasi-2026/tema` | 401 `UNAUTHORIZED` | ✔ |
 | `GET /api/dosyalar/{id}` (var olmayan ya da yetkisiz) | 404 `NOT_FOUND` | ✔ (varlık sızmaz) |
 | `POST /api/cron/jobs` (anahtarsız) | 503, `CRON_SECRET` tanımlı değilken kapalı | ✔ |
 | `GET /oyun-dosyasi/...` (uygulamanın kendi adresinden) | 404 | ✔ (oyunlar yalnızca ayrı kökende) |

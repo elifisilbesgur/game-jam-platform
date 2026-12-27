@@ -66,7 +66,7 @@ test("işlem kayıtları konuya göre süzülür; yönetim sayfaları erişilebi
 });
 
 test("ziyaretçi yayındaki oyunu tarayıcıda açar", async ({ page }) => {
-  await page.goto("/oyunlar/bug-avi");
+  await page.goto("/oyunlar/ates-bocegi-nobeti");
   const frame = page.frameLocator("iframe").first();
   await expect(frame.locator("canvas#oyun")).toBeVisible();
 });

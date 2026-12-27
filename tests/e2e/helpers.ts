@@ -16,7 +16,7 @@ export const ACCOUNTS = {
 } as const;
 
 /** Etkinlik kimlikleri örnek veriden: yarışması/eğitimi süren, başvurusu açık ve arşivlenmiş etkinlik. */
-export const EVENTS = { jam: "jam-2026-guz", camp: "kamp-2027-bahar", archived: "jam-2025" } as const;
+export const EVENTS = { jam: "gece-vardiyasi-2026", camp: "piksel-kampi-2027", archived: "ilk-kivilcim-2025" } as const;
 
 export async function login(page: Page, email: string, password = PASSWORD) {
   await page.goto("/giris");

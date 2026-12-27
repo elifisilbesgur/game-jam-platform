@@ -29,4 +29,4 @@
 
 ## Örnek veri
 
-`jam-2025` arşivlenmiş etkinliğinde şunlar bulunur: tema "Tek tuş", bir eğitim oturumu, iki takım, yayınlanmış oyun "Tek Tık Kahraman" ve jüri özel ödülü.
+`ilk-kivilcim-2025` arşivlenmiş etkinliğinde şunlar bulunur: tema "Tek ışık", bir eğitim oturumu, iki takım, yayınlanmış oyun "Fener Bekçisi" ve jüri özel ödülü.
