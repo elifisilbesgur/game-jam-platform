@@ -2,6 +2,11 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.5.1 — 2026-12-27
+
+### Değişenler
+- Gönderilemeyen e-postanın hata nedeni sunucu kaydına da yazılır (alıcı adresi yazılmadan).
+
 ## 1.5.0 — 2026-12-27
 
 ### Eklenenler
