@@ -35,7 +35,7 @@ Platform, bir oyun geliştirme kampının ve game jam'in bütün yaşam döngüs
 
 Arayüz, katları ve odaları olan etkileşimli bir **oyun stüdyosu** olarak tasarlandı. Her oda bir modüle açılır.
 
-- **Canlı uygulama:** _yayına alındığında eklenecek_
+- **Canlı uygulama:** https://baun-gamejam-lac.vercel.app
 - **Kaynak kod:** https://github.com/elifisilbesgur/game-jam-platform
 
 ## Animasyonlar
