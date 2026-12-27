@@ -70,6 +70,8 @@ export async function processEmailQueue(
       sent++;
     } catch (err) {
       const message = err instanceof Error ? err.message.slice(0, 500) : "Bilinmeyen hata";
+      // Sunucu kaydında da görünsün; alıcı adresi yazılmaz.
+      console.error(`E-posta gönderilemedi (${attempts}. deneme): ${message.replaceAll(email.to, "<alıcı>")}`);
       await store.markFailed(email.id, attempts, message, new Date(now.getTime() + retryDelayMs(attempts)));
       failed++;
     }
