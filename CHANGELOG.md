@@ -2,6 +2,15 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## 1.6.2 — 2026-12-31
+
+### Değişenler
+- Arşivdeki örnek etkinliğe piksel stüdyodan dört fotoğraf ve eksik başvurular eklendi; başvuru ve katılımcı sayıları tutarlı.
+
+### Düzeltilenler
+- Örnek oyunlar telefonda ekrana sığar; yazılar okunur, dokunma doğru yeri bulur.
+- Ana sayfadaki bilgi satırında sıfır olan sayılar (ör. başvuru sürerken katılımcı) gösterilmez.
+
 ## 1.6.1 — 2026-12-28
 
 ### Eklenenler

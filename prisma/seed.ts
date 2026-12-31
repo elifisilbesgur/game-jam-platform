@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { putObject } from "../src/lib/storage/s3";
 import { strToU8, zipSync } from "fflate";
 import { extractHtml5Game } from "../src/modules/games/extract";
+import { seedArchiveApplications, seedArchivePhotos } from "./demo-archive";
 import { demoPhoto, FIREFLY_GAME_JS, gameHtml, LIGHTHOUSE_GAME_JS, SHADOW_GAME_JS } from "./demo-content";
 import { generateTeams, seededRng, type Candidate } from "../src/modules/teams/rules";
 
@@ -933,7 +934,7 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
         staff: { create: [{ userId: users.instructor, role: "INSTRUCTOR" }] },
       },
     });
-    const pastPeople = await prisma.user.findMany({ where: { email: { in: ["jam1@ogr.gamejam.local", "jam8@ogr.gamejam.local", "jam2@ogr.gamejam.local"] } }, select: { id: true } });
+    const pastPeople = await prisma.user.findMany({ where: { email: { in: ["jam1@ogr.gamejam.local", "jam8@ogr.gamejam.local", "jam2@ogr.gamejam.local"] } }, orderBy: { email: "asc" }, select: { id: true } });
     for (const u of pastPeople) {
       await prisma.eventRoleAssignment.upsert({
         where: { eventId_userId_role: { eventId: past.id, userId: u.id, role: "PARTICIPANT" } },
@@ -1012,6 +1013,16 @@ async function seedNoticesArchiveCertificates(users: Record<DemoKey, string>) {
   }
 }
 
+async function seedArchive(users: Record<DemoKey, string>) {
+  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "ilk-kivilcim-2025" } });
+  try {
+    await seedArchiveApplications(prisma, past.id, users.organizer, DEMO_PDF);
+    await seedArchivePhotos(prisma, past.id, users.organizer);
+  } catch (err) {
+    console.warn("Arşivin örnek başvuru ve fotoğrafları eklenemedi (depolama ya da sharp):", (err as Error).message);
+  }
+}
+
 // ── Galeri (örnek fotoğraflar sharp ile üretilir) ──────────────
 
 async function seedGallery(users: Record<DemoKey, string>) {
@@ -1029,10 +1040,9 @@ async function seedGallery(users: Record<DemoKey, string>) {
     { eventId: jam.id, title: "Ekranlar hâlâ açık", color: "#7C3AED", visibility: "PUBLIC" as const, author: users.participant },
     { eventId: jam.id, title: "Kahve molası", color: "#1E293B", visibility: "EVENT" as const, author: users.participant },
   ];
-  const past = await prisma.event.findUniqueOrThrow({ where: { slug: "ilk-kivilcim-2025" } });
   const created: { id: string }[] = [];
   try {
-    for (const item of [...items, { eventId: past.id, title: "İlk kupa sahibini buldu", color: "#1D4ED8", visibility: "PUBLIC" as const, author: users.organizer }]) {
+    for (const item of items) {
       const bytes = await demoPhoto(item.title, item.color);
       const key = `image/demo/${createHash("sha256").update(item.title).digest("hex").slice(0, 16)}-${Date.now()}.jpg`;
       await putObject("PRIVATE", key, bytes, "image/jpeg");
@@ -1041,7 +1051,7 @@ async function seedGallery(users: Record<DemoKey, string>) {
       });
       created.push(
         await prisma.mediaPost.create({
-          data: { eventId: item.eventId, authorId: item.author, kind: "IMAGE", fileId: file.id, caption: item.title, visibility: item.visibility, albumId: item.eventId === jam.id ? album.id : null },
+          data: { eventId: item.eventId, authorId: item.author, kind: "IMAGE", fileId: file.id, caption: item.title, visibility: item.visibility, albumId: album.id },
         }),
       );
     }
@@ -1181,6 +1191,7 @@ async function main() {
   await seedGames(users);
   await seedJury(users);
   await seedNoticesArchiveCertificates(users);
+  await seedArchive(users);
   await seedGallery(users);
   await seedBudget(users);
   await seedWorkspaces();

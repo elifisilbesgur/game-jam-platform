@@ -18,6 +18,26 @@ for (const path of PUBLIC_PAGES) {
   });
 }
 
+test("ana sayfada sıfır olan sayı gösterilmez", async ({ page }) => {
+  await page.goto("/");
+  const facts = page.locator("dl").filter({ hasText: "Aktif etkinlik" });
+  await expect(facts).toBeVisible();
+  expect((await facts.locator("dd").allInnerTexts()).map((t) => t.trim())).not.toContain("0");
+});
+
+test("arşivde başvuru sayısı katılımcı sayısından az değildir ve fotoğraflar açılır", async ({ page }) => {
+  await page.goto(`/arsiv/${EVENTS.archived}`);
+  const main = (await page.locator("main").innerText()).replace(/\s+/g, " ");
+  const [, applications, participants] = main.match(/(\d+) Başvuru (\d+) Katılımcı/)!;
+  expect(Number(applications)).toBeGreaterThanOrEqual(Number(participants));
+  const photos = page.locator('main img[src*="/api/galeri/"]');
+  await expect(photos).toHaveCount(4);
+  for (const photo of await photos.all()) {
+    await photo.scrollIntoViewIfNeeded();
+    await expect.poll(() => photo.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+});
+
 test("koyu temada da erişilebilir (kontrast)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("gj-tema", "dark"));
   for (const path of ["/", "/arsiv", "/giris"]) {
