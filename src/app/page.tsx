@@ -158,9 +158,10 @@ function HomeView({ featured, stats }: { featured: FeaturedView | null; stats: S
         {featured && stats && (
           <dl className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-white/75 px-4 py-1.5 text-xs text-zinc-600 backdrop-blur-md dark:bg-zinc-950/70 dark:text-zinc-400">
             <Fact term="Aktif etkinlik" value={featured.name} first />
-            <Fact term="Onaylı katılımcı" value={stats.participants.toLocaleString("tr-TR")} />
-            <Fact term="Jüri ve eğitmen" value={stats.staff.toLocaleString("tr-TR")} />
-            <Fact term="Yayınlanan oyun" value={stats.publishedGames.toLocaleString("tr-TR")} />
+            {/* Başvuru sürerken katılımcı, jüri ve eğitmen henüz belli değildir; sıfır olan sayı gösterilmez. */}
+            {stats.participants > 0 && <Fact term="Onaylı katılımcı" value={stats.participants.toLocaleString("tr-TR")} />}
+            {stats.staff > 0 && <Fact term="Jüri ve eğitmen" value={stats.staff.toLocaleString("tr-TR")} />}
+            {stats.publishedGames > 0 && <Fact term="Yayınlanan oyun" value={stats.publishedGames.toLocaleString("tr-TR")} />}
             <Fact term="Durum" value={featured.status.replace(/^Şu an: /, "")} />
           </dl>
         )}

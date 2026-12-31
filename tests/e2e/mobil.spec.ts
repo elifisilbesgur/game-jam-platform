@@ -23,6 +23,24 @@ test("oda kartına dokununca ilgili sayfa açılır", async ({ page }) => {
   await expect(page.locator("h1:visible").first()).toBeVisible();
 });
 
+test("oyun telefonda ekrana sığar ve dokunmayla başlar", async ({ page }) => {
+  for (const slug of ["ates-bocegi-nobeti", "fener-bekcisi"]) {
+    await page.goto(`/oyunlar/${slug}`);
+    const canvas = page.frameLocator("iframe").first().locator("canvas#oyun");
+    await expect(canvas).toBeVisible();
+    const size = await canvas.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { right: r.right, bottom: r.bottom, ratio: r.width / r.height, w: innerWidth, h: innerHeight };
+    });
+    expect(size.right).toBeLessThanOrEqual(size.w + 1);
+    expect(size.bottom).toBeLessThanOrEqual(size.h + 1);
+    expect(size.ratio).toBeCloseTo(640 / 360, 1);
+    const before = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
+    await canvas.tap();
+    await expect.poll(() => canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())).not.toBe(before);
+  }
+});
+
 test("giriş yapmış kullanıcıda başlık taşmaz; form sayfaları erişilebilir", async ({ page }) => {
   await login(page, ACCOUNTS.participant);
   for (const path of ["/", "/panel", "/panel/profil"]) {

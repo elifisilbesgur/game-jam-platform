@@ -3,8 +3,8 @@
 /** Oyunların ortak sayfası; oyun kodu game.js dosyasındadır. */
 export const gameHtml = (title: string) => `<!doctype html>
 <html lang="tr">
-<head><meta charset="utf-8"><title>${title}</title>
-<style>html,body{margin:0;height:100%;background:#0b1020;color:#e2e8f0;font-family:sans-serif}canvas{display:block;margin:auto}</style>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>html,body{margin:0;height:100%;background:#0b1020;color:#e2e8f0;font-family:sans-serif}canvas{display:block;margin:auto;max-width:100%;max-height:100%;touch-action:manipulation}</style>
 </head>
 <body><canvas id="oyun" width="640" height="360"></canvas><script src="game.js"></script></body>
 </html>`;
@@ -34,11 +34,16 @@ frame();`;
 export const FIREFLY_GAME_JS = `const c = document.getElementById("oyun");
 const g = c.getContext("2d");
 let score = 0, left = 0, played = false, fly = null, last = performance.now();
+// Tuval dar ekranda küçülür; k, ekrandaki bir pikselin oyunda kaç birim olduğudur.
+let k = 1;
+const measure = () => (k = 640 / (c.getBoundingClientRect().width || 640));
+const font = () => Math.round(16 * Math.min(Math.max(k, 1), 1.6)) + "px sans-serif";
+addEventListener("resize", measure); measure();
 const spawn = () => (fly = { x: 40 + Math.random() * 560, y: 70 + Math.random() * 220, a: Math.random() * 6.28, speed: 50 + score * 9 });
 c.addEventListener("pointerdown", (e) => {
-  const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const r = c.getBoundingClientRect(), x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
   if (left <= 0) { score = 0; left = 30; played = true; spawn(); return; }
-  if (Math.hypot(x - fly.x, y - fly.y) < 26) { score++; spawn(); }
+  if (Math.hypot(x - fly.x, y - fly.y) < 26 * Math.max(k, 1)) { score++; spawn(); }
 });
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1); last = now;
@@ -54,9 +59,13 @@ function frame(now) {
     g.fillStyle = light; g.fillRect(fly.x - 34, fly.y - 34, 68, 68);
     g.fillStyle = "#fde047"; g.beginPath(); g.arc(fly.x, fly.y, 5, 0, 6.29); g.fill();
   }
-  g.fillStyle = "#e2e8f0"; g.font = "16px sans-serif"; g.textAlign = "left";
+  g.fillStyle = "#e2e8f0"; g.font = font(); g.textAlign = "left";
   g.fillText("Kavanozdaki ateş böceği: " + score + "   Süre: " + Math.max(0, Math.ceil(left)), 12, 26);
-  if (left <= 0) { g.textAlign = "center"; g.fillText(played ? "Gün doğdu. Yeni nöbet için tıkla." : "Kaçan ateş böceklerini yakala. Başlamak için tıkla.", 320, 180); }
+  if (left <= 0) {
+    g.textAlign = "center";
+    g.fillText(played ? "Gün doğdu." : "Kaçan ateş böceklerini yakala.", 320, 165);
+    g.fillText(played ? "Yeni nöbet için tıkla." : "Başlamak için tıkla.", 320, 200);
+  }
   requestAnimationFrame(frame);
 }
 spawn();
@@ -67,6 +76,7 @@ export const LIGHTHOUSE_GAME_JS = `const c = document.getElementById("oyun");
 const g = c.getContext("2d");
 let score = 0, lives = 0, played = false, ship = null, t = 0, flash = 0, last = performance.now();
 const spawn = () => (ship = { x: -20, y: 170 + Math.random() * 120, v: 55 + score * 7 });
+const font = () => Math.round(16 * Math.min(Math.max(640 / (c.getBoundingClientRect().width || 640), 1), 1.6)) + "px sans-serif";
 const beamX = () => 300 + Math.sin(t * 1.4) * 260;
 function press() {
   if (lives <= 0) { score = 0; lives = 3; played = true; t = 0; spawn(); return; }
@@ -91,9 +101,13 @@ function frame(now) {
     g.fillStyle = "#f8fafc"; g.fillRect(ship.x - 14, ship.y, 28, 9); g.fillRect(ship.x - 1, ship.y - 20, 3, 20);
     g.fillStyle = "#fb923c"; g.fillRect(ship.x + 2, ship.y - 18, 11, 11);
   }
-  g.fillStyle = "#e2e8f0"; g.font = "16px sans-serif"; g.textAlign = "left";
+  g.fillStyle = "#e2e8f0"; g.font = font(); g.textAlign = "left";
   g.fillText("Kurtarılan gemi: " + score + "   Hak: " + lives, 12, 26);
-  if (lives <= 0) { g.textAlign = "center"; g.fillText(played ? "Fener söndü. Yeniden yakmak için boşluğa bas." : "Işık geminin üstündeyken boşluğa bas. Başlamak için boşluk ya da tıkla.", 300, 110); }
+  if (lives <= 0) {
+    g.textAlign = "center";
+    g.fillText(played ? "Fener söndü." : "Işık geminin üstündeyken boşluğa bas ya da dokun.", 300, 90);
+    g.fillText(played ? "Yeniden yakmak için boşluğa bas ya da dokun." : "Başlamak için boşluğa bas ya da dokun.", 300, 124);
+  }
   requestAnimationFrame(frame);
 }
 spawn();
